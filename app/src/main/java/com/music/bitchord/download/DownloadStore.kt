@@ -56,10 +56,10 @@ object DownloadStore {
 
     private const val TAG = "BitChord"
 
-    /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "BitChord"
+    /** Podfolder katalogu Music wybrany w ustawieniach. */
+    val FOLDER: String get() = AppSettings.downloadFolder.value
 
-    private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
+    private val relativePath get() = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
     /**
      * Whether saving needs `WRITE_EXTERNAL_STORAGE` asked for at runtime.

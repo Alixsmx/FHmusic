@@ -1,0 +1,47 @@
+name: Wydanie
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Czy jest co wydać
+        id: v
+        run: |
+          V=$(sed -n 's/^extra\["bitchordVersionName"\] = "\(.*\)"/\1/p' build.gradle.kts)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::v$V już wydana"
+          elif [ -z "$KEYSTORE_BASE64" ]; then echo "::warning::Brak sekretów KEYSTORE_BASE64 i KEYSTORE_PASSWORD"
+          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.go
+        with: { java-version: '17', distribution: temurin, cache: gradle }
+
+      - name: Budowanie
+        if: steps.v.outputs.go
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > fhmusic.jks
+          printf 'storeFile=fhmusic.jks\nstorePassword=%s\nkeyAlias=fhmusic\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          chmod +x gradlew tools/zbierz-apk.sh
+          ./gradlew :app:assembleProdRelease
+          tools/zbierz-apk.sh "${{ steps.v.outputs.v }}"
+
+      - name: Publikacja
+        if: steps.v.outputs.go
+        run: gh release create "v${{ steps.v.outputs.v }}" wydanie/*.apk --title "FH Music ${{ steps.v.outputs.v }}" --notes-file wydanie/opis.md

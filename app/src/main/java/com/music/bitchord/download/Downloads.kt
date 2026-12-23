@@ -359,7 +359,7 @@ object Downloads {
                 pendingJobs.remove(id)
                 persistPendingLocked()
             }
-            fail(id, "Downloads can't start right now")
+            fail(id, "Nie można teraz zacząć pobierania")
         }
     }
 
@@ -1147,7 +1147,7 @@ object Downloads {
             scheduleRecovery(context.applicationContext)
             Log.d(TAG, "kept ${recoverable.size} interrupted download(s) for recovery")
         }
-        abandoned.forEach { fail(it, "Download stopped — tap to retry") }
+        abandoned.forEach { fail(it, "Pobieranie przerwane — stuknij, aby ponowić") }
     }
 
     /**
@@ -1798,7 +1798,7 @@ object Downloads {
     private fun Exception.friendly(): String = storageFailureMessage(this) ?: when {
         (this is IllegalStateException || this is IllegalArgumentException) &&
             !message.isNullOrBlank() -> message!!
-        else -> "Download failed — check your connection"
+        else -> "Pobieranie nie powiodło się — sprawdź połączenie"
     }
 
     /**

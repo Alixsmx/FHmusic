@@ -78,20 +78,14 @@ object AppUpdateChecker {
     @Volatile
     private var activeCall: Call? = null
 
-    /**
-     * Where releases are published. The repo is moving to the TeamBitChord
-     * organization, from v1.12 on; until the move, the new repo doesn't exist
-     * and answers 404, and the old one still has the releases. GitHub sends a
-     * transferred repo's old address on to its new one, so after the move both
-     * may answer with the same releases. Either way the newest version wins.
-     */
-    private val RELEASE_REPOS = listOf("TeamBitChord/BitChord", "kushagrasinghx/BitChord")
+    /** Repozytorium, z którego aplikacja pobiera aktualizacje. */
+    private val RELEASE_REPOS = listOf("Alixsmx/FHmusic")
 
     private fun releasesUrl(repo: String) = "https://api.github.com/repos/$repo/releases"
     private fun latestReleaseUrl(repo: String) = "${releasesUrl(repo)}/latest"
     /** Newest first; how far back the TV app looks for the last release that shipped it. */
     private fun recentReleasesUrl(repo: String) = "${releasesUrl(repo)}?per_page=30"
-    private const val TV_APK_PREFIX = "BitChordTV-"
+    private const val TV_APK_PREFIX = "FHMusicTV-"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -315,7 +309,7 @@ object AppUpdateChecker {
         _download.value = DownloadState.Downloading(0f)
 
         val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
-        val target = File(dir, "bitchord-${info.version}.apk")
+        val target = File(dir, "fhmusic-${info.version}.apk")
         val partial = File(dir, target.name + PARTIAL_SUFFIX)
         // Drop anything that isn't this version's partial download.
         dir.listFiles()?.forEach { if (it != partial) it.delete() }
@@ -340,7 +334,7 @@ object AppUpdateChecker {
                 // Not worth failing the whole download over: if the move
                 // doesn't take, the next pass finds the partial already
                 // complete (416) and tries the move again.
-                if (!partial.renameTo(target)) throw IOException("Couldn't save the downloaded update")
+                if (!partial.renameTo(target)) throw IOException("Nie udało się zapisać aktualizacji")
                 _download.value = DownloadState.Ready(target)
                 return@withContext
             } catch (e: CancellationException) {
@@ -352,7 +346,7 @@ object AppUpdateChecker {
                     return@withContext
                 }
                 if (++attempt > MAX_RETRIES) {
-                    _download.value = DownloadState.Failed(e.message ?: "Download failed")
+                    _download.value = DownloadState.Failed(e.message ?: "Pobieranie nie powiodło się")
                     return@withContext
                 }
                 // delay() throws CancellationException if the job is cancelled
@@ -362,7 +356,7 @@ object AppUpdateChecker {
                 _download.value = if (downloadCancelled) {
                     DownloadState.Idle
                 } else {
-                    DownloadState.Failed(e.message ?: "Download failed")
+                    DownloadState.Failed(e.message ?: "Pobieranie nie powiodło się")
                 }
                 return@withContext
             }
@@ -398,11 +392,11 @@ object AppUpdateChecker {
                     val size = response.header("Content-Range")?.substringAfter("/")?.toLongOrNull()
                     if (size == have) return true
                     partial.delete()
-                    throw IOException("Download restarted")
+                    throw IOException("Pobieranie zaczęto od nowa")
                 }
-                if (isTransient(response.code)) throw IOException("Download failed: HTTP ${response.code}")
-                check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
-                val body = response.body ?: throw IOException("Empty download body")
+                if (isTransient(response.code)) throw IOException("Pobieranie nie powiodło się: HTTP ${response.code}")
+                check(response.isSuccessful) { "Pobieranie nie powiodło się: HTTP ${response.code}" }
+                val body = response.body ?: throw IOException("Serwer zwrócił pusty plik")
 
                 // 206 continues the partial file, but only if it starts where
                 // we left off; a plain 200 means the server ignored the Range
@@ -413,7 +407,7 @@ object AppUpdateChecker {
                         ?.removePrefix("bytes ")?.substringBefore("-")?.toLongOrNull()
                     if (start != have) {
                         partial.delete()
-                        throw IOException("Server resumed from the wrong place")
+                        throw IOException("Serwer wznowił pobieranie w złym miejscu")
                     }
                 }
                 val offset = if (resumed) have else 0L
@@ -437,7 +431,7 @@ object AppUpdateChecker {
                         }
                     }
                 }
-                if (total != null && written != total) throw IOException("Connection closed early")
+                if (total != null && written != total) throw IOException("Połączenie zostało przerwane")
             }
         } finally {
             activeCall = null
@@ -463,7 +457,7 @@ object AppUpdateChecker {
      */
     internal fun verifyDownload(expectedSize: Long?, expectedSha256: String?, file: File): String? {
         if (expectedSize != null && file.length() != expectedSize) {
-            return "Downloaded APK size does not match the release"
+            return "Rozmiar pobranego pliku nie zgadza się z wydaniem"
         }
         if (expectedSha256 != null) {
             val digest = MessageDigest.getInstance("SHA-256")
@@ -476,7 +470,7 @@ object AppUpdateChecker {
                 }
             }
             val actual = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
-            if (!expectedSha256.equals(actual, ignoreCase = true)) return "Downloaded APK failed its SHA-256 check"
+            if (!expectedSha256.equals(actual, ignoreCase = true)) return "Pobrany plik nie przeszedł kontroli SHA-256"
         }
         return null
     }
@@ -519,7 +513,7 @@ object AppUpdateChecker {
         val archive = runCatching { context.packageManager.getPackageArchiveInfo(file.absolutePath, 0) }.getOrNull()
         if (!isExpectedPackage(archive?.packageName, context.packageName)) {
             file.delete()
-            _download.value = DownloadState.Failed("Downloaded APK is not ${context.packageName}")
+            _download.value = DownloadState.Failed("Pobrany plik to nie FH Music")
             return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

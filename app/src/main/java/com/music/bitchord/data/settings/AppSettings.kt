@@ -280,12 +280,15 @@ object AppSettings {
     val wifiOnlyDownloads = MutableStateFlow(true)
 
     /**
-     * Keep ordinary downloads in Music/BitChord where other music apps can see
+     * Keep ordinary downloads in Music/<[downloadFolder]> where other music apps can see
      * them. Off (the default) keeps downloads in this app's private storage.
      * HLS downloads always stay private because they are a playlist package,
      * not one portable audio file.
      */
     val exportDownloads = MutableStateFlow(false)
+
+    const val DEFAULT_DOWNLOAD_FOLDER = "FH Music"
+    val downloadFolder = MutableStateFlow(DEFAULT_DOWNLOAD_FOLDER)
 
     /**
      * Check the playlists downloaded whole for newly added songs and download
@@ -951,7 +954,7 @@ object AppSettings {
     val discordRpcEnabled = MutableStateFlow(true)
 
     /** Put the track title on the bold profile line, in place of the artist. */
-    val discordUseDetails = MutableStateFlow(false)
+    val discordUseDetails = MutableStateFlow(true)
 
     /** Show measured Hi-Res, Lossless, or Dolby specs on the presence card. */
     val discordShowAudioQuality = MutableStateFlow(true)
@@ -1211,6 +1214,7 @@ object AppSettings {
         downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
+        downloadFolder.value = cleanFolderName(prefs.getString(KEY_DOWNLOAD_FOLDER, "").orEmpty())
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
@@ -1413,7 +1417,7 @@ object AppSettings {
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
         discordAvatar.value = prefs.getString(KEY_DISCORD_AVATAR, "").orEmpty()
         discordRpcEnabled.value = prefs.getBoolean(KEY_DISCORD_RPC_ENABLED, true)
-        discordUseDetails.value = prefs.getBoolean(KEY_DISCORD_USE_DETAILS, false)
+        discordUseDetails.value = prefs.getBoolean(KEY_DISCORD_USE_DETAILS, true)
         discordShowAudioQuality.value = prefs.getBoolean(KEY_DISCORD_SHOW_AUDIO_QUALITY, true)
         discordAdvancedMode.value = prefs.getBoolean(KEY_DISCORD_ADVANCED_MODE, false)
         discordStatus.value = prefs.getString(KEY_DISCORD_STATUS, "online").orEmpty()
@@ -2237,6 +2241,19 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LOUDNESS_NORMALIZATION, value).apply()
     }
 
+    /** Nazwa jednego folderu: bez znaków, których nie przyjmie system plików. */
+    internal fun cleanFolderName(raw: String): String = raw
+        .replace(Regex("""[\\/:*?"<>|%\x00-\x1F]"""), " ")
+        .replace(Regex("""\s+"""), " ")
+        .trim(' ', '.')
+        .take(60).trimEnd()
+        .ifEmpty { DEFAULT_DOWNLOAD_FOLDER }
+
+    fun setDownloadFolder(value: String) {
+        downloadFolder.value = cleanFolderName(value)
+        prefs.edit().putString(KEY_DOWNLOAD_FOLDER, downloadFolder.value).apply()
+    }
+
     fun setExportDownloads(value: Boolean) {
         exportDownloads.value = value
         prefs.edit().putBoolean(KEY_EXPORT_DOWNLOADS, value).apply()
@@ -2717,6 +2734,7 @@ object AppSettings {
     private const val KEY_QUALITY_DOWNLOAD = "audio_quality_download"
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
+    private const val KEY_DOWNLOAD_FOLDER = "download_folder"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"

@@ -306,7 +306,7 @@ fun formatHour(context: Context, hour: Int): String = when (hour) {
     0 -> context.getString(R.string.midnight)
     12 -> context.getString(R.string.midday)
     in 1..11 -> context.getString(R.string.hour_am, hour)
-    else -> context.getString(R.string.hour_pm, hour - 12)
+    else -> context.getString(R.string.hour_pm, hour)
 }
 
 /** `2026-08-14` as "14 August". */

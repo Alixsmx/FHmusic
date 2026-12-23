@@ -52,17 +52,17 @@ class DownloadRecoveryWorker(
         manager?.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Download recovery",
+                "Wznawianie pobierania",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Resuming downloads interrupted by a restart"
+                description = "Wznawia pobieranie przerwane ponownym uruchomieniem"
                 setShowBadge(false)
             },
         )
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_logo)
             .setContentTitle("Resuming downloads")
-            .setContentText("Checking the interrupted queue")
+            .setContentText("Sprawdzam przerwaną kolejkę")
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)

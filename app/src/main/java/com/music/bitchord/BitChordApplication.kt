@@ -112,8 +112,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         }
         // The per-app language picker, which YouTube Music's `hl` follows.
         // Full tag (zh-Hant / zh-Hans preserved); Innertube maps to hl/gl.
-        Innertube.appLanguage = { AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() }
-        migrateScriptOnlyAppLocale()
+        Innertube.appLanguage = { "pl" }
+        forcePolish()
         LyricsTranslation.cacheDir = cacheDir
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
@@ -278,7 +278,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "BitChord/${BuildConfig.VERSION_NAME} (Android; +https://github.com/kushagrasinghx/BitChord)",
+                            "FHMusic/${BuildConfig.VERSION_NAME} (Android; +https://github.com/Alixsmx/FHmusic)",
                         )
                         .build(),
                 )
@@ -373,25 +373,19 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             private set
 
         /**
-         * One-time move from region-less script tags to regional ones.
-         *
-         * Early builds of the Simplified/Traditional picker stored `zh-Hant` /
-         * `zh-Hans`. Android Views resolve those (script qualifiers), but the
-         * shared Compose resources only match language + region — so Settings
-         * read Traditional while the player read Simplified. Regional tags
-         * match on both systems. Bare `zh` is left alone: it historically
-         * meant Simplified.
+         * Aplikacja jest tylko po polsku: daty i odmiana liczebników też mają być
+         * polskie, niezależnie od języka telefonu. Od Androida 13 pilnuje tego system.
          */
-        private fun migrateScriptOnlyAppLocale() {
-            val current = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()
-            val replacement = when (current) {
-                "zh-Hant" -> "zh-TW"
-                "zh-Hans" -> "zh-CN"
-                else -> return
+        private fun Application.forcePolish() {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val manager = getSystemService(android.app.LocaleManager::class.java) ?: return
+                val polish = android.os.LocaleList.forLanguageTags("pl")
+                if (manager.applicationLocales != polish) manager.applicationLocales = polish
+            } else {
+                AppCompatDelegate.setApplicationLocales(
+                    androidx.core.os.LocaleListCompat.forLanguageTags("pl"),
+                )
             }
-            AppCompatDelegate.setApplicationLocales(
-                androidx.core.os.LocaleListCompat.forLanguageTags(replacement),
-            )
         }
     }
 }

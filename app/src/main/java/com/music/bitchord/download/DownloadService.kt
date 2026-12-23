@@ -208,14 +208,14 @@ class DownloadService : Service() {
 
         val song = current
         val title = when {
-            runningStates.size > 1 -> "Downloading ${runningStates.size} songs"
-            else -> song?.title ?: "Downloading"
+            runningStates.size > 1 -> "Pobieranie utworów: ${runningStates.size}"
+            else -> song?.title ?: "Pobieranie"
         }
         val text = when {
-            runningStates.size > 1 && waiting > 0 -> "$waiting more queued"
+            runningStates.size > 1 && waiting > 0 -> "W kolejce: $waiting"
             runningStates.size > 1 -> song?.title.orEmpty()
-            song == null -> "Starting"
-            waiting > 0 -> "${song.artist} · $waiting more queued"
+            song == null -> "Zaczynam"
+            waiting > 0 -> "${song.artist} · w kolejce: $waiting"
             else -> song.artist
         }
 
@@ -237,7 +237,7 @@ class DownloadService : Service() {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(0, "Cancel", cancel)
+            .addAction(0, "Anuluj", cancel)
             .build()
     }
 
@@ -246,12 +246,12 @@ class DownloadService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Downloads",
+                "Pobieranie",
                 // Progress, not news. It belongs in the shade without a sound
                 // or a heads-up every time a track finishes.
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Songs being saved to your Music folder"
+                description = "Utwory zapisywane na telefonie"
                 setShowBadge(false)
             },
         )

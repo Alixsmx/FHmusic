@@ -424,7 +424,7 @@ object LanConnect {
         if (nsdListener != null || port == 0) return
         val nsd = app.getSystemService(Context.NSD_SERVICE) as? NsdManager ?: return
         val info = NsdServiceInfo().apply {
-            serviceName = _name.value.ifBlank { "BitChord" }
+            serviceName = _name.value.ifBlank { "FH Music" }
             serviceType = ConnectProtocol.SERVICE_TYPE
             setPort(this@LanConnect.port)
             setAttribute("id", store?.deviceId)
