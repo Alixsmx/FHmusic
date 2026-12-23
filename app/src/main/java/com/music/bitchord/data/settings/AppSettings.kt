@@ -281,11 +281,11 @@ object AppSettings {
 
     /**
      * Keep ordinary downloads in Music/<[downloadFolder]> where other music apps can see
-     * them. Off (the default) keeps downloads in this app's private storage.
+     * them. On by default; off keeps downloads in this app's private storage.
      * HLS downloads always stay private because they are a playlist package,
      * not one portable audio file.
      */
-    val exportDownloads = MutableStateFlow(false)
+    val exportDownloads = MutableStateFlow(true)
 
     const val DEFAULT_DOWNLOAD_FOLDER = "FH Music"
     val downloadFolder = MutableStateFlow(DEFAULT_DOWNLOAD_FOLDER)
@@ -1213,7 +1213,7 @@ object AppSettings {
         migrateDownloadQuality()
         downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
-        exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
+        exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, true)
         downloadFolder.value = cleanFolderName(prefs.getString(KEY_DOWNLOAD_FOLDER, "").orEmpty())
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)

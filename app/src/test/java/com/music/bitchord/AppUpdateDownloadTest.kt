@@ -231,7 +231,7 @@ class AppUpdateDownloadTest {
     @Test
     fun verifyRejectsWrongSizeOrDigest() {
         val file = tmp.newFile().also { it.writeBytes(payload) }
-        assertTrue(AppUpdateChecker.verifyDownload(payload.size + 1L, null, file)!!.contains("size"))
+        assertTrue(AppUpdateChecker.verifyDownload(payload.size + 1L, null, file)!!.contains("Rozmiar"))
         assertTrue(AppUpdateChecker.verifyDownload(null, sha256(ByteArray(3)), file)!!.contains("SHA-256"))
     }
 

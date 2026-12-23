@@ -50,7 +50,7 @@ import dev.chrisbanes.haze.materials.HazeMaterials
  * Which channel to listen as — the Google account's own, or one of its brand
  * channels.
  *
- * Same frosted alert as [AppLanguageDialog], and single-select for the same
+ * Same frosted alert as [TranslationLanguageDialog], and single-select for the same
  * reason: there is one active identity, so a tap applies it and closes rather
  * than waiting on a Done.
  *

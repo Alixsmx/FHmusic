@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class FhMusicTest {
 
@@ -16,6 +17,16 @@ class FhMusicTest {
         assertEquals("a b", AppSettings.cleanFolderName("a%:*b"))
         assertEquals("FH Music", AppSettings.cleanFolderName(" ../ "))
         assertEquals("FH Music", AppSettings.cleanFolderName(""))
+    }
+
+    /** Aplikacja jest tylko po polsku: żadnych innych katalogów z tekstami ani wpisów w systemie. */
+    @Test
+    fun polishIsTheOnlyLanguage() {
+        val res = listOf(File("src/main/res"), File("app/src/main/res")).first { it.isDirectory }
+        val translated = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings.xml").exists() }
+        assertEquals(emptyList<File>(), translated)
+        val locales = Regex("""android:name="([^"]+)"""").findAll(File(res, "xml/locales_config.xml").readText())
+        assertEquals(listOf("pl"), locales.map { it.groupValues[1] }.toList())
     }
 
     /** Nazwy z tools/zbierz-apk.sh muszą pasować do tego, czego szuka aktualizator. */

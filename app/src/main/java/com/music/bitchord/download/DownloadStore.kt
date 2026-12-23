@@ -61,6 +61,9 @@ object DownloadStore {
 
     private val relativePath get() = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
+    /** Wzorzec LIKE obejmujący tylko folder pobierania, nie każdy o podobnej nazwie. */
+    val pathPattern: String get() = "$relativePath/%"
+
     /**
      * Whether saving needs `WRITE_EXTERNAL_STORAGE` asked for at runtime.
      *
@@ -279,7 +282,7 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
             arrayOf(MediaStore.MediaColumns._ID),
             "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
                 "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf(name, "%$FOLDER%"),
+            arrayOf(name, pathPattern),
             null,
         )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null

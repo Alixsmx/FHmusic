@@ -150,7 +150,6 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.bitchord.ui.components.PillSegmentedControl
 import com.music.bitchord.ui.components.isGlassSupported
-import com.music.bitchord.ui.components.languageDisplayNameRes
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.SearchField
 import com.music.bitchord.ui.components.thumbnailBorder
@@ -212,7 +211,6 @@ fun SettingsScreen(
     /** Opens [ConnectScreen]: the BitChord desktop app on the same network. */
     onConnect: () -> Unit = {},
     onSpotifyCanvasAuth: () -> Unit,
-    onAppLanguage: () -> Unit,
     onEditSignatureApi: () -> Unit,
     /** Opens the app-wide proxy editor, under Network. */
     onEditProxy: () -> Unit = {},
@@ -677,6 +675,7 @@ fun SettingsScreen(
             val downloadFolderTitle = stringResource(R.string.download_folder)
             if (exportDownloads) row(downloadFolderTitle, "folder", "music") {
                 SettingsRow(
+                    icon = SfIcons.Folder,
                     title = downloadFolderTitle,
                     subtitle = "Music/$downloadFolder",
                     onClick = { folderDraft = downloadFolder },

@@ -94,7 +94,7 @@ object LocalMediaRepository {
                     MediaStore.Audio.Media.DATE_MODIFIED,
                 )
                 val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%")
+                val selectionArgs = arrayOf(DownloadStore.pathPattern)
 
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,

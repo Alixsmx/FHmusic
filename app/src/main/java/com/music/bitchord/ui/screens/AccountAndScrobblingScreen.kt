@@ -209,39 +209,42 @@ fun AccountAndScrobblingScreen(
                         onClick = { AppSettings.setListenBrainzPrimaryArtistOnly(!listenBrainzPrimaryArtistOnly) },
                     )
                 }
-                RowDivider()
-                SettingsRow(
-                    icon = SfIcons.History,
-                    title = "Last.fm",
-                    subtitle = if (lastfmSessionKey.isNotBlank()) {
-                        stringResource(R.string.signed_in_as, lastfmUsername)
-                    } else {
-                        stringResource(R.string.tap_to_sign_in)
-                    },
-                    trailing = {
-                        IosSwitch(
-                            checked = lastfmEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked && lastfmSessionKey.isBlank()) {
-                                    onOpenLastfmLogin()
-                                } else {
-                                    AppSettings.setLastfmEnabled(checked)
-                                }
-                            },
-                        )
-                    },
-                    onClick = {
-                        if (lastfmSessionKey.isNotBlank()) {
-                            AppSettings.setLastfmSessionKey("")
-                            AppSettings.setLastfmUsername("")
-                            AppSettings.setLastfmEnabled(false)
-                            AppSettings.setLastfmScrobbleEnabled(false)
-                            AppSettings.setLastfmNowPlaying(false)
+                // Bez klucza API (LASTFM_API_KEY) logowanie nie ma jak zadziałać.
+                if (AppSettings.lastfmApiKey.value.isNotBlank()) {
+                    RowDivider()
+                    SettingsRow(
+                        icon = SfIcons.History,
+                        title = "Last.fm",
+                        subtitle = if (lastfmSessionKey.isNotBlank()) {
+                            stringResource(R.string.signed_in_as, lastfmUsername)
                         } else {
-                            onOpenLastfmLogin()
-                        }
-                    },
-                )
+                            stringResource(R.string.tap_to_sign_in)
+                        },
+                        trailing = {
+                            IosSwitch(
+                                checked = lastfmEnabled,
+                                onCheckedChange = { checked ->
+                                    if (checked && lastfmSessionKey.isBlank()) {
+                                        onOpenLastfmLogin()
+                                    } else {
+                                        AppSettings.setLastfmEnabled(checked)
+                                    }
+                                },
+                            )
+                        },
+                        onClick = {
+                            if (lastfmSessionKey.isNotBlank()) {
+                                AppSettings.setLastfmSessionKey("")
+                                AppSettings.setLastfmUsername("")
+                                AppSettings.setLastfmEnabled(false)
+                                AppSettings.setLastfmScrobbleEnabled(false)
+                                AppSettings.setLastfmNowPlaying(false)
+                            } else {
+                                onOpenLastfmLogin()
+                            }
+                        },
+                    )
+                }
                 if (lastfmEnabled && lastfmSessionKey.isNotBlank()) {
                     RowDivider()
                     SettingsRow(
