@@ -5713,7 +5713,7 @@ class PlaybackService : MediaLibraryService() {
         var depth = 0
         while (cause != null && depth++ < PERMANENT_CAUSE_DEPTH) {
             if (cause is StreamResolver.PermanentlyUnplayableException) {
-                return cause.message ?: "This track cannot be played"
+                return cause.message ?: "Nie można odtworzyć tego utworu"
             }
             cause = cause.cause?.takeIf { it !== cause }
         }
@@ -7095,7 +7095,7 @@ class PlaybackService : MediaLibraryService() {
     private fun currentSourceName(mediaId: String?, mediaItem: MediaItem?): String? {
         val id = mediaId ?: return null
         if (isLocalPlayback(id, mediaItem)) {
-            return "Local Storage"
+            return "Pamięć telefonu"
         }
 
         // 1. Forced upgrade stream on active playback URI
@@ -8442,7 +8442,7 @@ class PlaybackService : MediaLibraryService() {
             sampleRateHz = sampleRate,
             channelCount = channels,
             routeKind = routeKind,
-            deviceName = activeDevice?.productName?.toString()?.ifBlank { null } ?: "System default",
+            deviceName = activeDevice?.productName?.toString()?.ifBlank { null } ?: "Domyślne systemowe",
             advertisedEncodings = advertisedEncodings,
             advertisedSampleRates = advertisedSampleRates,
             requestedMode = AppSettings.outputPcmMode.value,

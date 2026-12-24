@@ -107,7 +107,7 @@ class DirectAudioStreamingRegressionTest {
         assertEquals(PcmEncoding.PCM_16BIT, result.output.encoding)
         assertNull(result.output.systemMixerRateHz)
         assertEquals(FallbackReason.ROUTE_LIMITATION, result.output.fallbackReason)
-        assertEquals("Route does not expose direct Float32 or 24-bit PCM (using direct 16-bit PCM)", result.output.fallbackDetail)
+        assertEquals("Wyjście nie daje bezpośredniego Float32 ani 24-bit PCM (używam 16-bit PCM)", result.output.fallbackDetail)
         assertEquals("Float32", result.dsp.format)
     }
 

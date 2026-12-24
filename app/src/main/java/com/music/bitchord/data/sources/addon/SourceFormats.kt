@@ -56,7 +56,7 @@ sealed interface DetectedFormat {
 internal fun cleartextAddonRefusal(url: String, cleartextAllowed: Boolean): String? {
     val parsed = url.toHttpUrlOrNull() ?: return null
     if (!cleartextAllowed && parsed.scheme == "http") {
-        return "BitChord requires an HTTPS addon address; plain HTTP only works for an addon on this phone or your local network (like 192.168.x.x)"
+        return "FH Music wymaga adresu HTTPS; zwykłe HTTP działa tylko dla wtyczki na tym telefonie lub w sieci lokalnej (np. 192.168.x.x)"
     }
     return null
 }
@@ -96,7 +96,7 @@ object SourceFormats {
         val url = AddonUrlCodec.resolve(rawUrl).trim().trimEnd('/')
         if (url.toHttpUrlOrNull() == null) {
             return@withContext Result.success(
-                DetectedFormat.Unsupported("That is not a web address BitChord can open"),
+                DetectedFormat.Unsupported("FH Music nie może otworzyć tego adresu"),
             )
         }
         cleartextAddonRefusal(url, cleartextAllowed = com.music.bitchord.data.sources.cleartextPermitted(url))?.let { refusal ->
@@ -138,7 +138,7 @@ object SourceFormats {
         // Report what was actually found over the transport error from a URL
         // the user never typed.
         firstUnsupported?.let { return@withContext Result.success(it) }
-        Result.failure(lastFailure ?: AddonUnavailable("Nothing answered at that address"))
+        Result.failure(lastFailure ?: AddonUnavailable("Pod tym adresem nic nie odpowiada"))
     }
 
     /**
@@ -151,11 +151,11 @@ object SourceFormats {
      */
     fun detect(body: String, url: String = ""): DetectedFormat {
         val root = runCatching { json.parseToJsonElement(body) }.getOrNull()
-            ?: return DetectedFormat.Unsupported("That address did not return JSON")
+            ?: return DetectedFormat.Unsupported("Ten adres nie zwrócił JSON")
 
         val obj = root as? JsonObject
             ?: return DetectedFormat.Unsupported(
-                "That JSON is a list, and every format BitChord reads is an object",
+                "Ten JSON jest listą, a FH Music czyta tylko obiekty",
             )
 
         // 1. A module index: JS plugins filed under "category:*" keys. First
@@ -165,7 +165,7 @@ object SourceFormats {
                 com.music.bitchord.data.sources.module.ModuleIndex.parseModules(json, body)
             }.getOrDefault(emptyList())
             return if (modules.isEmpty()) {
-                DetectedFormat.Unsupported("That module index listed no modules")
+                DetectedFormat.Unsupported("W tym indeksie nie ma modułów")
             } else {
                 DetectedFormat.ModuleIndex(modules.size, url)
             }
@@ -180,7 +180,7 @@ object SourceFormats {
         if (looksLikeManifest) {
             val manifest = runCatching { json.decodeFromJsonElement(AddonManifest.serializer(), obj) }
                 .getOrNull()
-                ?: return DetectedFormat.Unsupported("That looks like an addon manifest, but it could not be read")
+                ?: return DetectedFormat.Unsupported("To wygląda na manifest wtyczki, ale nie da się go odczytać")
 
             // The one thing genuinely required. Everything this app does with
             // an addon starts by asking it for a track by name, so an addon
@@ -191,7 +191,7 @@ object SourceFormats {
             if (manifest.resources.isNotEmpty() && !manifest.declares("search")) {
                 val declared = manifest.resources.joinToString(", ")
                 return DetectedFormat.Unsupported(
-                    "This addon declares $declared — BitChord needs search",
+                    "Ta wtyczka oferuje $declared, a FH Music potrzebuje search",
                 )
             }
             return DetectedFormat.Addon(manifest, AddonClient.normalizeBase(url))
@@ -205,12 +205,12 @@ object SourceFormats {
             .firstOrNull { it.value is JsonArray && (it.value as JsonArray).isNotEmpty() }?.key
         if (listKey != null) {
             return DetectedFormat.Unsupported(
-                "That JSON lists \"$listKey\", which is not a format BitChord reads",
+                "Ten JSON zawiera \"$listKey\", a tego formatu FH Music nie czyta",
             )
         }
 
-        val keys = obj.keys.take(4).joinToString(", ").ifBlank { "nothing" }
-        return DetectedFormat.Unsupported("Unrecognised JSON — it holds $keys")
+        val keys = obj.keys.take(4).joinToString(", ").ifBlank { "nic" }
+        return DetectedFormat.Unsupported("Nieznany JSON, zawiera: $keys")
     }
 
     /**
@@ -237,10 +237,10 @@ object SourceFormats {
                 if (response.code >= 500) throw AddonUnavailable("HTTP ${response.code}")
                 throw AddonException("HTTP ${response.code}")
             }
-            val body = response.body ?: throw AddonException("Empty response")
+            val body = response.body ?: throw AddonException("Pusta odpowiedź")
             val bytes = body.byteStream().use { readBounded(it, MAX_INDEX_BYTES) }
             bytes.toString(Charsets.UTF_8).takeIf { it.isNotBlank() }
-                ?: throw AddonException("Empty response")
+                ?: throw AddonException("Pusta odpowiedź")
         }
     }.onFailure {
         TrackLog.d(TAG, "identify(${AddonClient.redact(url)}) failed: ${it.message}")

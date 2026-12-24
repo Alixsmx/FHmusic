@@ -476,7 +476,7 @@ object StreamResolver {
                     "${MonotonicClock.nowMs() - resolveStart}ms: ${e.javaClass.name}: ${e.message}",
                 e,
             )
-            throw IOException("Stream resolution cannot run on this device: $e", e)
+            throw IOException("Nie można przygotować strumienia na tym urządzeniu: $e", e)
         } catch (e: Exception) {
             // The one path out of here that said nothing at all. A resolve that
             // throws is handed to ExoPlayer as a load error, which retries it on
@@ -878,7 +878,7 @@ object StreamResolver {
         val stream = downloadStream(videoId, maxKbps, requireM4a)
         val allowed = if (requireM4a) setOf("m4a") else setOf("m4a", "webm")
         check(stream.downloadExtension in allowed) {
-            "Can't save ${stream.mimeType} — try again"
+            "Nie można zapisać ${stream.mimeType}, spróbuj ponownie"
         }
         return stream
     }
@@ -926,8 +926,8 @@ object StreamResolver {
 
             // A rung above the ceiling beats no download at all; extraction does the same.
             found?.let { return@withContext it }
-            if (offered) error("Couldn't reach a downloadable copy just now — try again")
-            error("No downloadable audio for this track")
+            if (offered) error("Nie udało się teraz znaleźć kopii do pobrania, spróbuj ponownie")
+            error("Dla tego utworu nie ma dźwięku do pobrania")
         }
 
     // ---- Format selection ---------------------------------------------------
@@ -1196,7 +1196,7 @@ object StreamResolver {
                 // Exception so the layers above treat it as the load failure it
                 // is, with the type name kept because the message alone ("No
                 // static method ...") reads like nothing.
-                throw IOException("Extractor cannot run on this device: $e", e)
+                throw IOException("Nie można odczytać strumienia na tym urządzeniu: $e", e)
             } catch (e: Exception) {
                 // A verdict about the content, not about this minute. There was
                 // no classification here at all, so the most expensive retry in
@@ -1225,7 +1225,7 @@ object StreamResolver {
                 failure = e
             }
         }
-        throw failure ?: IllegalStateException("Track unavailable: no audio streams")
+        throw failure ?: IllegalStateException("Utwór niedostępny: brak strumieni dźwięku")
     }
 
     /**
@@ -1280,21 +1280,21 @@ object StreamResolver {
      * different thing to be told than `ERROR_CODE_IO_UNSPECIFIED`.
      */
     private fun permanentReason(e: Throwable): String? = when (e) {
-        is PermanentlyUnplayableException -> e.message ?: "This track cannot be played"
+        is PermanentlyUnplayableException -> e.message ?: "Nie można odtworzyć tego utworu"
         // The whole reason this function exists — see [newPipeStream].
         is AgeRestrictedContentException ->
             if (Innertube.cookie == null) {
-                "This track is age-restricted. Sign in to YouTube to play it."
+                "Utwór ma ograniczenie wiekowe. Zaloguj się do YouTube, żeby go odtworzyć."
             } else {
-                "YouTube will not serve this age-restricted track to this app."
+                "YouTube nie udostępnia tej aplikacji utworu z ograniczeniem wiekowym."
             }
-        is GeographicRestrictionException -> "This track isn't available in your country"
-        is UnsupportedContentInCountryException -> "This track isn't available in your country"
-        is PaidContentException -> "This track is paid content"
-        is YoutubeMusicPremiumContentException -> "This track needs YouTube Music Premium"
-        is PrivateContentException -> "This track is private"
-        is AccountTerminatedException -> "The channel behind this track was terminated"
-        is SoundCloudGoPlusContentException -> "This track needs SoundCloud Go+"
+        is GeographicRestrictionException -> "Utwór jest niedostępny w Twoim kraju"
+        is UnsupportedContentInCountryException -> "Utwór jest niedostępny w Twoim kraju"
+        is PaidContentException -> "Utwór jest płatny"
+        is YoutubeMusicPremiumContentException -> "Utwór wymaga YouTube Music Premium"
+        is PrivateContentException -> "Utwór jest prywatny"
+        is AccountTerminatedException -> "Kanał z tym utworem został usunięty"
+        is SoundCloudGoPlusContentException -> "Utwór wymaga SoundCloud Go+"
         // ExoPlayer and the coroutine machinery both wrap freely, and the
         // classification has to survive being wrapped or it never fires: the
         // failure that reaches [resolveUncached] arrives as whatever the last
@@ -1348,7 +1348,7 @@ object StreamResolver {
                         it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
                 }
             val stream = select(candidates.map { it.averageBitrate to it })
-                ?: error("Track unavailable: no audio streams")
+                ?: error("Utwór niedostępny: brak strumieni dźwięku")
             TrackLog.d(
                 TAG,
                 "NewPipe picked ${stream.format?.name} @ ${stream.averageBitrate}kbps " +

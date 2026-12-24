@@ -317,7 +317,7 @@ object LocalMediaRepository {
             return Song(
                 videoId = videoIdByUri[contentUri] ?: contentUri,
                 title = songTitle,
-                artist = cursor.getString(artist).cleanTag() ?: "Unknown Artist",
+                artist = cursor.getString(artist).cleanTag() ?: "Nieznany wykonawca",
                 thumbnailUrl = trackArtworkUrl(contentUri),
                 durationText = durationMs.takeIf { it > 0 }?.let { formatDuration(it) },
                 albumName = cursor.getString(album).cleanTag(),
@@ -521,7 +521,7 @@ object LocalMediaRepository {
         scanned: ScannedTags? = null,
     ): Song {
         var title = fileName.substringBeforeLast(".")
-        var artist = "Unknown Artist"
+        var artist = "Nieznany wykonawca"
         var albumName: String? = null
         var durationText: String? = null
         var trackNumber: Int? = null

@@ -158,7 +158,7 @@ object AddonAuth {
                 drop(current)
             }
         }
-        throw AddonException("BitChord couldn't use this device's secure key store")
+        throw AddonException("Nie udało się użyć bezpiecznego magazynu kluczy tego urządzenia")
     }
 
     /**
@@ -211,9 +211,9 @@ object AddonAuth {
 
     /** What to tell the listener when an addon refused credentials that were sent. */
     fun rejectionMessage(code: String?): String = when (code) {
-        "stale_proof" -> "This addon rejected the request because this phone's clock is wrong"
-        "unavailable" -> "This addon couldn't check BitChord's verification right now"
-        else -> "This addon didn't accept BitChord's verification" + (code?.let { " ($it)" } ?: "")
+        "stale_proof" -> "Wtyczka odrzuciła zapytanie, bo zegar telefonu jest źle ustawiony"
+        "unavailable" -> "Wtyczka nie może teraz sprawdzić weryfikacji BitChord"
+        else -> "Wtyczka nie przyjęła weryfikacji BitChord" + (code?.let { " ($it)" } ?: "")
     }
 
     // ── Session ───────────────────────────────────────────────────────────
@@ -232,10 +232,10 @@ object AddonAuth {
                 throw e
             } catch (e: AttestRefused) {
                 TrackLog.w(TAG, "addon auth: ${e.message}")
-                Refusal(e.message ?: "Verification refused", System.currentTimeMillis() + e.backoffMs, transient = false)
+                Refusal(e.message ?: "Weryfikacja odrzucona", System.currentTimeMillis() + e.backoffMs, transient = false)
                     .also { refusal = it }.raise()
             } catch (e: Exception) {
-                val message = "Couldn't reach BitChord's addon verification service"
+                val message = "Nie można połączyć się z usługą weryfikacji wtyczek BitChord"
                 TrackLog.w(TAG, "addon auth: $message", e)
                 Refusal(message, System.currentTimeMillis() + TRANSIENT_BACKOFF_MS, transient = true)
                     .also { refusal = it }.raise()
@@ -283,7 +283,7 @@ object AddonAuth {
 
     private suspend fun attest(): Session = withContext(Dispatchers.IO) {
         val base = BuildConfig.ADDON_AUTH_URL
-        if (base.isBlank()) throw AttestRefused("This build of BitChord has no addon verification service configured")
+        if (base.isBlank()) throw AttestRefused("Ta wersja aplikacji nie ma skonfigurowanej usługi weryfikacji wtyczek")
         val started = System.currentTimeMillis()
         val challenge = json.decodeFromString<ChallengeResponse>(call(Request.Builder().url("$base/v1/challenge").build()))
         // NTP-style midpoint: the proof's timestamp is checked against the addon's
@@ -295,7 +295,7 @@ object AddonAuth {
             generateAttestedKey(alias, Base64.getUrlDecoder().decode(challenge.challenge))
         } catch (e: Exception) {
             deleteKey(alias)
-            throw AttestRefused("This device can't prove it is running the official BitChord app (no hardware key attestation)")
+            throw AttestRefused("To urządzenie nie może potwierdzić oficjalnej aplikacji BitChord (brak sprzętowego poświadczenia klucza)")
         }
         try {
             val body = json.encodeToString(
@@ -330,7 +330,7 @@ object AddonAuth {
                     // Fixable by updating rather than waiting: check again soon after.
                     val backoff = if (error?.error == "outdated_app") TRANSIENT_BACKOFF_MS else REFUSED_BACKOFF_MS
                     throw AttestRefused(
-                        "BitChord couldn't verify this device: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
+                        "Nie udało się zweryfikować tego urządzenia: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
                         backoff,
                     )
                 }

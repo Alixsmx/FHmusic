@@ -61,7 +61,7 @@ class DownloadRecoveryWorker(
         )
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_logo)
-            .setContentTitle("Resuming downloads")
+            .setContentTitle("Wznawianie pobierania")
             .setContentText("Sprawdzam przerwaną kolejkę")
             .setOngoing(true)
             .setSilent(true)

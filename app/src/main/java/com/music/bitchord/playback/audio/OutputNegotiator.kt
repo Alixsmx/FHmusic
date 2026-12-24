@@ -29,12 +29,12 @@ enum class TransportType(val label: String) {
  * format or transport to a lower-precision or system-mixed path.
  */
 enum class FallbackReason(val label: String) {
-    NONE("None"),
-    UNSUPPORTED_FORMAT("Unsupported source format"),
-    ROUTE_LIMITATION("Route limitation (device profile)"),
-    OS_LIMITATION("OS limitation (system audio policy)"),
-    DECODER_LIMITATION("Decoder limitation"),
-    USER_PREFERENCE("User selected output depth"),
+    NONE("Brak"),
+    UNSUPPORTED_FORMAT("Nieobsługiwany format źródła"),
+    ROUTE_LIMITATION("Ograniczenie wyjścia (profil urządzenia)"),
+    OS_LIMITATION("Ograniczenie systemu (zasady dźwięku)"),
+    DECODER_LIMITATION("Ograniczenie dekodera"),
+    USER_PREFERENCE("Precyzja wybrana w ustawieniach"),
 }
 
 data class SourceDescriptor(
@@ -205,7 +205,7 @@ object OutputNegotiator {
                 FallbackReason.NONE
             }
             val fallbackDetail = if (fallbackReason != FallbackReason.NONE) {
-                "Speaker output capped at 16-bit PCM to prevent OEM mixer distortion"
+                "Głośnik ograniczony do 16-bit PCM, żeby uniknąć zniekształceń miksera"
             } else {
                 null
             }
@@ -245,7 +245,7 @@ object OutputNegotiator {
                 FallbackReason.NONE
             }
             val fallbackDetail = if (fallbackReason != FallbackReason.NONE) {
-                "Route exposes direct 24-bit PCM (Float32 converted to packed 24-bit)"
+                "Wyjście daje bezpośrednie 24-bit PCM (Float32 zamienione na 24 bity)"
             } else {
                 null
             }
@@ -272,11 +272,11 @@ object OutputNegotiator {
             }
             val fallbackDetail = when {
                 requestedMode == OutputPcmMode.PCM_16 && isSourceHighRes ->
-                    "${source.bitDepth ?: "High-res"}-bit source reduced to direct 16-bit by the output setting"
+                    "Źródło ${source.bitDepth ?: "Hi-Res"}-bit zmniejszone do bezpośrednich 16 bitów przez ustawienie wyjścia"
                 requestedMode == OutputPcmMode.FLOAT_32 ->
-                    "Route does not expose direct Float32 or 24-bit PCM (using direct 16-bit PCM)"
+                    "Wyjście nie daje bezpośredniego Float32 ani 24-bit PCM (używam 16-bit PCM)"
                 isSourceHighRes ->
-                    "Route does not expose direct 24-bit PCM (using direct 16-bit PCM)"
+                    "Wyjście nie daje bezpośredniego 24-bit PCM (używam 16-bit PCM)"
                 else -> null
             }
             return OutputDescriptor(
@@ -321,7 +321,7 @@ object OutputNegotiator {
                 FallbackReason.NONE
             }
             val fallbackDetail = if (fallbackReason != FallbackReason.NONE) {
-                "${routeKind.name} route advertises 24-bit PCM (Float32 converted to packed 24-bit)"
+                "Wyjście ${routeKind.name} zgłasza 24-bit PCM (Float32 zamienione na 24 bity)"
             } else {
                 null
             }
@@ -344,7 +344,7 @@ object OutputNegotiator {
             isSourceHighRes && requestedMode == OutputPcmMode.PCM_16 -> {
                 Pair(
                     FallbackReason.USER_PREFERENCE,
-                    "${source.bitDepth ?: "High-res"}-bit source reduced to 16-bit by the output setting",
+                    "Źródło ${source.bitDepth ?: "Hi-Res"}-bit zmniejszone do 16 bitów przez ustawienie wyjścia",
                 )
             }
             routeKind == AudioRouting.Kind.USB ->
@@ -352,9 +352,9 @@ object OutputNegotiator {
             routeKind == AudioRouting.Kind.BLUETOOTH -> {
                 val btSummary = bluetoothTelemetry?.codecName?.let { " ($it)" }.orEmpty()
                 val detail = if ((btCodecBitDepth ?: 0) > 16) {
-                    "Bluetooth route$btSummary runs at $btCodecBitDepth-bit, but float output is unavailable"
+                    "Bluetooth$btSummary działa w $btCodecBitDepth bitach, ale wyjście float jest niedostępne"
                 } else {
-                    "Bluetooth route$btSummary advertises 16-bit PCM only"
+                    "Bluetooth$btSummary zgłasza tylko 16-bit PCM"
                 }
                 Pair(FallbackReason.ROUTE_LIMITATION, detail)
             }
@@ -367,7 +367,7 @@ object OutputNegotiator {
             isSourceHighRes && requestedMode != OutputPcmMode.PCM_16 -> {
                 Pair(
                     FallbackReason.ROUTE_LIMITATION,
-                    "${routeKind.name} route does not expose high-res output",
+                    "Wyjście ${routeKind.name} nie obsługuje wysokiej rozdzielczości",
                 )
             }
             else -> {

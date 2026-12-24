@@ -12,7 +12,7 @@ class DownloadStoreSpaceTest {
         val error = assertThrows(DownloadStore.InsufficientSpaceException::class.java) {
             DownloadStore.requireFreeSpace(availableBytes = 1024, minimumBytes = 64 * 1024 * 1024)
         }
-        assertEquals(true, error.message?.contains("Not enough free storage"))
+        assertEquals(true, error.message?.contains("Za mało wolnego miejsca"))
     }
 
     @Test

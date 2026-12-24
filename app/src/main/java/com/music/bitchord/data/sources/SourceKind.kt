@@ -70,10 +70,10 @@ enum class SourceKind(
      * anything the app fell back to.
      */
     ADDON(
-        label = "Addon",
-        detail = "An addon server you host or were given a link to. Searched and streamed over " +
-            "plain HTTP — no code is downloaded or run.",
-        labels = listOf("FLAC", "Lossless", "Hi-Res"),
+        label = "Wtyczka",
+        detail = "Serwer wtyczki, który sam hostujesz lub do którego masz link. Działa przez " +
+            "zwykłe HTTP, żaden kod nie jest pobierany ani uruchamiany.",
+        labels = listOf("FLAC", "Bezstratnie", "Hi-Res"),
         needsServer = true,
         canServeLossless = true,
         // Literal, not [USER_ADDED]: an enum entry is constructed before
@@ -90,9 +90,9 @@ enum class SourceKind(
      * one — same protocol as [MODULE], served by the same [ModuleSource].
      */
     CUSTOM_MODULE(
-        label = "Custom module",
-        detail = "Your own compatible module index. Tried before the built-in one.",
-        labels = listOf("FLAC", "Lossless", "Hi-Res", "Plugins"),
+        label = "Własny moduł",
+        detail = "Twój własny zgodny indeks modułów. Sprawdzany przed wbudowanym.",
+        labels = listOf("FLAC", "Bezstratnie", "Hi-Res", "Wtyczki"),
         needsServer = true,
         canServeLossless = true,
         // Literal, not [USER_ADDED]: an enum entry is constructed before
@@ -118,10 +118,10 @@ enum class SourceKind(
      * which loses an entry whose kind it cannot resolve.
      */
     MODULE(
-        label = "Module source",
-        detail = "A URL to a compatible module index. Modules are JS plugins that " +
-            "can search and stream from services like Tidal, Qobuz, Apple Music and more.",
-        labels = listOf("FLAC", "Lossless", "Hi-Res", "Plugins"),
+        label = "Źródło modułów",
+        detail = "Adres zgodnego indeksu modułów. Moduły to wtyczki JS, które " +
+            "potrafią szukać i odtwarzać z serwisów takich jak Tidal, Qobuz czy Apple Music.",
+        labels = listOf("FLAC", "Bezstratnie", "Hi-Res", "Wtyczki"),
         needsServer = true,
         canServeLossless = true,
         rank = 1,
@@ -129,8 +129,8 @@ enum class SourceKind(
 
     JIOSAAVN(
         label = "JioSaavn",
-        detail = "Optional JioSaavn streams up to 320kbps AAC/MP4. Catalogue matching can select the wrong song.",
-        labels = listOf("High Quality", "320kbps"),
+        detail = "Opcjonalne strumienie JioSaavn do 320 kb/s AAC/MP4. Dopasowanie może trafić na zły utwór.",
+        labels = listOf("Wysoka jakość", "320kbps"),
         needsServer = false,
         canServeLossless = false,
         worthPrefetching = true,
@@ -145,9 +145,9 @@ enum class SourceKind(
      */
     YOUTUBE(
         label = "YouTube Music",
-        detail = "The full catalogue, at Opus up to about 171 kbps. Lossy — there is no " +
-            "lossless rendition to ask for.",
-        labels = listOf("Lossy", "Full catalogue", "Radio"),
+        detail = "Pełny katalog w Opus do ok. 171 kb/s. Dźwięk stratny, " +
+            "wersji bezstratnej tu nie ma.",
+        labels = listOf("Stratnie", "Pełny katalog", "Radio"),
         needsServer = false,
         canServeLossless = false,
         rank = 3,

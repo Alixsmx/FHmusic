@@ -60,7 +60,7 @@ object OfflinePlaylists {
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Set by [init] to the app's own wording for the built-in playlist. */
-    private var likedTitle = "Liked songs"
+    private var likedTitle = "Polubione utwory"
 
     private val _playlists = MutableStateFlow(listOf(OfflinePlaylist(LIKED_ID, likedTitle, emptyList())))
     val playlists: StateFlow<List<OfflinePlaylist>> = _playlists.asStateFlow()

@@ -144,7 +144,7 @@ class AddonSourceTest {
         // No search endpoint either, so the behavioural fallback cannot save it.
         val health = source().health()
         assertTrue("expected Rejected, got $health", health is SourceHealth.Rejected)
-        assertTrue((health as SourceHealth.Rejected).reason.contains("needs search"))
+        assertTrue((health as SourceHealth.Rejected).reason.contains("potrzebuje search"))
     }
 
     /**
@@ -198,7 +198,7 @@ class AddonSourceTest {
         route("/manifest.json", outdatedManifest())
         route("/search", json("""{"tracks":[{"id":"t1","title":"S","artist":"A"}]}"""))
         route("/stream/t1", json("""{"url":"https://cdn/a.flac"}"""))
-        AddonAuth.refuseForTest("BitChord couldn't verify this device: The bootloader is unlocked")
+        AddonAuth.refuseForTest("Nie udało się zweryfikować tego urządzenia: The bootloader is unlocked")
         val source = source()
 
         assertEquals(1, source.search("S", 10, false, null).size)
@@ -224,14 +224,14 @@ class AddonSourceTest {
     fun `a device the auth service refuses is reported in its words`() = runBlocking {
         route("/manifest.json", manifest())
         AddonAuth.testHeaders = { _, _ ->
-            throw AddonException("BitChord couldn't verify this device: The bootloader is unlocked")
+            throw AddonException("Nie udało się zweryfikować tego urządzenia: The bootloader is unlocked")
         }
 
         val health = source().health()
 
         assertTrue("expected Rejected, got $health", health is SourceHealth.Rejected)
         assertEquals(
-            "BitChord couldn't verify this device: The bootloader is unlocked",
+            "Nie udało się zweryfikować tego urządzenia: The bootloader is unlocked",
             (health as SourceHealth.Rejected).reason,
         )
     }
@@ -239,7 +239,7 @@ class AddonSourceTest {
     @Test
     fun `an auth service that can't be reached reads as unreachable`() = runBlocking {
         route("/manifest.json", manifest())
-        AddonAuth.testHeaders = { _, _ -> throw AddonUnavailable("Couldn't reach BitChord's addon verification service") }
+        AddonAuth.testHeaders = { _, _ -> throw AddonUnavailable("Nie można połączyć się z usługą weryfikacji wtyczek BitChord") }
 
         assertTrue(source().health() is SourceHealth.Unreachable)
     }
@@ -250,7 +250,7 @@ class AddonSourceTest {
         route("/manifest.json", manifest())
         route("/search", json("""{"tracks":[{"id":"t1","title":"S","artist":"A"}]}"""))
         route("/stream/t1", json("""{"url":"https://cdn/a.flac"}"""))
-        AddonAuth.refuseForTest("BitChord couldn't verify this device: revoked")
+        AddonAuth.refuseForTest("Nie udało się zweryfikować tego urządzenia: revoked")
         val source = source()
 
         assertTrue(source.search("S", 10, false, null).isEmpty())

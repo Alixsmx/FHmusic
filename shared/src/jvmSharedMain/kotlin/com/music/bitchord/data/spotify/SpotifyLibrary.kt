@@ -84,7 +84,7 @@ object SpotifyLibrary {
         }
         // Liked Songs is not a playlist to Spotify's library query, so it is
         // always offered first rather than depending on it turning up there.
-        listOf(SpotifyPlaylist(id = LIKED_ID, name = "Liked Songs", owner = null, imageUrl = LIKED_COVER)) + collected
+        listOf(SpotifyPlaylist(id = LIKED_ID, name = "Polubione utwory", owner = null, imageUrl = LIKED_COVER)) + collected
     }
 
     /**

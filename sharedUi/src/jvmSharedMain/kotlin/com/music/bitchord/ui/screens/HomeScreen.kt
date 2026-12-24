@@ -430,17 +430,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     }
     val natural = buildList {
         if (onTopPickClick != null) {
-            add(HomeSectionPref(HomeLayout.TOP_PICKS, "Top Picks"))
+            add(HomeSectionPref(HomeLayout.TOP_PICKS, "Najlepsze dla Ciebie"))
         }
         shelves.forEachIndexed { index, shelf ->
             add(HomeSectionPref(HomeLayout.keyForShelf(shelf.title, RECENTS_TITLE), shelf.title))
             // Find Your Mood follows the lead shelf, as on Apple Music's Home.
             if (index == 0 && onMoodClick != null) {
-                add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, "Find Your Mood"))
+                add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, "Znajdź swój nastrój"))
             }
         }
         if (shelves.isEmpty() && onMoodClick != null) {
-            add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, "Find Your Mood"))
+            add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, "Znajdź swój nastrój"))
         }
     }.distinctBy { it.key }
     // The feed already avoids repeat titles, but a duplicate key must never

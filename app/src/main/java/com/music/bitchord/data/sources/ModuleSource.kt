@@ -50,19 +50,19 @@ class ModuleSource(
 
     override suspend fun health(): SourceHealth = withContext(Dispatchers.IO) {
         if (config.baseUrl.isBlank()) {
-            return@withContext SourceHealth.Rejected("A module index URL is required")
+            return@withContext SourceHealth.Rejected("Podaj adres indeksu modułów")
         }
         try {
             val modules = manager.fetchIndex(config.baseUrl).getOrThrow()
             when {
                 modules.isEmpty() -> SourceHealth.Rejected(
-                    "The index answered but listed no modules — check the URL"
+                    "Indeks odpowiedział, ale nie ma w nim modułów. Sprawdź adres"
                 )
                 else -> SourceHealth.Ok("${modules.size} module${if (modules.size == 1) "" else "s"}")
             }
         } catch (e: Exception) {
             TrackLog.w(TAG, "module index fetch failed for ${config.displayName}: ${e.message}")
-            SourceHealth.Unreachable(e.message ?: "Could not reach the module index")
+            SourceHealth.Unreachable(e.message ?: "Nie można połączyć się z indeksem modułów")
         }
     }
 

@@ -64,7 +64,7 @@ object SmbConnection {
             val newConnection = newClient.connect(host, SmbAuth.port)
             val session: Session = newConnection.authenticate(authFor(SmbAuth.username, SmbAuth.password))
             val diskShare = session.connectShare(shareName) as? DiskShare
-                ?: throw SmbException("\"$shareName\" is not a file share")
+                ?: throw SmbException("\"$shareName\" to nie jest udział plików")
             client = newClient
             connection = newConnection
             share = diskShare

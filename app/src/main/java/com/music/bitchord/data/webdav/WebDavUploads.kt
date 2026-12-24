@@ -128,7 +128,7 @@ object WebDavUploads {
                     }
                 },
                 onFailure = {
-                    set(song.videoId, TrackState.Failed(it.message ?: "Upload failed"))
+                    set(song.videoId, TrackState.Failed(it.message ?: "Wysyłanie nie powiodło się"))
                     failed++
                 },
             )
@@ -180,7 +180,7 @@ object WebDavUploads {
      */
     private suspend fun prepareUpload(context: Context, song: Song, ext: String): Sendable {
         val direct = { source: UploadSource -> Sendable(source) {} }
-        val original = openSource(context, song) ?: throw WebDavException("Could not read this file")
+        val original = openSource(context, song) ?: throw WebDavException("Nie można odczytać tego pliku")
         if (!com.music.bitchord.download.MediaTagger.carriesTags(ext)) return direct(original)
         if (hasEmbeddedPicture(context, song)) return direct(original)
         if (com.music.bitchord.download.Downloads.verifiedSavedUri(song.videoId) == null) return direct(original)
@@ -200,9 +200,9 @@ object WebDavUploads {
                 artwork = artwork,
             )
             tmp
-        }.getOrNull() ?: return direct(openSource(context, song) ?: throw WebDavException("Could not read this file"))
+        }.getOrNull() ?: return direct(openSource(context, song) ?: throw WebDavException("Nie można odczytać tego pliku"))
         val stream = runCatching { staged.inputStream() }.getOrNull()
-            ?: run { staged.delete(); return direct(openSource(context, song) ?: throw WebDavException("Could not read this file")) }
+            ?: run { staged.delete(); return direct(openSource(context, song) ?: throw WebDavException("Nie można odczytać tego pliku")) }
         return Sendable(
             UploadSource(stream, staged.length().takeIf { it > 0 } ?: -1),
         ) {

@@ -65,7 +65,7 @@ class AudioPrecisionTest {
         )
 
         assertEquals(FallbackReason.USER_PREFERENCE, result.output.fallbackReason)
-        assertTrue(result.output.fallbackDetail?.contains("16-bit") == true)
+        assertTrue(result.output.fallbackDetail?.contains("16 bitów") == true)
     }
 
     @Test

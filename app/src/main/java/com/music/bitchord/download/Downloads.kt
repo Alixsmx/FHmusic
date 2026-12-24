@@ -1324,7 +1324,7 @@ object Downloads {
             clear(id)
             return
         }
-        val route = plan.route ?: error("Nothing to download")
+        val route = plan.route ?: error("Nie ma czego pobrać")
 
         var pending: DownloadStore.Pending? = null
         var lyrics: Deferred<LyricsTag.Embeddable?>? = null
@@ -1510,8 +1510,8 @@ object Downloads {
             sourceRoute(context, track, kept)?.let { return it }
         }
         if (row != null) {
-            val name = SourceRegistry.config(row.first)?.displayName ?: "its source"
-            error("Couldn't download this song from $name — check that it's still connected")
+            val name = SourceRegistry.config(row.first)?.displayName ?: "źródło"
+            error("Nie udało się pobrać tego utworu ($name). Sprawdź, czy źródło jest nadal połączone")
         }
         // MediaStore.Audio refuses audio/webm on affected Android versions.
         // Keep Opus for app-private downloads, but pin exported downloads to
@@ -1866,7 +1866,7 @@ object Downloads {
      * looking for a network problem that isn't there. Shared with the callers
      * that show it as a toast so the two cannot drift apart.
      */
-    internal const val WIFI_ONLY_REFUSAL = "Downloads are set to Wi-Fi only"
+    internal const val WIFI_ONLY_REFUSAL = "Pobieranie jest ustawione tylko na Wi-Fi"
 
     /** As `DownloadService.WORKERS`, whose reasoning is the same here. */
     private const val BATCH_WORKERS = 4
@@ -2059,7 +2059,7 @@ internal fun Throwable.isOutOfSpace(): Boolean {
 
 /** What to tell the listener about [failure], or null when it is not a storage fault. */
 internal fun storageFailureMessage(failure: Throwable): String? =
-    if (failure.isOutOfSpace()) "Not enough free storage to finish this download" else null
+    if (failure.isOutOfSpace()) "Za mało miejsca, żeby dokończyć pobieranie" else null
 
 /** How long after asking for the service a recovery run still treats it as starting. */
 internal const val SERVICE_START_GRACE_MS = 15_000L

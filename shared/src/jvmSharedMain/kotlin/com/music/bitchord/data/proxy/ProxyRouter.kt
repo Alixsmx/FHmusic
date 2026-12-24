@@ -230,7 +230,7 @@ object ProxyRouter {
                 // endpoint is disabled or invalid, throw rather than falling
                 // back to a direct connection.
                 if (!route.config.enabled) {
-                    throw ProxyConfigurationException("Custom proxy is disabled")
+                    throw ProxyConfigurationException("Proxy jest wyłączone")
                 }
                 route.config.proxyOrThrow()
             }
@@ -340,7 +340,7 @@ object ProxyRouter {
         if (!enabled) return Proxy.NO_PROXY
         val error = validationError(requireConfigured = true)
         if (error != null) {
-            throw ProxyConfigurationException("Proxy is enabled but invalid: $error")
+            throw ProxyConfigurationException("Proxy jest włączone, ale błędne: $error")
         }
         return toJavaProxy()
     }
@@ -408,7 +408,7 @@ object ProxyTester {
                     .execute()
                     .use { response ->
                         if (response.code == 407) {
-                            Result.failure(IOException("Proxy authentication failed"))
+                            Result.failure(IOException("Proxy odrzuciło logowanie"))
                         } else {
                             Result.success(Unit)
                         }

@@ -88,7 +88,7 @@ object SpotifyImporter {
             val html = Http.client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful || body.isBlank()) {
-                    error("Failed to load Spotify playlist (HTTP ${response.code})")
+                    error("Nie udało się wczytać playlisty Spotify (HTTP ${response.code})")
                 }
                 body
             }
@@ -96,7 +96,7 @@ object SpotifyImporter {
             // Extract <script id="__NEXT_DATA__" type="application/json">...</script>
             val scriptRegex = Regex("""<script id="__NEXT_DATA__" type="application/json">(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
             val match = scriptRegex.find(html)
-                ?: error("Could not parse Spotify playlist metadata. Make sure the playlist is public.")
+                ?: error("Nie udało się odczytać playlisty Spotify. Sprawdź, czy jest publiczna.")
 
             val jsonString = match.groupValues[1]
             val root = json.parseToJsonElement(jsonString).jsonObject
@@ -107,11 +107,11 @@ object SpotifyImporter {
                 ?.get("data")?.jsonObject
                 ?.get("entity")?.jsonObject
                 ?: props?.get("entity")?.jsonObject
-                ?: error("Spotify playlist entity missing or private")
+                ?: error("Tej playlisty nie ma albo jest prywatna")
 
             val playlistTitle = stateData["name"]?.jsonPrimitive?.content
                 ?: stateData["title"]?.jsonPrimitive?.content
-                ?: "Imported Spotify Playlist"
+                ?: "Playlista ze Spotify"
 
             val trackListJson = stateData["trackList"]?.jsonArray
                 ?: stateData["tracks"]?.jsonArray
@@ -134,7 +134,7 @@ object SpotifyImporter {
             }
 
             if (tracks.isEmpty()) {
-                error("No tracks found in public Spotify playlist.")
+                error("Na tej playliście nie ma utworów.")
             }
 
             // The embed page stops at its first 100 tracks. The web player's

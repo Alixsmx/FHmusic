@@ -19,6 +19,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
 import java.time.ZoneId
 import java.util.Locale
 
@@ -1189,10 +1190,10 @@ internal fun <T> List<T>.rankedByTimeAndPlays(ms: (T) -> Long, plays: (T) -> Int
 
 /** How far back a Replay reaches. */
 enum class ReplayPeriod(val chip: String) {
-    THIS_WEEK("This week"),
-    THIS_MONTH("This month"),
-    THIS_YEAR("This year"),
-    ALL_TIME("All time"),
+    THIS_WEEK("Ten tydzień"),
+    THIS_MONTH("Ten miesiąc"),
+    THIS_YEAR("Ten rok"),
+    ALL_TIME("Od początku"),
     ;
 
     /** The inclusive date range this period covers. Null for ALL_TIME. */
@@ -1225,11 +1226,11 @@ enum class ReplayPeriod(val chip: String) {
     fun needsDayFilter(): Boolean = this == THIS_WEEK
 
     fun label(today: LocalDate): String = when (this) {
-        THIS_WEEK -> "This week"
-        THIS_MONTH -> YearMonth.from(today).month.name.lowercase(Locale.ROOT)
+        THIS_WEEK -> "Ten tydzień"
+        THIS_MONTH -> today.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale("pl"))
             .replaceFirstChar { it.uppercase(Locale.ROOT) } + " ${today.year}"
         THIS_YEAR -> today.year.toString()
-        ALL_TIME -> "All time"
+        ALL_TIME -> "Od początku"
     }
 }
 

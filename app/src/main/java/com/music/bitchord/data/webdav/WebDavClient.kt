@@ -58,7 +58,7 @@ object WebDavClient {
                 val request = propfindRequest(target, depth = "0", username, password)
                 Http.client.newCall(request).execute().use { response ->
                     if (response.code !in 200..299 && response.code != 207) {
-                        throw WebDavException("Server answered ${response.code}")
+                        throw WebDavException("Serwer odpowiedział: ${response.code}")
                     }
                 }
             }
@@ -148,7 +148,7 @@ object WebDavClient {
                     when (response.code) {
                         200 -> true
                         404 -> false
-                        else -> throw WebDavException("Exists check failed with ${response.code}")
+                        else -> throw WebDavException("Nie udało się sprawdzić pliku (${response.code})")
                     }
                 }
             }
@@ -192,7 +192,7 @@ object WebDavClient {
                 when (response.code) {
                     in 200..299 -> PutResult.Uploaded
                     412 -> PutResult.AlreadyExists
-                    else -> throw WebDavException("Upload failed with ${response.code}")
+                    else -> throw WebDavException("Wysyłanie nie powiodło się (${response.code})")
                 }
             }
         }
@@ -210,7 +210,7 @@ object WebDavClient {
                 WebDavConfig.basicAuthHeader(username, password)?.let { builder.header("Authorization", it) }
                 Http.client.newCall(builder.build()).execute().use { response ->
                     if (response.code !in 200..299 && response.code != 405) {
-                        throw WebDavException("Could not create folder (${response.code})")
+                        throw WebDavException("Nie można utworzyć folderu (${response.code})")
                     }
                 }
             }
@@ -221,7 +221,7 @@ object WebDavClient {
             val request = propfindRequest(dirUrl, depth = "1", username, password)
             Http.client.newCall(request).execute().use { response ->
                 if (response.code != 207 && response.code !in 200..299) {
-                    throw WebDavException("Listing failed with ${response.code}")
+                    throw WebDavException("Nie można odczytać listy plików (${response.code})")
                 }
                 val body = response.body?.string().orEmpty()
                 if (body.isBlank()) return@runCatching emptyList()
@@ -341,7 +341,7 @@ object WebDavClient {
      * file it into a folder nobody asked for.
      */
     fun uploadFileName(title: String, artist: String, extension: String): String {
-        val rawBase = if (artist.isNotBlank() && artist != "Unknown Artist") "$artist - $title" else title
+        val rawBase = if (artist.isNotBlank() && artist != "Nieznany wykonawca") "$artist - $title" else title
         val clean = rawBase
             .map { c -> if (c == '/' || c == '\\' || c.isISOControl()) '_' else c }
             .joinToString("")
@@ -393,7 +393,7 @@ object WebDavClient {
                 }
             }
             if (length >= 0 && written != length) {
-                throw IOException("Short upload: wrote $written of $length bytes")
+                throw IOException("Wysyłanie przerwane: $written z $length bajtów")
             }
         }
     }

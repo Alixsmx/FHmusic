@@ -46,16 +46,17 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val IMPORT_LANGUAGES = listOf(
-    "Tamil",
-    "Telugu",
-    "Kannada",
-    "Malayalam",
-    "Hindi",
-    "English",
-    "Multilingual",
-    "No Preference",
-    "Manual / Other",
+/** Klucze trafiają do zapytań wyszukiwania, na ekranie widać polskie nazwy. */
+private val IMPORT_LANGUAGES = linkedMapOf(
+    "No Preference" to "Bez preferencji",
+    "English" to "Angielski",
+    "Multilingual" to "Wiele języków",
+    "Hindi" to "Hindi",
+    "Tamil" to "Tamilski",
+    "Telugu" to "Telugu",
+    "Kannada" to "Kannada",
+    "Malayalam" to "Malajalam",
+    "Manual / Other" to "Inny",
 )
 
 /**
@@ -205,7 +206,7 @@ fun SpotifyImportAlert(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    IMPORT_LANGUAGES.forEach { lang ->
+                    IMPORT_LANGUAGES.forEach { (lang, nazwa) ->
                         val selected = lang == selectedLanguage
                         Box(
                             modifier = Modifier
@@ -221,7 +222,7 @@ fun SpotifyImportAlert(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = lang,
+                                text = nazwa,
                                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,

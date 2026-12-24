@@ -584,7 +584,7 @@ object YtMusicRepository {
     /** Signed-in profile for the settings header. Null when signed out. */
     suspend fun account(): Result<Account> = call("account") {
         InnertubeParser.parseAccount(Innertube.accountMenu())
-            ?: error("No account details")
+            ?: error("Brak danych konta")
     }
 
     /**
@@ -919,7 +919,7 @@ object YtMusicRepository {
      * Takes as long as the list is long — see [songsPaged].
      */
     suspend fun allSongs(browseId: String): Result<List<Song>> = call("all:$browseId") {
-        songsPaged(browseId).ifEmpty { error("No tracks here") }
+        songsPaged(browseId).ifEmpty { error("Nie ma tu utworów") }
     }
 
     /**
@@ -1136,7 +1136,7 @@ object YtMusicRepository {
             val token = shelf.continuation ?: break
             // Same cap as [songsPaged] — a playlist past it can't be listed
             // whole, and a partial list can't be reordered safely.
-            if (page++ >= MAX_PAGES) error("playlist too long to reorder")
+            if (page++ >= MAX_PAGES) error("Playlista jest za długa, żeby zmienić kolejność")
             response = Innertube.browseContinuation(token)
         }
         out.values.toList()

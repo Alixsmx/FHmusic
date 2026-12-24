@@ -78,11 +78,15 @@ private val SPEED_DIAL_TILE_MAX = 132.dp
  */
 private val SPEED_DIAL_SOURCE_TITLES = listOf(
     "Speed dial",
+    "Szybkie wybieranie",
     "Panggilan cepat",
     "Quay số nhanh",
     "スピードダイヤル",
     "스피드 다이얼",
     "Listen again",
+    "Posłuchaj ponownie",
+    "Słuchaj ponownie",
+    "Posłuchaj jeszcze raz",
     "Nghe lại",
     "もう一度聴く",
     "Dengarkan lagi",

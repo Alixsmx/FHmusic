@@ -42,69 +42,69 @@ enum class LyricsSource(
     // the middleman, and it is the one a dead mirror can't take down with it.
     LRC_RED(
         label = "lrc.red",
-        detail = "Apple timings by recording, syllable by syllable",
+        detail = "Czasy z Apple Music dla nagrania, sylaba po sylabie",
         wordSynced = true,
     ),
     BINI_LYRICS(
         label = "BiniLyrics",
-        detail = "The same Apple timings, matched on the recording itself",
+        detail = "Te same czasy Apple, dopasowane do nagrania",
         wordSynced = true,
     ),
     BETTER_LYRICS(
         label = "BetterLyrics",
-        detail = "Apple Music timings, word by word",
+        detail = "Czasy z Apple Music, słowo po słowie",
         wordSynced = true,
     ),
     BETTER_LYRICS_PORTATO(
         label = "BetterLyrics Portato",
-        detail = "QQ Music karaoke timings through BetterLyrics",
+        detail = "Czasy karaoke z QQ Music przez BetterLyrics",
         wordSynced = true,
     ),
     LYRICS_PLUS(
         label = "LyricsPlus",
-        detail = "Syllable by syllable, on community mirrors",
+        detail = "Sylaba po sylabie, z serwerów społeczności",
         wordSynced = true,
     ),
     SIMP_MUSIC(
         label = "SimpMusic",
-        detail = "Matched on the video, so never the wrong edit",
+        detail = "Dopasowane do wideo, więc zawsze właściwa wersja",
         wordSynced = true,
         hidden = true,
     ),
     UNISON(
         label = "Unison",
-        detail = "Contributed by listeners, so it has what nobody licensed",
+        detail = "Dodane przez słuchaczy, także te bez licencji",
         wordSynced = true,
     ),
     YOUTUBE_TRANSCRIPT(
-        label = "YouTube captions",
-        detail = "Timed captions matched to the exact playing video",
+        label = "Napisy YouTube",
+        detail = "Napisy z czasem z odtwarzanego wideo",
         wordSynced = false,
     ),
     YOUTUBE_MUSIC(
         label = "YouTube Music",
-        detail = "Timed lyrics from the playing video's Lyrics tab",
+        detail = "Tekst z czasem z zakładki „Tekst” odtwarzanego wideo",
         wordSynced = false,
     ),
     MEGALOBIZ(
         label = "Megalobiz",
-        detail = "Community-made, whole-line LRC",
+        detail = "Od społeczności, całe linijki",
         wordSynced = false,
         hidden = true,
     ),
     KUGOU(
         label = "KuGou",
-        detail = "Whole lines, strong outside the English catalogue",
+        detail = "Całe linijki, dobre dla utworów spoza angielskiego",
         wordSynced = false,
     ),
     LRCLIB(
         label = "LRCLIB",
-        detail = "Whole lines only, and always up",
+        detail = "Tylko całe linijki, działa zawsze",
         wordSynced = false,
     ),
     GENIUS(
         label = "Genius",
-        detail = "Plain text fallback, massive web catalogue",
+        detail = "Zwykły tekst w ostateczności, ogromny katalog",
         wordSynced = false,
     ),
     ;

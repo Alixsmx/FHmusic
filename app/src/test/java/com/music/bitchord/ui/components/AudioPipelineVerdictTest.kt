@@ -19,7 +19,7 @@ class AudioPipelineVerdictTest {
             bluetooth = true,
             bluetoothCodec = "LDAC",
         )
-        assertEquals("No — lossy Bluetooth (LDAC) re-encode", verdict)
+        assertEquals("Nie, stratne kodowanie Bluetooth (LDAC)", verdict)
     }
 
     @Test
@@ -38,7 +38,7 @@ class AudioPipelineVerdictTest {
             eqActive = false,
             spatialActive = false,
         )
-        assertEquals("Yes — integer-exact to USB DAC", verdict)
+        assertEquals("Tak, bit w bit do USB DAC", verdict)
     }
 
     @Test
@@ -49,7 +49,7 @@ class AudioPipelineVerdictTest {
             directPlaybackRejected = false,
             directPlaybackSupported = true,
         )
-        assertEquals("Requested (Direct AudioTrack; mixer bypass unverified)", verdict)
+        assertEquals("Zażądane (Direct AudioTrack; ominięcie miksera niepotwierdzone)", verdict)
     }
 
     @Test
@@ -63,6 +63,6 @@ class AudioPipelineVerdictTest {
             eqActive = false,
             spatialActive = false,
         )
-        assertEquals("Yes (16-bit PCM)", verdict)
+        assertEquals("Tak (16-bit PCM)", verdict)
     }
 }

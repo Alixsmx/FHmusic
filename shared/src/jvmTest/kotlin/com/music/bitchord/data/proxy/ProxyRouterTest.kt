@@ -395,7 +395,7 @@ class ProxyRouterTest {
             }
             assertTrue(result.isFailure)
             assertTrue(
-                result.exceptionOrNull()?.message.orEmpty().contains("authentication", ignoreCase = true),
+                result.exceptionOrNull()?.message.orEmpty().contains("odrzuciło logowanie"),
                 result.exceptionOrNull()?.message,
             )
         } finally {

@@ -163,7 +163,7 @@ class AddonSource(
      */
     override suspend fun health(): SourceHealth = withContext(Dispatchers.IO) {
         if (config.baseUrl.isBlank()) {
-            return@withContext SourceHealth.Rejected("An addon URL is required")
+            return@withContext SourceHealth.Rejected("Podaj adres wtyczki")
         }
         if (shutOut("a health check")) {
             return@withContext SourceHealth.Rejected(NEEDS_LOSSLESS_OUTPUT)
@@ -177,7 +177,7 @@ class AddonSource(
                 // fails, and the reason is only in the log. One that doesn't ask
                 // is out of date, which the row flags on its own line, but works.
                 if (manifest.requiresBitChordAuth) client.checkAuth().exceptionOrNull()?.let { failure ->
-                    val reason = failure.message ?: "BitChord couldn't verify this device"
+                    val reason = failure.message ?: "Nie udało się zweryfikować tego urządzenia"
                     return@fold if (failure is AddonUnavailable) {
                         SourceHealth.Unreachable(reason)
                     } else {
@@ -200,9 +200,9 @@ class AddonSource(
                 if (failure is AddonException) SourceRegistry.markAddonOutdated(config.id)
                 if (client.probeSearch().isSuccess) {
                     TrackLog.d(TAG, "${config.displayName}: no manifest, but search answers")
-                    return@fold SourceHealth.Ok("No manifest · search works")
+                    return@fold SourceHealth.Ok("Brak manifestu · wyszukiwanie działa")
                 }
-                val reason = failure.message ?: "Could not reach the addon"
+                val reason = failure.message ?: "Nie można połączyć się z wtyczką"
                 if (failure is AddonException) {
                     SourceHealth.Rejected(reason)
                 } else {
@@ -510,7 +510,7 @@ class AddonSource(
 
         /** What a gated addon's health says, for the editor's Test line. The sources list draws its own. */
         const val NEEDS_LOSSLESS_OUTPUT =
-            "This addon only works with a lossless output — use a lossless supported device"
+            "Ta wtyczka działa tylko z wyjściem bezstratnym, użyj urządzenia, które je obsługuje"
 
         /** How many search rows to remember. A long queue's worth, several times over. */
         const val MAX_ROWS = 256

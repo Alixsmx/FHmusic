@@ -72,7 +72,7 @@ object Backup {
         runCatching {
             context.contentResolver.openOutputStream(target, "wt")
                 ?.use { writeTo(it, pretty = true) }
-                ?: error("Couldn't open that file for writing")
+                ?: error("Nie można zapisać tego pliku")
         }
     }
 
@@ -114,7 +114,7 @@ object Backup {
         runCatching {
             context.contentResolver.openInputStream(source)
                 ?.use { readFrom(it) }
-                ?: error("Couldn't open that file")
+                ?: error("Nie można otworzyć tego pliku")
         }
     }
 

@@ -99,18 +99,18 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     ) {
         fetch<AddonManifest>(manifestUrl(baseUrl)).mapCatching { manifest ->
             if (manifest.id.isBlank()) {
-                throw AddonException("That URL answered, but not with an addon manifest")
+                throw AddonException("Ten adres odpowiada, ale to nie jest manifest wtyczki")
             }
             if (!manifest.isPlayable) {
                 val declared = manifest.resources.joinToString(", ")
-                throw AddonException("This addon declares $declared — BitChord needs search")
+                throw AddonException("Ta wtyczka oferuje $declared, a FH Music potrzebuje search")
             }
             if (manifest.requiresBitChordAuth) authRequired = true
             manifest
         }.recoverCatching { failure ->
             // A manifest 404 is not "no such track", it is "no addon here" —
             // the one place the miss/fault distinction below has to be undone.
-            if (failure is AddonNotFound) throw AddonException("No manifest at that URL")
+            if (failure is AddonNotFound) throw AddonException("Pod tym adresem nie ma manifestu")
             throw failure
         }
     }
@@ -336,7 +336,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     /** `{base}/{segments…}?{params}`, with every part properly encoded. */
     private fun endpoint(segments: List<String>, params: Map<String, String>): String {
         val base = baseUrl.toHttpUrlOrNull()
-            ?: throw AddonException("That is not a usable address")
+            ?: throw AddonException("To nie jest prawidłowy adres")
         val builder = base.newBuilder()
         segments.forEach(builder::addPathSegment)
         params.forEach { (key, value) -> builder.addQueryParameter(key, value) }
@@ -400,7 +400,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                     // otherwise be replayed to whatever host a redirect names.
                     redirect = response.header("Location")
                         ?.let { addonRedirectTarget(currentUrl, it) }
-                        ?: throw AddonException("Addon redirect without a usable Location")
+                        ?: throw AddonException("Wtyczka przekierowała bez prawidłowego adresu")
                     RETRY_NOW
                 } else {
                     val authChallenge = response.takeIf { it.code == 401 }
@@ -409,10 +409,10 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                     when {
                         response.isSuccessful ->
                             return@withContext response.body?.string()?.takeIf { it.isNotBlank() }
-                                ?: throw AddonException("Empty response")
+                                ?: throw AddonException("Pusta odpowiedź")
                         authChallenge != null -> {
                             if (!authAllowed) {
-                                throw AddonException("Addon redirected to another host and asked for credentials")
+                                throw AddonException("Wtyczka przekierowała na inny serwer i poprosiła o dane logowania")
                             }
                             val code = AUTH_ERROR.find(authChallenge)?.groupValues?.get(1)
                             when {
@@ -427,14 +427,14 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                         response.code == 404 -> throw AddonNotFound()
                         response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
                         response.code != 429 -> throw AddonException("HTTP ${response.code}")
-                        attempt >= MAX_RETRIES -> throw AddonUnavailable("This addon is rate limiting BitChord")
+                        attempt >= MAX_RETRIES -> throw AddonUnavailable("Wtyczka ogranicza liczbę zapytań, spróbuj później")
                         else -> retryAfterMs(response.header("Retry-After"), attempt)
                     }
                 }
             }
             redirect?.let { next ->
                 redirects++
-                if (redirects > MAX_REDIRECTS) throw AddonException("Addon redirected too many times")
+                if (redirects > MAX_REDIRECTS) throw AddonException("Wtyczka przekierowuje zbyt wiele razy")
                 authAllowed = authAllowed && addonAuthStillAllowed(currentUrl, next)
                 currentUrl = next
                 continue
@@ -454,10 +454,10 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      * never leaves the machine, so an addon developer can test locally.
      */
     private suspend fun authHeaders(url: String, rejectedToken: String?): Map<String, String> {
-        val parsed = url.toHttpUrlOrNull() ?: throw AddonException("Invalid addon URL")
+        val parsed = url.toHttpUrlOrNull() ?: throw AddonException("Nieprawidłowy adres wtyczki")
         val loopback = parsed.host == "localhost" || parsed.host == "127.0.0.1" || parsed.host == "::1"
         if (!parsed.isHttps && !loopback) {
-            throw AddonException("This addon asks for BitChord verification but isn't using HTTPS")
+            throw AddonException("Wtyczka wymaga weryfikacji BitChord, ale nie używa HTTPS")
         }
         return AddonAuth.headersFor(parsed.host, rejectedToken)
     }
@@ -683,4 +683,4 @@ class AddonException(message: String) : Exception(message)
 class AddonUnavailable(message: String) : Exception(message)
 
 /** The addon answered, and does not have what was asked for. A miss, not a fault. */
-class AddonNotFound : Exception("Not held by this addon")
+class AddonNotFound : Exception("Wtyczka tego nie ma")

@@ -51,7 +51,7 @@ class AudioTelemetryHardeningTest {
         assertEquals(AudioFormat.ENCODING_PCM_FLOAT, evaluated.actualEncoding)
         assertEquals(176400, evaluated.actualSampleRateHz)
         // 5. Fallback detail accurately explains route limitation
-        assertEquals("Direct playback unavailable for active USB device", evaluated.fallbackDetail)
+        assertEquals("Bezpośrednie odtwarzanie niedostępne dla tego urządzenia USB", evaluated.fallbackDetail)
     }
 
     @Test

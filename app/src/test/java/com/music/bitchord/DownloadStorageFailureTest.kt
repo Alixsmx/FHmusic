@@ -35,7 +35,7 @@ class DownloadStorageFailureTest {
     @Test
     fun `a storage fault is reported as one`() {
         assertEquals(
-            "Not enough free storage to finish this download",
+            "Za mało miejsca, żeby dokończyć pobieranie",
             storageFailureMessage(IOException("ENOSPC")),
         )
     }

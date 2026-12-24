@@ -35,7 +35,7 @@ class JioSaavnSource(
                 "explicit=${it.explicitContent}" }.takeIf { results.isNotEmpty() }.orEmpty())
         return results.take(limit).map { raw ->
             val primaryArtists = raw.moreInfo.artistMap.primaryArtists.joinToString(", ") { it.name }
-            val artistName = primaryArtists.ifBlank { "Unknown Artist" }
+            val artistName = primaryArtists.ifBlank { "Nieznany wykonawca" }
             
             // Generate higher quality thumbnail link (e.g. 500x500)
             val thumbnail = raw.image

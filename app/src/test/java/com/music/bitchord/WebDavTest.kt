@@ -188,7 +188,7 @@ class WebDavTest {
     fun uploadFileName_dropsUnknownArtistAndSanitizes() {
         assertEquals(
             "Title _ Live.flac",
-            WebDavClient.uploadFileName("Title / Live", "Unknown Artist", "FLAC"),
+            WebDavClient.uploadFileName("Title / Live", "Nieznany wykonawca", "FLAC"),
         )
     }
 

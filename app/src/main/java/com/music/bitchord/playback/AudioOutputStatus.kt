@@ -38,7 +38,7 @@ object AudioOutputStatus {
     data class Snapshot(
         val sink: String = "AudioTrack",
         val requestedPcmMode: OutputPcmMode = OutputPcmMode.PCM_16,
-        val deviceName: String = "System default",
+        val deviceName: String = "Domyślne systemowe",
         /**
          * The [AudioDeviceInfo.getId] of whatever [deviceName] names — the exact
          * device the player resolved and is rendering to, not a second guess at
@@ -249,7 +249,7 @@ object AudioOutputStatus {
             AudioDeviceInfo.TYPE_BLE_SPEAKER,
             AudioDeviceInfo.TYPE_BLE_BROADCAST,
             -> "LE Audio"
-            AudioDeviceInfo.TYPE_HEARING_AID -> "Hearing Aid"
+            AudioDeviceInfo.TYPE_HEARING_AID -> "Aparat słuchowy"
             else -> null
         }
 
@@ -262,22 +262,22 @@ object AudioOutputStatus {
         val fallback = requestedPcmMode == OutputPcmMode.FLOAT_32 && !floatEnabled
         val (reason, detail) = when {
             computedRouteKind == AudioRouting.Kind.PHONE && fallback ->
-                Pair(FallbackReason.ROUTE_LIMITATION, "Speaker output capped at 16-bit to avoid OEM mixer distortion")
+                Pair(FallbackReason.ROUTE_LIMITATION, "Głośnik ograniczony do 16 bitów, żeby uniknąć zniekształceń miksera")
             computedRouteKind == AudioRouting.Kind.USB && fallback ->
-                Pair(FallbackReason.ROUTE_LIMITATION, "USB route does not advertise Float32 output")
+                Pair(FallbackReason.ROUTE_LIMITATION, "Wyjście USB nie zgłasza obsługi Float32")
             computedRouteKind == AudioRouting.Kind.BLUETOOTH && fallback -> {
                 val btCode = bluetoothTelemetry?.codecName?.let { " ($it)" }.orEmpty()
-                Pair(FallbackReason.ROUTE_LIMITATION, "Bluetooth route$btCode does not advertise Float32 output")
+                Pair(FallbackReason.ROUTE_LIMITATION, "Wyjście Bluetooth$btCode nie zgłasza obsługi Float32")
             }
             fallback ->
-                Pair(FallbackReason.ROUTE_LIMITATION, "${computedRouteKind.name} route does not advertise Float32")
+                Pair(FallbackReason.ROUTE_LIMITATION, "Wyjście ${computedRouteKind.name} nie zgłasza obsługi Float32")
             else ->
                 Pair(FallbackReason.NONE, null)
         }
 
         val baseSnapshot = current.value.copy(
             requestedPcmMode = requestedPcmMode,
-            deviceName = device?.productName?.toString()?.ifBlank { null } ?: "System default",
+            deviceName = device?.productName?.toString()?.ifBlank { null } ?: "Domyślne systemowe",
             activeDeviceId = device?.id,
             sampleRatesHz = device?.sampleRates ?: IntArray(0),
             encodings = device?.encodings ?: IntArray(0),
@@ -521,7 +521,7 @@ object AudioOutputStatus {
                         halFormat = null,
                         usbEndpointFormat = usbEndpointStr,
                         fallbackReason = FallbackReason.ROUTE_LIMITATION,
-                        fallbackDetail = "Direct playback unavailable for active USB device",
+                        fallbackDetail = "Bezpośrednie odtwarzanie niedostępne dla tego urządzenia USB",
                     )
                 } else {
                     snapshot.copy(
@@ -575,7 +575,7 @@ object AudioOutputStatus {
                         halFormat = null,
                         usbEndpointFormat = null,
                         fallbackReason = if (requestedDirect) FallbackReason.ROUTE_LIMITATION else snapshot.fallbackReason,
-                        fallbackDetail = if (requestedDirect) "Direct playback unavailable for active ${snapshot.routeKind.name} device" else snapshot.fallbackDetail,
+                        fallbackDetail = if (requestedDirect) "Bezpośrednie odtwarzanie niedostępne dla wyjścia ${snapshot.routeKind.name}" else snapshot.fallbackDetail,
                     )
                 }
             }

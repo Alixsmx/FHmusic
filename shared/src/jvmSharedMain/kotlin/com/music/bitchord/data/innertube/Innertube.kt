@@ -988,7 +988,7 @@ object Innertube {
         }
         response["error"]?.let { error ->
             val message = error.jsonObject["message"]?.jsonPrimitive?.contentOrNull
-            error("YouTube Music refused the rating: ${message ?: error}")
+            error("YouTube Music odrzucił ocenę: ${message ?: error}")
         }
         // YouTube states what it did in the toast it would have shown. Worth
         // keeping: a rating it declines to act on still answers 200, and this
@@ -1019,7 +1019,7 @@ object Innertube {
         // As in [rate]: a refusal arrives as HTTP 200 with an error in the body.
         response["error"]?.let { error ->
             val message = error.jsonObject["message"]?.jsonPrimitive?.contentOrNull
-            error("YouTube Music refused the change: ${message ?: error}")
+            error("YouTube Music odrzucił zmianę: ${message ?: error}")
         }
         Log.d(TAG, "$endpoint $playlistId -> ${findString(response, "text") ?: "no confirmation"}")
     }
@@ -1043,7 +1043,7 @@ object Innertube {
         }
         response["error"]?.let { error ->
             val message = error.jsonObject["message"]?.jsonPrimitive?.contentOrNull
-            error("YouTube Music refused the change: ${message ?: error}")
+            error("YouTube Music odrzucił zmianę: ${message ?: error}")
         }
         Log.d(TAG, "$endpoint $channelId -> ${findString(response, "text") ?: "no confirmation"}")
     }
@@ -1087,7 +1087,7 @@ object Innertube {
         // finding it by name rather than by a path that would rot.
         return response["playlistId"]?.jsonPrimitive?.contentOrNull
             ?: findString(response, "playlistId")
-            ?: error("playlist created but no id came back")
+            ?: error("Playlista powstała, ale YouTube nie podał jej numeru")
     }
 
     suspend fun deletePlaylist(playlistId: String) {
@@ -1114,7 +1114,7 @@ object Innertube {
         }
         val status = response["status"]?.jsonPrimitive?.contentOrNull
         if (status != null && status != "STATUS_SUCCEEDED") {
-            error("YouTube Music refused the edit ($status)")
+            error("YouTube Music odrzucił edycję ($status)")
         }
         return response
     }

@@ -113,11 +113,11 @@ internal fun directStatusText(
     directPlaybackRejected: Boolean,
     directPlaybackSupported: Boolean,
 ): String = when {
-    bitPerfectDriver != null -> "Active ($bitPerfectDriver, bypasses mixer)"
-    directPlaybackActual -> "Requested (Direct AudioTrack; mixer bypass unverified)"
-    directPlaybackRejected -> "Rejected"
-    directPlaybackSupported -> "Supported (Framework Mixed)"
-    else -> "Not Supported (Mixed Path)"
+    bitPerfectDriver != null -> "Aktywne ($bitPerfectDriver, omija mikser)"
+    directPlaybackActual -> "Zażądane (Direct AudioTrack; ominięcie miksera niepotwierdzone)"
+    directPlaybackRejected -> "Odrzucone"
+    directPlaybackSupported -> "Obsługiwane (przez mikser systemu)"
+    else -> "Nieobsługiwane (przez mikser)"
 }
 
 internal fun bitExactVerdict(
@@ -134,29 +134,29 @@ internal fun bitExactVerdict(
     // Not a fault to fix: there is no DSD output path (native DSD or DoP)
     // here, so the PCM conversion is a deviation every DSD track carries,
     // whatever the stages after it do.
-    dsd -> "No — DSD converted to PCM"
+    dsd -> "Nie, DSD zamienione na PCM"
     bitPerfect.active && bitPerfect.dacLimited ->
-        "No — ${bitPerfect.sourceBits}-bit / ${rateText(bitPerfect.sourceRateHz)} converted to " +
-            "${bitPerfect.deviceName}'s max"
+        "Nie, ${bitPerfect.sourceBits}-bit / ${rateText(bitPerfect.sourceRateHz)} zamienione na maksimum " +
+            bitPerfect.deviceName
     // Every DSP stage is bypassed on the exclusive output, so the only
     // question left is whether the samples are integer-exact; the source's
     // own losslessness is not observable at the sink.
     bitPerfect.active && bitPerfect.exact && bitPerfect.verified ->
-        "Yes — integer-exact to ${bitPerfect.deviceName}"
+        "Tak, bit w bit do ${bitPerfect.deviceName}"
     // The Android mixer request cannot be read back through public APIs;
     // report the uncertainty rather than claiming bit-perfect output.
     bitPerfect.active && bitPerfect.exact ->
-        "Unverified — Android mixer request"
-    bitPerfect.active -> "No — source isn't lossless PCM"
-    loudnessActive -> "No — loudness normalization"
-    eqActive -> "No — equalizer"
-    spatialActive -> "No — spatial audio"
+        "Niepotwierdzone, żądanie do miksera Androida"
+    bitPerfect.active -> "Nie, źródło nie jest bezstratnym PCM"
+    loudnessActive -> "Nie, normalizacja głośności"
+    eqActive -> "Nie, korektor dźwięku"
+    spatialActive -> "Nie, dźwięk przestrzenny"
     // aptX Lossless is the one bit-exact A2DP codec; calling it a
     // lossy re-encode here would be wrong. LDAC/LHDC pass the addon gate but are lossy.
     bluetooth && bluetoothCodec?.let(LosslessOutput::isBitExactBluetoothCodec) != true ->
-        "No — lossy Bluetooth${bluetoothCodec?.let { " ($it)" }.orEmpty()} re-encode"
-    outputExact -> "Yes${outputExactDetail?.let { " ($it)" }.orEmpty()}"
-    else -> "No — ${outputExactDetail ?: "converted downstream"}"
+        "Nie, stratne kodowanie Bluetooth${bluetoothCodec?.let { " ($it)" }.orEmpty()}"
+    outputExact -> "Tak${outputExactDetail?.let { " ($it)" }.orEmpty()}"
+    else -> "Nie, ${outputExactDetail ?: "zmieniane po drodze"}"
 }
 
 /**
@@ -328,7 +328,7 @@ fun AudioPipelineDialog(
 
             // 2. Decoder Stage
             val decoderName = if (dsdRateHz != null) {
-                "DSD to PCM (native FIR decimator)"
+                "DSD na PCM (natywny decymator FIR)"
             } else {
                 outputStatus.decoderName ?: "—"
             }
@@ -372,24 +372,24 @@ fun AudioPipelineDialog(
             }
             val resamplerType = when {
                 dsdRateHz != null ->
-                    "FIR decimation ×${dsdRateHz / DsdFormat.PCM_RATE}, ${DsdFormat.tapsFor(dsdRateHz)} taps"
+                    "Decymacja FIR ×${dsdRateHz / DsdFormat.PCM_RATE}, ${DsdFormat.tapsFor(dsdRateHz)} współczynników"
                 inRate == null || outRate == null -> "—"
-                isPassthrough -> "None"
+                isPassthrough -> "Brak"
                 else -> "Resampler"
             }
             val cutoffText = if (dsdRateHz != null) rateText(DsdFilter.CUTOFF_HZ) else "—"
             val qualityText = when {
-                dsdRateHz != null -> "DSD to PCM, full band below the cutoff"
+                dsdRateHz != null -> "DSD na PCM, pełne pasmo poniżej odcięcia"
                 inRate == null || outRate == null -> "—"
-                isPassthrough -> "Passthrough"
-                else -> "Resampled"
+                isPassthrough -> "Bez zmian"
+                else -> "Przepróbkowane"
             }
 
             PipelineRule()
             PipelineSection(
                 stageIndex = 2,
                 icon = Icons.Rounded.Tune,
-                title = if (dsdRateHz != null) "DSD to PCM" else stringResource(R.string.pipeline_resampler),
+                title = if (dsdRateHz != null) "DSD na PCM" else stringResource(R.string.pipeline_resampler),
                 columnCoordinates = columnCoordinates,
                 stageActivationProvider = stageActivation,
                 onStageIconPositioned = onStageIconPositioned,
@@ -407,7 +407,7 @@ fun AudioPipelineDialog(
             val eqPresetText = if (eqEnabled) {
                 eqPreset.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
             } else {
-                "Flat"
+                "Płaski"
             }
             val stereoExpandText = if (spatialAudio) "250%" else "100%"
             val buffersText = outputStatus.bufferSize?.let { size ->
@@ -482,7 +482,7 @@ fun AudioPipelineDialog(
             }
 
             // 5. Output Device Stage
-            val deviceName = outputStatus.deviceName.ifBlank { "System default" }
+            val deviceName = outputStatus.deviceName.ifBlank { "Domyślne systemowe" }
             val audioTrackEncoding = when (outputStatus.actualEncoding) {
                 AudioFormat.ENCODING_PCM_FLOAT -> "Float32"
                 AudioFormat.ENCODING_PCM_24BIT_PACKED -> "PCM24"
@@ -509,7 +509,7 @@ fun AudioPipelineDialog(
                 onStageIconPositioned = onStageIconPositioned,
             ) {
                 PipelineRow(stringResource(R.string.pipeline_device_name), deviceName)
-                PipelineRow("Route", outputStatus.routeKind.name)
+                PipelineRow("Trasa", outputStatus.routeKind.name)
                 PipelineRow("Transport", bitPerfect.driver.takeIf { bitPerfect.active } ?: outputStatus.transportType.label)
 
                 val directText = directStatusText(
@@ -518,24 +518,24 @@ fun AudioPipelineDialog(
                     directPlaybackRejected = outputStatus.directPlaybackRejected,
                     directPlaybackSupported = outputStatus.directPlaybackSupported,
                 )
-                PipelineRow("Direct", directText)
+                PipelineRow("Bezpośrednio", directText)
                 PipelineRow(
-                    if (bitPerfect.active) "Output" else "AudioTrack",
+                    if (bitPerfect.active) "Wyjście" else "AudioTrack",
                     if (bitPerfect.active) "PCM${bitPerfect.outputBits} / ${rateText(bitPerfect.sampleRateHz)}" else audioTrackText,
                 )
 
                 val mixerText = when {
                     bitPerfect.active ->
-                        if (bitPerfect.dacLimited) "Bypassed (DAC max)" else "Bypassed (bit-perfect)"
+                        if (bitPerfect.dacLimited) "Pominięte (maksimum DAC)" else "Pominięte (bit-perfect)"
                     outputStatus.directPlaybackActual ->
-                        "Direct AudioTrack requested; granted route not independently verified"
+                        "Zażądano Direct AudioTrack; przyznana trasa niepotwierdzona"
                     outputStatus.systemMixerRateHz != null -> {
                         val hal = outputStatus.halFormat
                         val mixerRate = outputStatus.systemMixerRateHz?.let(::rateText)
                         if (hal != null) {
-                            "AudioFlinger Mixer $mixerRate, HAL $hal"
+                            "Mikser AudioFlinger $mixerRate, HAL $hal"
                         } else {
-                            "AudioFlinger Mixer $mixerRate"
+                            "Mikser AudioFlinger $mixerRate"
                         }
                     }
                     else -> null
@@ -545,31 +545,31 @@ fun AudioPipelineDialog(
                 }
 
                 outputStatus.usbEndpointFormat?.let {
-                    PipelineRow("USB Device Capability", formatUsbCapability(it))
-                    PipelineNote("Reported by Android for the connected USB device. This describes device capabilities and may differ from the active playback format.")
+                    PipelineRow("Możliwości urządzenia USB", formatUsbCapability(it))
+                    PipelineNote("Dane z Androida dla podłączonego urządzenia USB. Opisują jego możliwości i mogą różnić się od formatu, w którym teraz gra.")
                 }
 
                 if (outputStatus.routeKind == com.music.bitchord.playback.AudioRouting.Kind.BLUETOOTH) {
                     val bt = outputStatus.bluetoothTelemetry
                     outputStatus.bluetoothProfile?.let { PipelineRow("Bluetooth", it) }
                     if (bt != null && bt.isConnected) {
-                        PipelineRow("Codec", if (bt.hasNamedCodec) bt.codecName else "System Managed")
-                        bt.bitDepth?.let { PipelineRow("Codec Bits", "$it-bit") }
-                        bt.sampleRateHz?.let { PipelineRow("Codec Sample Rate", rateText(it)) }
-                        PipelineRow("Codec Bitrate", bt.bitrateLabel)
-                        bt.mode?.let { PipelineRow("Codec Mode", it) }
+                        PipelineRow("Kodek", if (bt.hasNamedCodec) bt.codecName else "Zarządza system")
+                        bt.bitDepth?.let { PipelineRow("Głębia kodeka", "$it-bit") }
+                        bt.sampleRateHz?.let { PipelineRow("Próbkowanie kodeka", rateText(it)) }
+                        PipelineRow("Bitrate kodeka", bt.bitrateLabel)
+                        bt.mode?.let { PipelineRow("Tryb kodeka", it) }
                         val better = losslessOutput.betterBluetoothCodec
                         if (better != null && bt.hasNamedCodec) {
                             CodecUpgradeNote(current = bt.codecName, better = better)
                         }
                     } else {
-                        PipelineRow("Codec", "System Managed")
+                        PipelineRow("Kodek", "Zarządza system")
                     }
                 }
 
                 if (outputStatus.fallbackReason != com.music.bitchord.playback.audio.FallbackReason.NONE) {
                     val fallbackText = outputStatus.fallbackDetail ?: outputStatus.fallbackReason.label
-                    PipelineRow("Fallback", fallbackText)
+                    PipelineRow("Powód zmiany", fallbackText)
                 }
             }
         }

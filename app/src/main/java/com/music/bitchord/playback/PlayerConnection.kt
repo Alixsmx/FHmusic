@@ -565,7 +565,7 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
                 )
             }
             override fun onPlayerErrorChanged(error: androidx.media3.common.PlaybackException?) {
-                sync(error?.let { "Playback failed: ${it.errorCodeName}" })
+                sync(error?.let { "Błąd odtwarzania: ${it.errorCodeName}" })
             }
         }
         val repeatListener = object : Player.Listener {

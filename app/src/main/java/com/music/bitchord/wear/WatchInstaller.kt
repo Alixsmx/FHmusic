@@ -289,8 +289,8 @@ object WatchInstaller {
                 val connectPort = withTimeoutOrNull(15_000) {
                     while (connectPorts[host] == null) delay(250)
                     connectPorts[host]
-                } ?: error("watch not found after pairing")
-                if (!manager.connect(host, connectPort)) error("connection refused")
+                } ?: error("nie znaleziono zegarka po sparowaniu")
+                if (!manager.connect(host, connectPort)) error("połączenie odrzucone")
                 _pairing.value = WatchPairingState.Installing
                 val apk = bundledApk(app)
                 val output = manager.openStream("exec:cmd package install -r -S ${apk.length()}").use { stream ->

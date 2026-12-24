@@ -233,7 +233,7 @@ private fun ChannelRow(channel: AccountChannel, selected: Boolean, onClick: () -
             // The handle when there is one; otherwise what kind of channel it
             // is, which is the part a listener with two of them is choosing by.
             val subtitle = channel.subtitle.ifBlank {
-                if (channel.pageId != null) "Brand channel" else "Your channel"
+                if (channel.pageId != null) "Kanał marki" else "Twój kanał"
             }
             Text(
                 text = if (channel.activeOnWeb) "$subtitle · default" else subtitle,

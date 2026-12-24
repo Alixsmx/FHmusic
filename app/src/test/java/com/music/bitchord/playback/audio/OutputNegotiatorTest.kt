@@ -66,7 +66,7 @@ class OutputNegotiatorTest {
         assertEquals(PcmEncoding.PCM_16BIT, result.output.encoding)
         assertEquals(FallbackReason.ROUTE_LIMITATION, result.output.fallbackReason)
         assertNotNull(result.output.fallbackDetail)
-        assertTrue(result.output.fallbackDetail!!.contains("Speaker output capped at 16-bit"))
+        assertTrue(result.output.fallbackDetail!!.contains("Głośnik ograniczony do 16-bit PCM"))
     }
 
     @Test
