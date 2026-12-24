@@ -13,16 +13,7 @@
 ## Instalacja
 Pobierz `FHMusic-vX.Y.Z.apk` i pozwól telefonowi na instalację z tego źródła. Wymagany Android 8.0 lub nowszy.
 
-## Nowa wersja
-1. Podnieś `bitchordVersionCode` i `bitchordVersionName` w `build.gradle.kts`.
-2. Opisz zmiany w `CHANGELOG.md` (ten tekst zobaczą użytkownicy w oknie aktualizacji).
-3. Wyślij na `main`. GitHub Actions zbuduje APK i opublikuje wydanie.
-
-Wymaga sekretów repozytorium `KEYSTORE_BASE64` i `KEYSTORE_PASSWORD`. Bez nich wydanie trzeba dodać ręcznie, podpisane tym samym kluczem.
 
 Budowanie lokalne: JDK 17+, `./gradlew :app:assembleProdRelease`.
-
-## Licencja
-FH Music to zmodyfikowana wersja [BitChord](https://github.com/kushagrasinghx/BitChord) 1.11.1 (autor: Kushagra Singh i współtwórcy), zmieniona w grudniu 2026: nazwa, ikona, język, źródło aktualizacji, folder pobierania. Całość na licencji [GPL-3.0](LICENSE).
 
 Projekt nie jest powiązany z YouTube, Google, Spotify ani Discordem.
