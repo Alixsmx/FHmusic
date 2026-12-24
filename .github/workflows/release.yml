@@ -39,7 +39,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > fhmusic.jks
           printf 'storeFile=fhmusic.jks\nstorePassword=%s\nkeyAlias=fhmusic\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
           chmod +x gradlew tools/zbierz-apk.sh
-          ./gradlew :app:assembleProdRelease
+          ./gradlew :app:assembleProdRelease :tv:assembleProdRelease
           tools/zbierz-apk.sh "${{ steps.v.outputs.v }}"
 
       - name: Publikacja

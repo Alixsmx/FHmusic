@@ -53,7 +53,7 @@ import com.music.bitchord.ui.tv.theme.TvType
 // Discord Rich Presence is hidden on TV for now; TvDiscordDialog is kept for when it returns.
 private enum class SettingsSheet { Theme, RefreshRate, Equalizer, Scrobbling, LyricsSources, Update, About }
 
-private const val DefaultBlurb = "Playback, sound and display preferences for FH Music on this TV."
+private const val DefaultBlurb = "Odtwarzanie, dźwięk i ekran FH Music na tym telewizorze."
 
 /**
  * Settings, as tvOS lays it out: the app on the left with a plain description of
@@ -133,37 +133,37 @@ fun TvSettingsScreen(
             contentPadding = PaddingValues(end = TvDimensions.SafeMarginHorizontal, bottom = 38.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            item { TvListHeader("Account") }
+            item { TvListHeader("Konto") }
             item {
                 TvListRow(
                     title = "YouTube Music",
-                    value = if (signedIn) account?.name ?: "Signed In" else "Sign In",
-                    onFocused = { blurb = "Your library, playlists and recommendations come from this account." },
+                    value = if (signedIn) account?.name ?: "Zalogowano" else "Zaloguj się",
+                    onFocused = { blurb = "Z tego konta pochodzą biblioteka, playlisty i polecane." },
                     onClick = onOpenAccount,
                 )
             }
 
-            item { TvListHeader("Playback") }
+            item { TvListHeader("Odtwarzanie") }
             item {
                 TvListRow(
                     title = "Automix",
                     // Its models are fetched on first use; until then songs crossfade normally.
                     value = when (val models = automixModels) {
                         is com.music.bitchord.playback.smart.AutomixModels.State.Downloading ->
-                            if (automix) "Downloading ${(models.fraction * 100).toInt()}%" else onOff(false)
+                            if (automix) "Pobieranie ${(models.fraction * 100).toInt()}%" else onOff(false)
                         com.music.bitchord.playback.smart.AutomixModels.State.Failed ->
-                            if (automix) "Download failed" else onOff(false)
+                            if (automix) "Nie udało się pobrać" else onOff(false)
                         else -> onOff(automix)
                     },
-                    onFocused = { blurb = "Blends one song into the next, matched to their tempo." },
+                    onFocused = { blurb = "Łączy utwory w rytmie, jak DJ." },
                     onClick = { AppSettings.setSmartFadeEnabled(!automix) },
                 )
             }
             item {
                 TvListRow(
-                    title = "Crossfade",
-                    value = if (crossfade > 0) "$crossfade s" else "Off",
-                    onFocused = { blurb = "Fades each song out as the next one fades in. Select to change the length." },
+                    title = "Płynne przejścia",
+                    value = if (crossfade > 0) "$crossfade s" else "Wył.",
+                    onFocused = { blurb = "Jeden utwór cichnie, gdy drugi się zaczyna. Wybierz, aby zmienić długość." },
                     onClick = {
                         AppSettings.setCrossfadeSeconds(
                             when (crossfade) {
@@ -178,35 +178,35 @@ fun TvSettingsScreen(
             }
             item {
                 TvListRow(
-                    title = "Autoplay",
+                    title = "Autoodtwarzanie",
                     value = onOff(autoplay),
-                    onFocused = { blurb = "When the queue ends, keeps playing music similar to what you were listening to." },
+                    onFocused = { blurb = "Po końcu kolejki gra podobna muzyka." },
                     onClick = { AppSettings.setAutoplay(!autoplay) },
                 )
             }
             item {
                 TvListRow(
-                    title = "Skip Silence",
+                    title = "Pomijaj ciszę",
                     value = onOff(skipSilence),
-                    onFocused = { blurb = "Skips over silent stretches at the start and end of songs." },
+                    onFocused = { blurb = "Pomija ciszę na początku i końcu utworów." },
                     onClick = { AppSettings.setSkipSilence(!skipSilence) },
                 )
             }
 
-            item { TvListHeader("Sound") }
+            item { TvListHeader("Dźwięk") }
             item {
                 TvListRow(
-                    title = "Equalizer",
+                    title = "Korektor",
                     value = onOff(eqEnabled),
-                    onFocused = { blurb = "Shape the sound with presets or seven bands of your own." },
+                    onFocused = { blurb = "Ustaw brzmienie gotowym profilem albo siedmioma pasmami." },
                     onClick = { sheet = SettingsSheet.Equalizer },
                 )
             }
             item {
                 TvListRow(
-                    title = "Spatial Audio",
+                    title = "Dźwięk przestrzenny",
                     value = onOff(spatial),
-                    onFocused = { blurb = "Widens stereo music using the TV's audio virtualizer, where it has one." },
+                    onFocused = { blurb = "Poszerza dźwięk stereo, jeśli telewizor to potrafi." },
                     onClick = {
                         TvSettings.setSpatialAudioEnabled(!spatial)
                         TvSpatialAudioEngine.setEnabled(!spatial)
@@ -215,9 +215,9 @@ fun TvSettingsScreen(
             }
             item {
                 TvListRow(
-                    title = "Sound Check",
+                    title = "Wyrównanie głośności",
                     value = onOff(loudness),
-                    onFocused = { blurb = "Plays every song at the same perceived loudness." },
+                    onFocused = { blurb = "Wszystkie utwory grają z podobną głośnością." },
                     onClick = { AppSettings.setLoudnessNormalization(!loudness) },
                 )
             }
@@ -225,67 +225,67 @@ fun TvSettingsScreen(
                 TvListRow(
                     title = "USB DAC",
                     value = onOff(usbDac),
-                    onFocused = { blurb = "Sends audio straight to a connected USB DAC, unchanged, when one is attached." },
+                    onFocused = { blurb = "Wysyła dźwięk bez zmian do podłączonego przetwornika USB." },
                     onClick = { AppSettings.setPreferUsbDac(!usbDac) },
                 )
             }
 
-            item { TvListHeader("Now Playing") }
+            item { TvListHeader("Teraz odtwarzane") }
             item {
                 TvListRow(
-                    title = "Synced Lyrics",
+                    title = "Teksty na żywo",
                     value = onOff(syncedLyrics),
-                    onFocused = { blurb = "Lyrics that follow along with the song, line by line." },
+                    onFocused = { blurb = "Tekst, który idzie razem z utworem, wers po wersie." },
                     onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
                 )
             }
             item {
                 TvListRow(
-                    title = "Lyrics Sources",
-                    value = "${lyricsSources.size} On",
-                    onFocused = { blurb = "Choose which lyric databases to ask, and in what order." },
+                    title = "Źródła tekstów",
+                    value = "Włączone: ${lyricsSources.size}",
+                    onFocused = { blurb = "Wybierz bazy z tekstami i ich kolejność." },
                     onClick = { sheet = SettingsSheet.LyricsSources },
                 )
             }
             item {
                 TvListRow(
-                    title = "Motion Artwork",
+                    title = "Animowane okładki",
                     value = onOff(canvas),
-                    onFocused = { blurb = "Plays a song's looping video artwork behind the player, when it has one." },
+                    onFocused = { blurb = "Pokazuje ruchomą okładkę za odtwarzaczem, jeśli utwór ją ma." },
                     onClick = { AppSettings.setAnimatedCanvas(!canvas) },
                 )
             }
             item {
                 TvListRow(
-                    title = "Motion Artwork in Lyrics",
+                    title = "Animowane okładki pod tekstem",
                     value = onOff(lyricsCanvas),
-                    onFocused = { blurb = "Keeps the video artwork playing behind full-screen lyrics." },
+                    onFocused = { blurb = "Animowana okładka gra dalej pod tekstem na pełnym ekranie." },
                     onClick = { TvSettings.setTvLyricsCanvasEnabled(!lyricsCanvas) },
                 )
             }
             item {
                 TvListRow(
-                    title = "Stats for Nerds",
+                    title = "Szczegóły dźwięku",
                     value = onOff(nerdStats),
-                    onFocused = { blurb = "Shows the codec, bitrate and sample rate of what's playing." },
+                    onFocused = { blurb = "Pokazuje kodek, przepływność i próbkowanie." },
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
                 )
             }
 
-            item { TvListHeader("Display") }
+            item { TvListHeader("Ekran") }
             item {
                 TvListRow(
-                    title = "Appearance",
+                    title = "Wygląd",
                     value = AppThemeOption.fromId(themeId).title,
-                    onFocused = { blurb = "The background behind FH Music's pages." },
+                    onFocused = { blurb = "Tło stron FH Music." },
                     onClick = { sheet = SettingsSheet.Theme },
                 )
             }
             item {
                 TvListRow(
-                    title = "Player Background",
+                    title = "Tło odtwarzacza",
                     value = playerStyle.label,
-                    onFocused = { blurb = "What Now Playing shows behind the song: the artwork's colours, or AMOLED's pure black." },
+                    onFocused = { blurb = "Tło za utworem: kolory okładki albo czysta czerń." },
                     onClick = {
                         val styles = TvPlayerStyle.entries
                         TvSettings.setTvPlayerStyle(styles[(playerStyle.ordinal + 1) % styles.size])
@@ -294,9 +294,9 @@ fun TvSettingsScreen(
             }
             item {
                 TvListRow(
-                    title = "Interface Size",
+                    title = "Rozmiar interfejsu",
                     value = "${(uiScale * 100).toInt()}%",
-                    onFocused = { blurb = "Makes everything larger or smaller. Select to step through sizes." },
+                    onFocused = { blurb = "Powiększa lub zmniejsza całość. Wybierz, aby zmienić rozmiar." },
                     onClick = {
                         val steps = listOf(0.8f, 0.9f, 1f, 1.1f, 1.2f, 1.3f)
                         val next = steps.firstOrNull { it > uiScale + 0.01f } ?: steps.first()
@@ -306,59 +306,59 @@ fun TvSettingsScreen(
             }
             item {
                 TvListRow(
-                    title = "Refresh Rate",
+                    title = "Częstotliwość odświeżania",
                     value = refreshRate.label.substringBefore(" ("),
-                    onFocused = { blurb = "How often the screen redraws while you browse." },
+                    onFocused = { blurb = "Jak często odświeża się ekran podczas przeglądania." },
                     onClick = { sheet = SettingsSheet.RefreshRate },
                 )
             }
             item {
                 TvListRow(
-                    title = "Reduce Motion",
+                    title = "Mniej animacji",
                     value = onOff(reduceMotion),
-                    onFocused = { blurb = "Calms the moving background and other decorative animation." },
+                    onFocused = { blurb = "Uspokaja ruchome tło i ozdobne animacje." },
                     onClick = { AppSettings.setReduceAnimation(!reduceMotion) },
                 )
             }
             item {
                 TvListRow(
-                    title = "Reduce Transparency",
+                    title = "Mniej przezroczystości",
                     value = onOff(reduceTransparency),
-                    onFocused = { blurb = "Replaces blurred backgrounds with solid ones. Helps on slower TVs." },
+                    onFocused = { blurb = "Zamienia rozmyte tła na jednolite. Pomaga na wolniejszych telewizorach." },
                     onClick = { AppSettings.setReduceDynamicBlur(!reduceTransparency) },
                 )
             }
 
-            item { TvListHeader("Connections") }
+            item { TvListHeader("Połączenia") }
             item {
                 TvListRow(
-                    title = "Scrobbling",
-                    onFocused = { blurb = "Last.fm and ListenBrainz." },
+                    title = "Scrobblowanie",
+                    onFocused = { blurb = "Last.fm i ListenBrainz." },
                     onClick = { sheet = SettingsSheet.Scrobbling },
                 )
             }
 
-            item { TvListHeader("General") }
+            item { TvListHeader("Ogólne") }
             if (update != null) {
                 item {
                     TvListRow(
-                        title = "Software Update",
-                        value = "${update?.version.orEmpty()} Available",
-                        onFocused = { blurb = "Download and install the new version of FH Music for TV." },
+                        title = "Aktualizacja",
+                        value = "Dostępna: ${update?.version.orEmpty()}",
+                        onFocused = { blurb = "Pobierz i zainstaluj nową wersję FH Music na TV." },
                         onClick = { sheet = SettingsSheet.Update },
                     )
                 }
             }
             item {
                 TvListRow(
-                    title = "Set Up Again",
-                    onFocused = { blurb = "Go through the first-time setup again." },
+                    title = "Skonfiguruj ponownie",
+                    onFocused = { blurb = "Przejdź pierwszą konfigurację jeszcze raz." },
                     onClick = onRunSetupAgain,
                 )
             }
             item {
                 TvListRow(
-                    title = "About",
+                    title = "O aplikacji",
                     value = BuildConfig.VERSION_NAME,
                     onFocused = { blurb = DefaultBlurb },
                     onClick = { sheet = SettingsSheet.About },
@@ -379,4 +379,4 @@ fun TvSettingsScreen(
     }
 }
 
-private fun onOff(value: Boolean) = if (value) "On" else "Off"
+private fun onOff(value: Boolean) = if (value) "On" else "Wył."

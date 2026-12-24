@@ -369,25 +369,25 @@ internal fun TvTransport(
             Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                 TvTransportButton(
                     icon = if (isLiked) BitChordIcons.StarFilled else BitChordIcons.Star,
-                    contentDescription = if (isLiked) "Unfavorite" else "Favorite",
+                    contentDescription = if (isLiked) "Usuń z ulubionych" else "Ulubione",
                     onClick = onToggleLike,
                 )
                 TvTransportButton(
                     icon = BitChordIcons.LyricsQuote,
-                    contentDescription = "Lyrics",
+                    contentDescription = "Tekst",
                     active = lyricsOn,
                     enabled = lyricsAvailable,
                     onClick = onToggleLyrics,
                 )
                 TvTransportButton(
                     icon = BitChordIcons.Queue,
-                    contentDescription = "Up Next",
+                    contentDescription = "Następne",
                     active = upNextOpen,
                     onClick = onToggleUpNext,
                 )
                 TvTransportButton(
                     icon = Icons.Rounded.MoreHoriz,
-                    contentDescription = "More",
+                    contentDescription = "Więcej",
                     onClick = onMore,
                 )
             }
@@ -598,8 +598,8 @@ private fun TvQualityLine(showStats: Boolean, modifier: Modifier = Modifier) {
     val stats = snapshot ?: return
     val label = when {
         stats.isDolbyAtmos -> "Dolby Atmos"
-        stats.isHiRes -> "Hi-Res Lossless"
-        stats.isLossless -> "Lossless"
+        stats.isHiRes -> "Bezstratny Hi-Res"
+        stats.isLossless -> "Bezstratny"
         else -> null
     }
     val detail = if (showStats) streamDetail(stats) else null
@@ -692,7 +692,7 @@ internal fun TvUpNext(
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Up Next",
+                text = "Następne",
                 style = TvType.Headline,
                 color = TvGlass.TextPrimary,
                 modifier = Modifier.weight(1f),
@@ -700,7 +700,7 @@ internal fun TvUpNext(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TvTransportButton(
                     icon = BitChordIcons.Shuffle,
-                    contentDescription = "Shuffle",
+                    contentDescription = "Losowo",
                     active = shuffle,
                     size = 32.dp,
                     onClick = onToggleShuffle,
@@ -708,9 +708,9 @@ internal fun TvUpNext(
                 TvTransportButton(
                     icon = if (repeatMode == Player.REPEAT_MODE_ONE) null else BitChordIcons.Repeat,
                     contentDescription = when (repeatMode) {
-                        Player.REPEAT_MODE_ONE -> "Repeat One"
-                        Player.REPEAT_MODE_ALL -> "Repeat All"
-                        else -> "Repeat Off"
+                        Player.REPEAT_MODE_ONE -> "Powtarzaj jeden"
+                        Player.REPEAT_MODE_ALL -> "Powtarzaj wszystko"
+                        else -> "Powtarzanie wyłączone"
                     },
                     active = repeatMode != Player.REPEAT_MODE_OFF,
                     badge = if (repeatMode == Player.REPEAT_MODE_ONE) "1" else null,
@@ -719,7 +719,7 @@ internal fun TvUpNext(
                 )
                 TvTransportButton(
                     icon = BitChordIcons.Infinity,
-                    contentDescription = "Autoplay",
+                    contentDescription = "Autoodtwarzanie",
                     active = autoplay,
                     size = 32.dp,
                     onClick = onToggleAutoplay,
@@ -728,7 +728,7 @@ internal fun TvUpNext(
         }
         if (upcoming.isEmpty()) {
             Text(
-                text = if (autoplay) "Similar music will play when this song ends." else "Nothing is queued after this song.",
+                text = if (autoplay) "Po tym utworze zagra podobna muzyka." else "Po tym utworze kolejka jest pusta.",
                 style = TvType.Callout,
                 color = TvGlass.TextSecondary,
                 modifier = Modifier
@@ -829,16 +829,16 @@ internal fun TvNothingPlaying(onBrowse: () -> Unit, modifier: Modifier = Modifie
             modifier = Modifier.size(58.dp),
         )
         Spacer(modifier = Modifier.height(19.dp))
-        Text(text = "Not Playing", style = TvType.Title, color = TvGlass.TextPrimary)
+        Text(text = "Nic nie gra", style = TvType.Title, color = TvGlass.TextPrimary)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Choose something from Home, Explore or your Library.",
+            text = "Wybierz coś z Głównej, Odkrywaj albo Biblioteki.",
             style = TvType.Callout,
             color = TvGlass.TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 384.dp),
         )
         Spacer(modifier = Modifier.height(21.dp))
-        TvButton(text = "Browse Music", onClick = onBrowse, modifier = Modifier.width(208.dp).tvInitialFocus())
+        TvButton(text = "Przeglądaj muzykę", onClick = onBrowse, modifier = Modifier.width(208.dp).tvInitialFocus())
     }
 }

@@ -45,10 +45,10 @@ fun TvUpdateDialog(update: AppUpdateChecker.UpdateInfo, onDismiss: () -> Unit) {
     val notes = remember(update.notes) { update.notes?.let(::plainNotes) }
 
     TvDialog(
-        title = "FH Music ${update.version} Is Available",
+        title = "FH Music ${update.version} już jest",
         message = when {
-            update.apkUrl == null -> "Scan the code with your phone to get this update from GitHub."
-            state is DownloadState.Ready -> "Downloaded. Select Install Now to update."
+            update.apkUrl == null -> "Zeskanuj kod telefonem, aby pobrać aktualizację z GitHuba."
+            state is DownloadState.Ready -> "Pobrano. Wybierz „Zainstaluj teraz”."
             state is DownloadState.Failed -> (state as DownloadState.Failed).message
             else -> null
         },
@@ -87,21 +87,21 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
         when (val s = state) {
             DownloadState.Idle -> {
                 TvDialogButton(
-                    text = "Download and Install",
+                    text = "Pobierz i zainstaluj",
                     onClick = { AppUpdateChecker.startDownload(context) },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                TvDialogButton(text = "Not Now", onClick = onDismiss)
+                TvDialogButton(text = "Nie teraz", onClick = onDismiss)
             }
 
             is DownloadState.Downloading -> {
                 TvDownloadProgress(fraction = s.fraction)
                 Spacer(modifier = Modifier.height(21.dp))
-                TvDialogButton(text = "Hide", onClick = onDismiss, initialFocus = true)
+                TvDialogButton(text = "Ukryj", onClick = onDismiss, initialFocus = true)
                 Spacer(modifier = Modifier.height(6.dp))
                 TvDialogButton(
-                    text = "Cancel Download",
+                    text = "Anuluj pobieranie",
                     destructive = true,
                     onClick = AppUpdateChecker::cancelDownload,
                 )
@@ -109,23 +109,23 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
 
             is DownloadState.Ready -> {
                 TvDialogButton(
-                    text = "Install Now",
+                    text = "Zainstaluj teraz",
                     onClick = { AppUpdateChecker.installApk(context, s.file) },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                TvDialogButton(text = "Not Now", onClick = onDismiss)
+                TvDialogButton(text = "Nie teraz", onClick = onDismiss)
             }
 
             is DownloadState.Failed -> {
                 TvDialogButton(
-                    text = "Try Again",
+                    text = "Spróbuj ponownie",
                     onClick = { AppUpdateChecker.startDownload(context) },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 TvDialogButton(
-                    text = "Not Now",
+                    text = "Nie teraz",
                     onClick = {
                         AppUpdateChecker.resetDownload()
                         onDismiss()
@@ -155,7 +155,7 @@ private fun TvDownloadProgress(fraction: Float) {
     )
     Spacer(modifier = Modifier.height(10.dp))
     Text(
-        text = "Downloading… ${(fraction * 100).toInt()}%",
+        text = "Pobieranie… ${(fraction * 100).toInt()}%",
         style = TvType.Caption,
         color = TvGlass.TextSecondary,
     )

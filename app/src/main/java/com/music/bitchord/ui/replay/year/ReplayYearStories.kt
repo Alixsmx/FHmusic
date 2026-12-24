@@ -190,7 +190,7 @@ fun ReplayYearStories(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .stacked(offset)
+                        .stacked(slides[page].look(year).pop, offset)
                         .pointerInput(page) {
                             detectTapGestures(
                                 onPress = {
@@ -274,7 +274,7 @@ private fun clipOf(player: YearClipPlayer, song: Song, starts: Map<String, BestP
 // ── The stack ───────────────────────────────────────────────────────────────
 
 /** Pages below rise on a curved edge; pages above sink back and darken under them. */
-private fun Modifier.stacked(offset: () -> Float): Modifier = graphicsLayer {
+private fun Modifier.stacked(edge: Color, offset: () -> Float): Modifier = graphicsLayer {
     val o = offset()
     if (o > 0f) {
         translationY = size.height * o * 0.74f
@@ -288,6 +288,11 @@ private fun Modifier.stacked(offset: () -> Float): Modifier = graphicsLayer {
     drawContent()
     val o = offset()
     if (o > 0f) drawRect(Color.Black, alpha = (o * 0.7f).coerceAtMost(1f))
+    if (o < 0f && o > -1f) {
+        val depth = sin(-o * PI.toFloat()) * 74.dp.toPx()
+        val rim = Path().apply { moveTo(0f, depth); quadraticTo(size.width / 2f, -depth, size.width, depth) }
+        drawPath(rim, edge, style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
+    }
 }
 
 /** A page whose top edge bows upward by [depth]. */

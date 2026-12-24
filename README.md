@@ -10,19 +10,81 @@
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-A8F0C6?style=for-the-badge&labelColor=0C0B0D)
 [![Discord](https://img.shields.io/badge/Discord-dołącz-FFC21A?style=for-the-badge&logo=discord&logoColor=white&labelColor=0C0B0D)](https://discord.gg/vkRAj2PfSE)
 
-**[Pobierz](#pobierz)** · **[Replay](#replay)** · **[Funkcje](#funkcje)** · **[Bezpieczeństwo](#bezpieczeństwo)** · **[Pytania](#pytania)**
+**[Pobierz i zainstaluj](#pobierz)** · **[Replay](#replay)** · **[Funkcje](#funkcje)** · **[Bezpieczeństwo](#bezpieczeństwo)** · **[Pytania](#pytania)**
 
 </div>
 
-Odtwarzacz muzyki na Androida, w całości po polsku. YouTube Music, playlisty ze Spotify i pliki z telefonu w jednym miejscu, a na Discordzie widać, czego właśnie słuchasz.
+Odtwarzacz muzyki na telefon, tablet, telewizor i komputer, w całości po polsku. YouTube Music, playlisty ze Spotify i pliki z telefonu w jednym miejscu, a na Discordzie widać, czego właśnie słuchasz.
 
 ## Pobierz
 
-### [⬇ Pobierz najnowszy APK](https://github.com/Alixsmx/FHmusic/releases/latest)
+| Urządzenie | Co pobrać |
+| :-- | :-- |
+| **Telefon i tablet z Androidem** | [`FHMusic-vX.Y.Z.apk`](https://github.com/Alixsmx/FHmusic/releases/latest) |
+| **Android TV i Google TV** | [`FHMusicTV-vX.Y.Z.apk`](https://github.com/Alixsmx/FHmusic/releases/latest) |
+| **iPhone i iPad** | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
+| **Komputer** (Windows, macOS, Linux) | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
 
-1. Pobierz plik `FHMusic-vX.Y.Z.apk`. Pasuje do każdego telefonu z Androidem 8.0 lub nowszym.
-2. Otwórz go i pozwól telefonowi na instalację z tego źródła.
-3. Zaloguj się albo pomiń logowanie i słuchaj.
+`X.Y.Z` to numer wersji. Pliki z dopiskiem `_arm64-v8a` i podobnym są mniejsze. Jeśli nie wiesz, który wybrać, weź ten bez dopisku.
+
+### Telefon z Androidem
+
+1. Otwórz na telefonie [najnowsze wydanie](https://github.com/Alixsmx/FHmusic/releases/latest).
+2. Na dole, w sekcji **Assets**, dotknij `FHMusic-vX.Y.Z.apk`.
+3. Jeśli przeglądarka ostrzega przed plikiem, wybierz **Pobierz mimo to**.
+4. Otwórz pobrany plik. Za pierwszym razem telefon zapyta o zgodę: **Ustawienia → Zezwalaj z tego źródła**, potem wróć.
+5. Dotknij **Zainstaluj**, a potem **Otwórz**.
+6. Zaloguj się kontem Google albo wybierz **Pomiń logowanie**.
+
+Wymagany Android 8.0 lub nowszy.
+
+### Tablet z Androidem
+
+Kroki są takie same jak na telefonie i ten sam plik. Aplikacja sama dopasuje się do dużego ekranu, a w poziomie pokaże odtwarzacz obok listy.
+
+### Android TV i Google TV
+
+1. Na telewizorze zainstaluj ze Sklepu Play aplikację **Downloader** (AFTVnews).
+2. Włącz zgodę: **Ustawienia → System → Informacje**, naciśnij 7 razy **Kompilacja systemu**, a potem **Ustawienia → Aplikacje → Zabezpieczenia i ograniczenia → Nieznane źródła → Downloader**. Nazwy mogą się trochę różnić.
+3. W Downloaderze wpisz `github.com/Alixsmx/FHmusic/releases/latest`.
+4. W sekcji **Assets** wybierz `FHMusicTV-vX.Y.Z.apk`.
+5. Po pobraniu wybierz **Zainstaluj**.
+6. Zaloguj się telefonem: zeskanuj kod z telewizora w tej samej sieci Wi-Fi.
+
+Działa na telewizorach i przystawkach z Androidem 8.0 lub nowszym. Telewizory Samsung (Tizen) i LG (webOS) nie uruchamiają aplikacji z Androida.
+
+### iPhone i iPad
+
+1. Otwórz [alixsmx.github.io/FHmusic](https://alixsmx.github.io/FHmusic/) w **Safari**.
+2. Dotknij przycisku **Udostępnij** (kwadrat ze strzałką).
+3. Wybierz **Do ekranu początkowego**, a potem **Dodaj**.
+4. Otwórz FH Music z ekranu głównego jak zwykłą aplikację.
+5. Skopiuj link do utworu lub playlisty z YouTube Music, wklej go i dotknij **Dodaj**. Własne pliki dodasz przyciskiem **Dodaj pliki**.
+
+### Komputer
+
+1. Otwórz [alixsmx.github.io/FHmusic](https://alixsmx.github.io/FHmusic/) w **Chrome** albo **Edge**.
+2. Kliknij ikonę **Zainstaluj** po prawej stronie paska adresu i potwierdź.
+3. FH Music otworzy się we własnym oknie, a jego ikona trafi do menu aplikacji.
+4. Dodaj muzykę linkiem z YouTube Music albo przyciskiem **Dodaj pliki**.
+
+W Firefoksie i Safari działa bez instalacji, prosto z karty.
+
+### Czym różni się wersja w przeglądarce?
+
+| | Android i TV | iPhone, iPad, komputer |
+| :-- | :--: | :--: |
+| Granie z YouTube | tak | tak, przez odtwarzacz YouTube |
+| Własne pliki | tak | tak |
+| Playlisty, polubione, statystyki | tak | tak, na tym urządzeniu |
+| Logowanie, polecane i wyszukiwarka | tak | nie, muzykę dodajesz linkiem |
+| Pobieranie utworów | tak | nie |
+| Muzyka z YouTube przy zablokowanym ekranie | tak | na iPhonie nie, na komputerze gra w tle |
+| Status na Discordzie | telefon i tablet | nie |
+
+### Coś nie działa?
+
+**[Wejdź na Discord](https://discord.gg/vkRAj2PfSE) i otwórz ticket.** Napisz, jakie masz urządzenie, którą wersję FH Music i co się dzieje. Zrzut ekranu bardzo pomaga.
 
 ## Replay
 
@@ -30,15 +92,27 @@ Odtwarzacz muzyki na Androida, w całości po polsku. YouTube Music, playlisty z
 
 <img src="docs/img/plakaty.png" alt="Przykładowe strony Replay" width="100%" />
 
-Twój rok jako kolorowe plakaty, które przewijasz w dół. Litery falują, liczby się rozpędzają, a niektórych stron można dotknąć:
+27 ciemnych stron, które przewijasz w dół. Litery falują, liczby się rozpędzają, a wielu stron można dotknąć:
 
 - **zgadnij**, który utwór był numerem jeden,
+- **zetrzyj zdrapkę** i odkryj swoją ukrytą perłę,
+- **wygraj pojedynek** utworów i znajdź pary okładek,
+- **przeciągnij niebo** i zobacz, o której grasz najwięcej,
+- **zapytaj kuli**, co zagra dalej,
 - **zakręć płytą** z utworem roku,
 - **przerzuć albumy** w skrzynce,
 - **odwróć kartę** i sprawdź, jakim jesteś słuchaczem,
 - **wybierz kolor plakatu** i wyślij go znajomym.
 
-Replay całego roku pojawia się na stronie głównej w grudniu. Tydzień, miesiąc i całą historię obejrzysz w każdej chwili z Biblioteki.
+Przycisk Replay jest na stronie głównej trzy razy w roku:
+
+| Kiedy | Co zobaczysz |
+| :-- | :-- |
+| 20 listopada – 31 grudnia | cały rok |
+| 20 – 30 czerwca | pierwsze półrocze |
+| 1 – 5 września | rok do końca wakacji |
+
+Tydzień, miesiąc i całą historię obejrzysz w każdej chwili z Biblioteki.
 
 ## Funkcje
 
@@ -134,6 +208,12 @@ Tak. Android pokazuje to przy każdej aplikacji spoza Sklepu Play. Wystarczy raz
 </details>
 
 <details>
+<summary><b>Jak ustawić FH Music jako domyślną aplikację do muzyki?</b></summary>
+<br/>
+Ustawienia → Domyślna aplikacja do muzyki. Wybierz „Odtwarzacz” i „Zawsze”, a w „Linki” zaznacz adresy YouTube Music.
+</details>
+
+<details>
 <summary><b>Muszę się logować?</b></summary>
 <br/>
 Nie. Logowanie dodaje Twoje playlisty, polubione i polecane utwory.
@@ -154,12 +234,12 @@ W folderze <code>Music/FH Music</code>. Zmienisz go w Ustawienia → Pobrane.
 <details>
 <summary><b>Nie widzę Replay na stronie głównej</b></summary>
 <br/>
-Przycisk pojawia się w grudniu. W pozostałe miesiące otwórz Replay z Biblioteki.
+Przycisk jest od 20 listopada do 31 grudnia, od 20 do 30 czerwca i od 1 do 5 września. W pozostałe dni otwórz Replay z Biblioteki.
 </details>
 
 ## Społeczność
 
-**[Dołącz na Discord](https://discord.gg/vkRAj2PfSE)**, żeby zobaczyć nowości i podrzucić pomysł. Błędy zgłaszaj tam albo w [Issues](https://github.com/Alixsmx/FHmusic/issues): podaj model telefonu, wersję Androida i co się stało.
+**[Dołącz na Discord](https://discord.gg/vkRAj2PfSE)**, żeby zobaczyć nowości i podrzucić pomysł. Gdy coś nie działa, otwórz tam **ticket**: podaj urządzenie, wersję FH Music i co się stało.
 
 ---
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Przytrzymanie ikony na ekranie głównym -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="wznow" android:enabled="true" android:icon="@drawable/ic_shortcut_play" android:shortcutShortLabel="@string/shortcut_resume">
+        <intent android:action="android.media.action.MEDIA_PLAY_FROM_SEARCH" android:targetPackage="app.fhmusic" android:targetClass="com.music.bitchord.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="szukaj" android:enabled="true" android:icon="@drawable/ic_shortcut_search" android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="app.fhmusic.OPEN_SEARCH" android:targetPackage="app.fhmusic" android:targetClass="com.music.bitchord.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="biblioteka" android:enabled="true" android:icon="@drawable/ic_shortcut_library" android:shortcutShortLabel="@string/shortcut_library">
+        <intent android:action="app.fhmusic.OPEN_LIBRARY" android:targetPackage="app.fhmusic" android:targetClass="com.music.bitchord.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="replay" android:enabled="true" android:icon="@drawable/ic_shortcut_replay" android:shortcutShortLabel="@string/replay">
+        <intent android:action="app.fhmusic.OPEN_REPLAY" android:targetPackage="app.fhmusic" android:targetClass="com.music.bitchord.MainActivity" />
+    </shortcut>
+</shortcuts>

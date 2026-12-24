@@ -11,18 +11,18 @@ enum class AppThemeOption(
 ) {
     DYNAMIC_ARTWORK(
         id = "dynamic_artwork",
-        title = "Artwork",
-        description = "Dark, softly tinted by the artwork of what's playing.",
+        title = "Okładka",
+        description = "Ciemno, z lekkim kolorem okładki.",
     ),
     MIDNIGHT(
         id = "midnight",
-        title = "Midnight",
-        description = "A deep navy background.",
+        title = "Północ",
+        description = "Głęboki granat w tle.",
     ),
     PURE_BLACK(
         id = "pure_black",
-        title = "Pure Black",
-        description = "True black, for OLED screens.",
+        title = "Czysta czerń",
+        description = "Prawdziwa czerń na ekrany OLED.",
     );
 
     companion object {
@@ -103,19 +103,19 @@ sealed class NicknameValidationResult {
 object NicknamePolicy {
     const val MIN_GRAPHEMES = 1
     const val MAX_GRAPHEMES = 24
-    const val DEFAULT_NICKNAME = "Listener"
+    const val DEFAULT_NICKNAME = "Słuchacz"
 
     fun validate(raw: String): NicknameValidationResult {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) {
-            return NicknameValidationResult.Invalid("Nickname cannot be empty")
+            return NicknameValidationResult.Invalid("Nazwa nie może być pusta")
         }
         if (trimmed.contains('\n') || trimmed.contains('\r') || trimmed.contains('\t')) {
-            return NicknameValidationResult.Invalid("No line breaks allowed")
+            return NicknameValidationResult.Invalid("Nazwa musi być w jednej linii")
         }
         val count = getGraphemeCount(trimmed)
         if (count > MAX_GRAPHEMES) {
-            return NicknameValidationResult.Invalid("Must be 24 characters or less ($count/$MAX_GRAPHEMES)")
+            return NicknameValidationResult.Invalid("Najwyżej 24 znaki ($count/$MAX_GRAPHEMES)")
         }
         return NicknameValidationResult.Valid
     }

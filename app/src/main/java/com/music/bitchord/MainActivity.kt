@@ -2144,6 +2144,18 @@ private fun BitChordApp(
             // "Play music", nothing named. The playback service restores its
             // bounded queue before the controller connects, so this resumes
             // both a live session and one recovered after process death.
+            is LinkRequest.Place -> {
+                dismissPlayer()
+                navigator.clear()
+                when (request) {
+                    LinkRequest.Place.SEARCH -> selectedTab = TAB_SEARCH
+                    LinkRequest.Place.LIBRARY -> selectedTab = TAB_LIBRARY
+                    LinkRequest.Place.REPLAY -> {
+                        replayLandingPage = ReplayStoryPage.INTRO
+                        navigator.push(AppRoute.Replay)
+                    }
+                }
+            }
             LinkRequest.Resume -> if (session.mediaItemCount > 0) session.play()
             // A file from a file manager. The read grant that came with the
             // intent lasts as long as this task; a persistable one, when the

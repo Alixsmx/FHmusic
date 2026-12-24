@@ -51,11 +51,11 @@ class ReplayYearModelTest {
     }
 
     @Test
-    fun theButtonIsUpOnlyThroughDecember() {
-        assertEquals(2026, ReplayYear.yearShown(LocalDate.of(2026, 12, 1)))
-        assertEquals(2026, ReplayYear.yearShown(LocalDate.of(2026, 12, 31)))
-        assertNull(ReplayYear.yearShown(LocalDate.of(2026, 11, 30)))
-        assertNull(ReplayYear.yearShown(LocalDate.of(2027, 1, 1)))
+    fun theButtonIsUpThreeTimesAYear() {
+        fun at(m: Int, d: Int) = ReplayYear.yearShown(LocalDate.of(2027, m, d))
+        listOf(6 to 20, 6 to 30, 9 to 1, 9 to 5, 11 to 20, 12 to 1, 12 to 31).forEach { (m, d) -> assertEquals("$d.$m", 2027, at(m, d)) }
+        listOf(1 to 1, 6 to 19, 7 to 1, 8 to 31, 9 to 6, 11 to 19).forEach { (m, d) -> assertNull("$d.$m", at(m, d)) }
+        assertEquals(LocalDate.of(2027, 9, 5), ReplayYear.seasonEnd(LocalDate.of(2027, 9, 3)))
     }
 
     private fun song(id: String, artist: String, album: String? = null) =

@@ -73,6 +73,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
@@ -3218,11 +3219,38 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     FONT(R.string.font),
 }
 
+/** The system's own "which music app" question, which has "Always" on it. */
+private fun openMusicAppChoice(context: android.content.Context) {
+    val ask = android.content.Intent.makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_MUSIC)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(ask) }
+}
+
+/** Where Android keeps the links an app may open, or the app's own page before Android 12. */
+private fun openLinkSettings(context: android.content.Context) {
+    val own = android.net.Uri.parse("package:${context.packageName}")
+    val details = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, own)
+    val links = if (android.os.Build.VERSION.SDK_INT >= 31) android.content.Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, own) else details
+    runCatching { context.startActivity(links.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { runCatching { context.startActivity(details.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+}
+
 /** The app itself: looking for a new version of it, and where its people are. */
 @Composable
 internal fun AboutRows(version: String) {
     val scope = rememberCoroutineScope()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val context = LocalContext.current
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.default_app)) },
+            text = { Text(stringResource(R.string.default_app_message)) },
+            confirmButton = { TextButton(onClick = { choosing = false; openMusicAppChoice(context) }) { Text(stringResource(R.string.default_app_player)) } },
+            dismissButton = { TextButton(onClick = { choosing = false; openLinkSettings(context) }) { Text(stringResource(R.string.default_app_links)) } },
+        )
+    }
     val state by com.music.bitchord.data.AppUpdateChecker.checkState.collectAsStateWithLifecycle()
     val update by com.music.bitchord.data.AppUpdateChecker.available.collectAsStateWithLifecycle()
     SettingsGroup {
@@ -3240,6 +3268,13 @@ internal fun AboutRows(version: String) {
                 if (found != null) com.music.bitchord.data.AppUpdateChecker.askToShow()
                 else scope.launch { com.music.bitchord.data.AppUpdateChecker.check() }
             },
+        )
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.MusicNote,
+            title = stringResource(R.string.default_app),
+            subtitle = stringResource(R.string.default_app_subtitle),
+            onClick = { choosing = true },
         )
         RowDivider()
         SettingsRow(

@@ -144,8 +144,7 @@ internal fun Guess(year: ReplayYear, look: Look) {
                                 scaleY = scaleX
                                 alpha = 1f + 0.62f * lift.value.coerceAtMost(0f)
                             }
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (right && isBest) look.pop else look.ink.copy(alpha = 0.1f))
+                            .pane(RoundedCornerShape(24.dp), if (right && isBest) look.warm else Color(0xFF1B1B20))
                             .tapped(enabled = !right && i !in wrong) {
                                 if (isBest) {
                                     right = true
@@ -158,7 +157,7 @@ internal fun Guess(year: ReplayYear, look: Look) {
                                 }
                             },
                     ) {
-                        val ink = if (right && isBest) look.paper else look.ink
+                        val ink = look.ink
                         val side = minOf(maxHeight, maxWidth * 0.5f)
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
                             Cover(ranked.song.thumbnailUrl, ranked.song.title, side, RoundedCornerShape(0.dp), CARD_ART_PX)
@@ -170,7 +169,7 @@ internal fun Guess(year: ReplayYear, look: Look) {
                     }
                 }
             }
-            val confetti = remember(look) { listOf(Color(0xFFFF4A26), Color(0xFF2B3CFF), Color(0xFFFFC21A), Color(0xFFFFA3D1), look.pop) }
+            val confetti = remember(look) { listOf(look.pop, look.warm, look.cool, Color(0xFFFFD36B), Color.White) }
             if (right) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides remember { SlideClock({ party.value * 1_600f }, clock.reduceMotion) }) {
                     Burst(1, confetti, Modifier.fillMaxSize(), count = 90)
@@ -289,7 +288,7 @@ internal fun Crate(year: ReplayYear, look: Look) {
             for (i in last downTo 0) {
                 val row = rows[i]
                 Cover(
-                    row.artworkUrl, row.title, side, RoundedCornerShape(3.dp), CARD_ART_PX,
+                    row.artworkUrl, row.title, side, RoundedCornerShape(18.dp), CARD_ART_PX,
                     Modifier.zIndex(-Math.floorMod(i - base, sleeves).toFloat()).padding(bottom = 18.dp).graphicsLayer {
                         // Once it has fallen, a sleeve goes to the back of the crate.
                         var behind = (i - front()) % sleeves
@@ -358,13 +357,13 @@ internal fun Months(year: ReplayYear, look: Look) {
                                     cameraDistance = 10f * density
                                 }.tapped { picked = i },
                             ) {
-                                Cover(top.song.song.thumbnailUrl, top.song.song.title, side, RoundedCornerShape(2.dp), CARD_ART_PX)
+                                Cover(top.song.song.thumbnailUrl, top.song.song.title, side, RoundedCornerShape(14.dp), CARD_ART_PX)
                                 val on = named == i
                                 Text(
                                     java.time.format.DateTimeFormatter.ofPattern("LLL", Polish).format(top.month).trimEnd('.'),
                                     style = Note.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.W700),
                                     color = if (on) look.paper else look.ink,
-                                    modifier = Modifier.align(Alignment.BottomStart).background(if (on) look.pop else look.paper).padding(horizontal = 8.dp, vertical = 3.dp),
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(CircleShape).background(if (on) look.pop else look.paper.copy(alpha = 0.72f)).padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
                             }
                         }
@@ -422,7 +421,7 @@ internal fun TypeCard(year: ReplayYear, look: Look) {
                         rotationX = if (clock.reduceMotion) 0f else sin(t / 1_250f) * 4f
                         cameraDistance = 14f * density
                     }
-                    .clip(RoundedCornerShape(26.dp)).background(look.ink)
+                    .pane(RoundedCornerShape(30.dp))
                     .tapped {
                         haptics.play(Haptic.Tap)
                         scope.launch { turned.animateTo((turned.targetValue + 180f), tween(620, easing = FastOutSlowInEasing)) }
@@ -432,8 +431,8 @@ internal fun TypeCard(year: ReplayYear, look: Look) {
                     0 -> Spacer(Modifier.fillMaxSize().arcs(look.pop, 7))
                     1 -> Column(Modifier.fillMaxSize().padding(22.dp)) {
                         Spacer(Modifier.fillMaxWidth().weight(1f).arcs(look.pop, 3))
-                        PosterText({ posterLines(name, 2) }, TURN_AT + 500, { look.paper }, Modifier.fillMaxWidth().height(120.dp), gravity = 1f, said = name)
-                        Text(stringResource(detail), style = Note.copy(fontSize = 16.sp, lineHeight = 21.sp), color = look.paper, modifier = Modifier.padding(top = 14.dp))
+                        PosterText({ posterLines(name, 2) }, TURN_AT + 500, { look.ink }, Modifier.fillMaxWidth().height(120.dp), gravity = 1f, said = name)
+                        Text(stringResource(detail), style = Note.copy(fontSize = 16.sp, lineHeight = 21.sp), color = look.ink, modifier = Modifier.padding(top = 14.dp))
                     }
                     else -> Column(Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }.padding(24.dp), verticalArrangement = Arrangement.SpaceEvenly) {
                         Gauge(stringResource(R.string.replay_type_loyalty), (summary.artists.firstOrNull()?.ms ?: 0L) * 100f / summary.totalMs.coerceAtLeast(1), stringResource(R.string.replay_type_loyalty_detail), look, turned.value)
@@ -453,16 +452,16 @@ private fun Gauge(name: String, percent: Float, detail: String, look: Look, turn
     val full = percent.coerceIn(1f, 100f) / 100f
     Column {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(name, style = Lead.copy(fontSize = 21.sp), color = look.paper, modifier = Modifier.weight(1f))
+            Text(name, style = Lead.copy(fontSize = 21.sp), color = look.ink, modifier = Modifier.weight(1f))
             Text("${percent.toInt()}%", style = Lead.copy(fontSize = 21.sp, fontWeight = FontWeight.W900), color = look.pop)
         }
         Spacer(
             Modifier.fillMaxWidth().padding(vertical = 8.dp).height(12.dp).drawBehind {
-                drawRect(look.paper.copy(alpha = 0.2f))
+                drawRect(look.ink.copy(alpha = 0.2f))
                 drawRect(look.pop, size = size.copy(width = size.width * full * (((turn % 360f) - 90f) / 90f).coerceIn(0f, 1f)))
             },
         )
-        Text(detail, style = Note.copy(fontSize = 14.sp, lineHeight = 18.sp), color = look.paper.copy(alpha = 0.75f))
+        Text(detail, style = Note.copy(fontSize = 14.sp, lineHeight = 18.sp), color = look.ink.copy(alpha = 0.75f))
     }
 }
 

@@ -37,14 +37,14 @@ class TvPinThrottleTest {
 
     @Test
     fun testFormatDurationAppleStyle() {
-        assertEquals("1 second", TvPinThrottle.formatDuration(0))
-        assertEquals("1 second", TvPinThrottle.formatDuration(1))
-        assertEquals("2 seconds", TvPinThrottle.formatDuration(2))
-        assertEquals("10 seconds", TvPinThrottle.formatDuration(10))
-        assertEquals("30 seconds", TvPinThrottle.formatDuration(30))
-        assertEquals("1 minute", TvPinThrottle.formatDuration(60))
-        assertEquals("2 minutes", TvPinThrottle.formatDuration(120))
-        assertEquals("3 minutes", TvPinThrottle.formatDuration(180))
+        assertEquals("1 s", TvPinThrottle.formatDuration(0))
+        assertEquals("1 s", TvPinThrottle.formatDuration(1))
+        assertEquals("2 s", TvPinThrottle.formatDuration(2))
+        assertEquals("10 s", TvPinThrottle.formatDuration(10))
+        assertEquals("30 s", TvPinThrottle.formatDuration(30))
+        assertEquals("1 min", TvPinThrottle.formatDuration(60))
+        assertEquals("2 min", TvPinThrottle.formatDuration(120))
+        assertEquals("3 min", TvPinThrottle.formatDuration(180))
     }
 
     @Test

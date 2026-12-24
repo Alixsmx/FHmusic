@@ -104,20 +104,20 @@ fun TvSetupScreen(
     ) { current ->
         when (current) {
             SetupStep.Welcome -> TvSetupPage(
-                title = "Welcome to FH Music",
-                message = "Your music, made for the big screen.",
+                title = "Witaj w FH Music",
+                message = "Twoja muzyka na dużym ekranie.",
                 hero = { TvAppMark(size = 106.dp) },
             ) {
-                TvSetupButton("Continue", initialFocus = true) { step = SetupStep.SignIn }
-                TvSetupButton("Set Up Later") { finish() }
+                TvSetupButton("Dalej", initialFocus = true) { step = SetupStep.SignIn }
+                TvSetupButton("Ustaw później") { finish() }
             }
             SetupStep.SignIn -> TvSignInStep(
                 viewModel = viewModel,
                 onContinue = { step = SetupStep.Appearance },
             )
             SetupStep.Appearance -> TvSetupPage(
-                title = "Choose a Look",
-                message = "You can change this later in Settings.",
+                title = "Wybierz wygląd",
+                message = "Zmienisz to później w Ustawieniach.",
                 hero = {
                     Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                         AppThemeOption.entries.forEach { option ->
@@ -131,15 +131,15 @@ fun TvSetupScreen(
                     }
                 },
             ) {
-                TvSetupButton("Continue") {
+                TvSetupButton("Dalej") {
                     TvSettings.setTvTheme(theme.id)
                     step = SetupStep.Preferences
                 }
             }
             SetupStep.Preferences -> TvPreferencesStep(onContinue = { step = SetupStep.Done })
             SetupStep.Done -> TvSetupPage(
-                title = "You're All Set",
-                message = "Find music in Home and Explore. Everything you save is in Library.",
+                title = "Wszystko gotowe",
+                message = "Muzykę znajdziesz w zakładkach Główna i Odkrywaj. To, co zapiszesz, jest w Bibliotece.",
                 hero = {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
@@ -149,7 +149,7 @@ fun TvSetupScreen(
                     )
                 },
             ) {
-                TvSetupButton("Start Listening", initialFocus = true) { finish() }
+                TvSetupButton("Zacznij słuchać", initialFocus = true) { finish() }
             }
         }
     }
@@ -216,19 +216,19 @@ private fun TvSignInStep(viewModel: MainViewModel, onContinue: () -> Unit) {
     }
 
     TvSetupPage(
-        title = if (signedIn) "Signed In" else "Sign In to YouTube Music",
+        title = if (signedIn) "Zalogowano" else "Zaloguj się do YouTube Music",
         message = if (signedIn) {
-            "FH Music will use ${account?.name ?: "your account"}'s library and recommendations."
+            "FH Music użyje biblioteki i polecanych z konta: ${account?.name ?: "Twoje konto"}."
         } else {
-            "Bring your library, playlists and recommendations. You can also do this later in Settings."
+            "Zabierz swoją bibliotekę, playlisty i polecane. Możesz to zrobić też później w Ustawieniach."
         },
         hero = { TvAppMark(size = 77.dp) },
     ) {
         if (signedIn) {
-            TvSetupButton("Continue", initialFocus = true, onClick = onContinue)
+            TvSetupButton("Dalej", initialFocus = true, onClick = onContinue)
         } else {
-            TvSetupButton("Sign In", initialFocus = true) { signingIn = true }
-            TvSetupButton("Not Now", onClick = onContinue)
+            TvSetupButton("Zaloguj się", initialFocus = true) { signingIn = true }
+            TvSetupButton("Nie teraz", onClick = onContinue)
         }
     }
 
@@ -246,32 +246,32 @@ private fun TvPreferencesStep(onContinue: () -> Unit) {
     val spatial by TvSettings.spatialAudioEnabled.collectAsState()
 
     TvSetupPage(
-        title = "Listening",
-        message = "Select a row to turn it on or off.",
+        title = "Słuchanie",
+        message = "Wybierz wiersz, aby go włączyć lub wyłączyć.",
         hero = {
             Column(
                 modifier = Modifier.width(416.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 TvListRow(
-                    title = "Synced Lyrics",
-                    value = if (lyrics) "On" else "Off",
+                    title = "Teksty na żywo",
+                    value = if (lyrics) "On" else "Wył.",
                     modifier = Modifier.tvInitialFocus(),
                     onClick = { AppSettings.setSyncedLyrics(!lyrics) },
                 )
                 TvListRow(
-                    title = "Motion Artwork",
-                    value = if (canvas) "On" else "Off",
+                    title = "Animowane okładki",
+                    value = if (canvas) "On" else "Wył.",
                     onClick = { AppSettings.setAnimatedCanvas(!canvas) },
                 )
                 TvListRow(
                     title = "Automix",
-                    value = if (automix) "On" else "Off",
+                    value = if (automix) "On" else "Wył.",
                     onClick = { AppSettings.setSmartFadeEnabled(!automix) },
                 )
                 TvListRow(
-                    title = "Spatial Audio",
-                    value = if (spatial) "On" else "Off",
+                    title = "Dźwięk przestrzenny",
+                    value = if (spatial) "On" else "Wył.",
                     onClick = {
                         TvSettings.setSpatialAudioEnabled(!spatial)
                         TvSpatialAudioEngine.setEnabled(!spatial)
@@ -280,7 +280,7 @@ private fun TvPreferencesStep(onContinue: () -> Unit) {
             }
         },
     ) {
-        TvSetupButton("Continue", onClick = onContinue)
+        TvSetupButton("Dalej", onClick = onContinue)
     }
 }
 
@@ -333,7 +333,7 @@ private fun TvThemeSwatch(
             if (selected) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = "Selected",
+                    contentDescription = "Wybrano",
                     tint = Color.White,
                     modifier = Modifier
                         .align(Alignment.TopEnd)

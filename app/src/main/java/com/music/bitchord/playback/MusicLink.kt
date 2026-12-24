@@ -26,6 +26,11 @@ sealed interface LinkRequest {
      */
     data class Search(val query: String, val play: Boolean) : LinkRequest
 
+    /** A place in the app, from the icon's long-press menu or a notification. */
+    enum class Place(val action: String) : LinkRequest {
+        SEARCH("app.fhmusic.OPEN_SEARCH"), LIBRARY("app.fhmusic.OPEN_LIBRARY"), REPLAY("app.fhmusic.OPEN_REPLAY"),
+    }
+
     /** "Play music", with nothing said about what. */
     data object Resume : LinkRequest
 
@@ -87,7 +92,7 @@ object MusicLink {
                 val query = intent.getStringExtra(SearchManager.QUERY).orEmpty().trim()
                 if (query.isEmpty()) LinkRequest.Resume else LinkRequest.Search(query, play = true)
             }
-            else -> null
+            else -> LinkRequest.Place.entries.firstOrNull { it.action == intent.action }
         } ?: return false
         intent.putExtra(EXTRA_CONSUMED, true)
         _pending.value = request

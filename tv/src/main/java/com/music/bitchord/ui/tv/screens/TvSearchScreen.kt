@@ -151,7 +151,7 @@ fun TvSearchScreen(
                 TvTextField(
                     value = query,
                     onValueChange = viewModel::onQueryChange,
-                    placeholder = "Artists, Songs, Albums and More",
+                    placeholder = "Wykonawcy, utwory, albumy i więcej",
                     leadingIcon = Icons.Rounded.Search,
                     imeAction = ImeAction.Search,
                     onImeAction = {
@@ -227,8 +227,8 @@ fun TvSearchScreen(
             is UiState.Success -> if (deduped.isEmpty()) {
                 item(key = "empty") {
                     TvEmptyState(
-                        title = "No Results",
-                        message = "Nothing matched “$query”. Check the spelling or try other words.",
+                        title = "Brak wyników",
+                        message = "Nic nie pasuje do „$query”. Sprawdź pisownię albo użyj innych słów.",
                         modifier = Modifier.height(256.dp),
                     )
                 }
@@ -270,8 +270,8 @@ private fun LazyListScope.idleContent(
     if (history.isEmpty()) {
         item(key = "idleEmpty") {
             TvEmptyState(
-                title = "Search FH Music",
-                message = "Find songs, albums, artists and playlists.",
+                title = "Szukaj w FH Music",
+                message = "Znajdź utwory, albumy, wykonawców i playlisty.",
                 modifier = Modifier.height(240.dp),
             )
         }
@@ -279,8 +279,8 @@ private fun LazyListScope.idleContent(
     }
     item(key = "recentTitle") {
         TvShelfTitle(
-            title = "Recent Searches",
-            trailing = { TvButton(text = "Clear", onClick = onClearHistory) },
+            title = "Ostatnie wyszukiwania",
+            trailing = { TvButton(text = "Wyczyść", onClick = onClearHistory) },
             modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
         )
     }
@@ -329,19 +329,19 @@ private fun LazyListScope.groupedResults(
     val browse = results.filterIsInstance<SearchResult.Browse>().map { it.item }
 
     item(key = "top") {
-        TvShelf(title = "Top Results", items = results.take(10), key = { it.resultKey() }) { result ->
+        TvShelf(title = "Najlepsze wyniki", items = results.take(10), key = { it.resultKey() }) { result ->
             ResultLockup(result, onPlaySong, onOpen, onSongMenu)
         }
     }
     if (songs.isNotEmpty()) {
-        item(key = "songsTitle") { TvShelfTitle(title = "Songs") }
+        item(key = "songsTitle") { TvShelfTitle(title = "Utwory") }
         songGrid(songs.take(12), onPlaySong, onSongMenu, keyPrefix = "song")
     }
     listOf(
-        BrowseType.ARTIST to "Artists",
-        BrowseType.ALBUM to "Albums",
-        BrowseType.PLAYLIST to "Playlists",
-        BrowseType.OTHER to "More",
+        BrowseType.ARTIST to "Wykonawcy",
+        BrowseType.ALBUM to "Albumy",
+        BrowseType.PLAYLIST to "Playlisty",
+        BrowseType.OTHER to "Więcej",
     ).forEach { (type, title) ->
         val group = browse.filter { it.type == type }
         if (group.isNotEmpty()) {

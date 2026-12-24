@@ -27,7 +27,7 @@ object TvSettings {
     private lateinit var prefs: SharedPreferences
 
     val tvRefreshRate = MutableStateFlow("AUTO")
-    val tvNickname = MutableStateFlow("Listener")
+    val tvNickname = MutableStateFlow("Słuchacz")
     val tvTheme = MutableStateFlow("dynamic_artwork")
     val tvFontFamily = MutableStateFlow("sf_pro")
     val spatialAudioEnabled = MutableStateFlow(true)
@@ -49,7 +49,7 @@ object TvSettings {
         prefs = preferences
         TvPinThrottle.init(preferences)
         tvRefreshRate.value = prefs.getString(KEY_TV_REFRESH_RATE, "AUTO") ?: "AUTO"
-        tvNickname.value = prefs.getString(KEY_TV_NICKNAME, "Listener") ?: "Listener"
+        tvNickname.value = prefs.getString(KEY_TV_NICKNAME, "Słuchacz") ?: "Słuchacz"
         tvTheme.value = prefs.getString(KEY_TV_THEME, "dynamic_artwork") ?: "dynamic_artwork"
         tvFontFamily.value = prefs.getString(KEY_TV_FONT, "sf_pro") ?: "sf_pro"
         spatialAudioEnabled.value = prefs.getBoolean(KEY_TV_SPATIAL_AUDIO, true)

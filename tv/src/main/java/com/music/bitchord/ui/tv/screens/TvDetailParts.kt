@@ -56,14 +56,14 @@ internal fun TvActionRow(
     ) {
         TvCircleAction(
             icon = BitChordIcons.Shuffle,
-            contentDescription = "Shuffle",
+            contentDescription = "Losowo",
             size = 43.dp,
             enabled = canPlay,
             onClick = onShuffle,
         )
         TvCircleAction(
             icon = BitChordIcons.Play,
-            contentDescription = "Play",
+            contentDescription = "Odtwórz",
             size = 58.dp,
             iconScale = 0.5f,
             resting = playColor ?: TvGlass.AppleRed,
@@ -74,7 +74,7 @@ internal fun TvActionRow(
         if (subscribed != null) {
             TvCircleAction(
                 icon = if (subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                contentDescription = if (subscribed) "Unsubscribe" else "Subscribe",
+                contentDescription = if (subscribed) "Anuluj subskrypcję" else "Subskrybuj",
                 size = 43.dp,
                 onClick = onToggleSubscription,
             )

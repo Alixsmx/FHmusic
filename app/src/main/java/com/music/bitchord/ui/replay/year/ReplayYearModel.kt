@@ -17,14 +17,15 @@ import com.music.bitchord.data.stats.ReplayYearData
 import com.music.bitchord.ui.replay.ReplayStoryPage
 import kotlinx.coroutines.delay
 import java.time.LocalDate
-import java.time.Month
+import java.time.MonthDay
 import java.util.Locale
 import kotlin.random.Random
 
 /** The pages of the story, in the order they are scrolled past. */
 enum class YearSlide {
-    OPENER, MINUTES, DISTANCE, BUSIEST_DAY, STREAK, WEEKDAYS, CLOCK, GENRES, ARTIST_REVEAL, TOP_ARTISTS,
-    GUESS, SONG_REVEAL, TOP_SONGS, ALBUMS, MONTHS, DISCOVERY, TYPE, SUMMARY;
+    OPENER, MINUTES, PLAYS, DISTANCE, BUSIEST_DAY, WAVE, STREAK, WEEKDAYS, CLOCK, SKY, GENRES, AURA,
+    ARTIST_REVEAL, TOP_ARTISTS, BUBBLES, GUESS, SONG_REVEAL, TOP_SONGS, SCRATCH, DUEL, ALBUMS, MEMORY,
+    MONTHS, DISCOVERY, TYPE, ORACLE, SUMMARY;
 
     /**
      * How far into the page its big moment lands, in ms. The clip is started
@@ -95,6 +96,26 @@ class ReplayYear(val data: ReplayYearData) {
     val quiz: List<RankedSong> = summary.songs.take(3).takeIf { it.size == 3 }
         ?.shuffled(Random(data.year * 31 + summary.songs.first().song.videoId.hashCode())).orEmpty()
 
+    /** Milliseconds per week of the year, for the wave. */
+    val weeks: List<Long> = LongArray(53).also { sum ->
+        data.dayMs.forEach { (day, ms) ->
+            runCatching { LocalDate.parse(day) }.getOrNull()?.let { sum[(it.dayOfYear - 1) / 7] += ms }
+        }
+    }.toList().dropLastWhile { it == 0L }
+
+    /** The most played song outside the top five, under the scratch card. */
+    val pearl: RankedSong? = summary.songs.drop(5).takeIf { it.size >= 2 }?.maxByOrNull { it.plays }
+
+    /** Three pairs of songs from the middle of the chart, each in a shuffled order. */
+    val duels: List<Pair<RankedSong, RankedSong>> = summary.songs.takeIf { it.size >= 11 }?.let { songs ->
+        val random = Random(data.year)
+        listOf(5 to 8, 6 to 9, 7 to 10).map { (a, b) -> if (random.nextBoolean()) songs[a] to songs[b] else songs[b] to songs[a] }
+    }.orEmpty()
+
+    /** Three covers twice over, dealt face down. */
+    val tiles: List<String> = (summary.albums.mapNotNull { it.artworkUrl } + summary.songs.mapNotNull { it.song.thumbnailUrl })
+        .distinct().take(3).takeIf { it.size == 3 }?.let { (it + it).shuffled(Random(data.year * 7)) }.orEmpty()
+
     val type: ListenerType = typeOf(summary)
 
     /** Which of the summary poster's colours is picked, shared with the picture that is sent. */
@@ -114,6 +135,14 @@ class ReplayYear(val data: ReplayYearData) {
         YearSlide.STREAK -> (streak?.days ?: 0) >= 3
         YearSlide.WEEKDAYS -> data.dayMs.size >= 7
         YearSlide.GUESS -> quiz.isNotEmpty()
+        YearSlide.PLAYS -> summary.totalPlays >= 20
+        YearSlide.WAVE -> weeks.count { it > 0 } >= 3
+        YearSlide.SKY -> summary.hourOfDay.count { it > 0 } >= 3
+        YearSlide.AURA -> summary.genres.size >= 2
+        YearSlide.BUBBLES -> summary.artists.size >= 4
+        YearSlide.SCRATCH -> pearl != null
+        YearSlide.DUEL -> duels.isNotEmpty()
+        YearSlide.MEMORY -> tiles.isNotEmpty()
         YearSlide.TYPE -> summary.totalPlays >= 20
         YearSlide.CLOCK -> personality != null
         YearSlide.GENRES -> summary.genres.isNotEmpty()
@@ -219,10 +248,20 @@ class ReplayYear(val data: ReplayYearData) {
 
         /**
          * Which year's story the button opens on [today], or null when it isn't
-         * up: only December, 1st to 31st, for the year that is ending.
+         * up. Three times a year: the last weeks of it, the start of summer and
+         * the end of the holidays.
          */
-        fun yearShown(today: LocalDate): Int? =
-            if (today.month == Month.DECEMBER) today.year else null
+        fun yearShown(today: LocalDate): Int? = today.year.takeIf { seasonEnd(today) != null }
+
+        /** The last day of the season [today] is in, or null between seasons. */
+        fun seasonEnd(today: LocalDate): LocalDate? =
+            SEASONS.firstOrNull { (from, to) -> MonthDay.from(today) in from..to }?.second?.atYear(today.year)
+
+        private val SEASONS = listOf(
+            MonthDay.of(6, 20) to MonthDay.of(6, 30),
+            MonthDay.of(9, 1) to MonthDay.of(9, 5),
+            MonthDay.of(11, 20) to MonthDay.of(12, 31),
+        )
 
         /**
          * The song most played by [artist], other than any in [avoid].
@@ -300,7 +339,10 @@ fun rememberStory(summary: ReplaySummary): ReplayYear? {
 private const val HOME_SETTLE_MS = 900L
 
 /** Pages with no song of their own to ask for. */
-internal val EXTRAS = setOf(YearSlide.DISTANCE, YearSlide.STREAK, YearSlide.WEEKDAYS, YearSlide.GUESS, YearSlide.TYPE)
+internal val EXTRAS = setOf(
+    YearSlide.DISTANCE, YearSlide.STREAK, YearSlide.WEEKDAYS, YearSlide.GUESS, YearSlide.TYPE, YearSlide.PLAYS,
+    YearSlide.WAVE, YearSlide.SKY, YearSlide.AURA, YearSlide.BUBBLES, YearSlide.SCRATCH, YearSlide.DUEL, YearSlide.MEMORY, YearSlide.ORACLE,
+)
 
 /** How far down the chart counts as a top song, kept for the cards about them. */
 private const val TOP_RESERVED = 5

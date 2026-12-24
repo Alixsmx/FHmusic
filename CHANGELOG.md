@@ -1,3 +1,13 @@
+### FH Music 1.1.3
+- Replay w ciemnym stylu: 27 stron, które przewijasz w dół
+- 9 nowych stron do zabawy: zdrapka, pojedynek, pary okładek, kula, zgadywanie odtworzeń, niebo, bańki, fala i aura
+- Replay trzy razy w roku: 20 listopada–31 grudnia, 20–30 czerwca i 1–5 września, z przypomnieniem
+- FH Music na Android TV, po polsku
+- FH Music na iPhone, iPad i komputer w przeglądarce
+- Domyślna aplikacja do muzyki: nowa opcja w ustawieniach
+- Przytrzymaj ikonę aplikacji: wznów muzykę, szukaj, biblioteka i Replay
+- Usunięte resztki starych nazw
+
 ### FH Music 1.1.1
 - Aktualizacje: aplikacja sprawdza je też po powrocie i w tle, a o nowej wersji powie powiadomienie
 - Nowy przycisk „Sprawdź aktualizacje” w ustawieniach

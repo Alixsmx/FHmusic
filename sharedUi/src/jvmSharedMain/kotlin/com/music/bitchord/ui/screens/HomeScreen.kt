@@ -695,7 +695,7 @@ private fun HomeTitle(
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
-                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
+                ReplayYearButton(replayYear, height = logoHeight * 0.8f)
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.

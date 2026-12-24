@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -17,17 +18,26 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.music.bitchord.BuildConfig
+import com.music.bitchord.MainActivity
 import com.music.bitchord.R
+import com.music.bitchord.data.stats.ListeningStats
+import com.music.bitchord.playback.LinkRequest
+import com.music.bitchord.ui.replay.year.ReplayYear
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
  * When the app looks for a new version of itself besides at launch: on coming
  * back to the front, as it often lives in memory for days, and every few hours
- * in the background, where a new version is told of in a notification.
+ * in the background, where a new version is told of in a notification, as is
+ * the start of each Replay season.
  */
 object AppUpdateWork {
     private const val WORK = "app_update"
@@ -35,6 +45,8 @@ object AppUpdateWork {
     private const val NOTIFICATION = 7_104
     private const val PREFS = "app_update"
     private const val KEY_TOLD = "told"
+    private const val KEY_REPLAY = "replay"
+    private const val CHANNEL_REPLAY = "replay_open"
     private const val EVERY_HOURS = 6L
     private const val AGAIN_AFTER_MS = 15 * 60_000L
 
@@ -62,32 +74,51 @@ object AppUpdateWork {
 
     class Look(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // Not over the app, which says all of this itself.
+            if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return Result.success()
+            val context = applicationContext
             AppUpdateChecker.check()
-            val version = AppUpdateChecker.available.value?.version ?: return Result.success()
-            val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            // Once per version, and not over the app, which shows its own window.
-            val inFront = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-            if (!inFront && prefs.getString(KEY_TOLD, null) != version && tell(applicationContext, version)) {
-                prefs.edit().putString(KEY_TOLD, version).apply()
+            AppUpdateChecker.available.value?.version?.let { version ->
+                once(KEY_TOLD, version) {
+                    tell(context, NOTIFICATION, R.string.update_channel, context.getString(R.string.update_notification_title, version), context.getString(R.string.update_notification_text))
+                }
+            }
+            val today = LocalDate.now()
+            val end = ReplayYear.seasonEnd(today)
+            if (end != null && BuildConfig.UPDATE_APK_PREFIX == "FHMusic-" && ListeningStats.allMonths().any { it.year == today.year }) {
+                once(KEY_REPLAY, end.toString()) {
+                    tell(
+                        context, NOTIFICATION + 1, R.string.replay_channel,
+                        context.getString(R.string.replay_notification_title, "%02d".format(Locale.ROOT, today.year % 100)),
+                        context.getString(R.string.replay_notification_text, DateTimeFormatter.ofPattern("d MMMM", Locale("pl")).format(end)),
+                        LinkRequest.Place.REPLAY.action,
+                    )
+                }
             }
             return Result.success()
         }
+
+        /** Says [what] a single time, and remembers it only if it could be said. */
+        private fun once(key: String, what: String, say: () -> Boolean) {
+            val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (prefs.getString(key, null) != what && say()) prefs.edit().putString(key, what).apply()
+        }
     }
 
-    private fun tell(context: Context, version: String): Boolean {
+    private fun tell(context: Context, id: Int, channel: Int, title: String, text: String, action: String? = null): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         if (!manager.areNotificationsEnabled()) return false
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT),
-        )
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return false
+        val channelId = if (id == NOTIFICATION) CHANNEL else CHANNEL_REPLAY
+        manager.createNotificationChannel(NotificationChannel(channelId, context.getString(channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = (if (action == null) context.packageManager.getLaunchIntentForPackage(context.packageName) else Intent(action).setClass(context, MainActivity::class.java))
+            ?: return false
         manager.notify(
-            NOTIFICATION,
-            NotificationCompat.Builder(context, CHANNEL)
+            id,
+            NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notification_logo)
-                .setContentTitle(context.getString(R.string.update_notification_title, version))
-                .setContentText(context.getString(R.string.update_notification_text))
-                .setContentIntent(PendingIntent.getActivity(context, NOTIFICATION, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 .setAutoCancel(true)
                 .build(),
         )

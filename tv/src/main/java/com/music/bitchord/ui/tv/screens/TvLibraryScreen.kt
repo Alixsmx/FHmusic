@@ -52,9 +52,9 @@ import kotlinx.coroutines.launch
 
 /** One entry in Library's sidebar. [key] survives the library reloading under it. */
 private sealed class LibraryCategory(val key: String, val title: String) {
-    data object RecentlyPlayed : LibraryCategory("recent", "Recently Played")
-    data object Liked : LibraryCategory("liked", "Liked Songs")
-    data object Songs : LibraryCategory("songs", "Songs")
+    data object RecentlyPlayed : LibraryCategory("recent", "Ostatnio odtwarzane")
+    data object Liked : LibraryCategory("liked", "Polubione utwory")
+    data object Songs : LibraryCategory("songs", "Utwory")
     class Collection(val shelf: HomeShelf) : LibraryCategory("shelf:${shelf.title}", shelf.title)
 }
 
@@ -120,24 +120,24 @@ fun TvLibraryScreen(
             }
             item(key = "downloads") {
                 TvListRow(
-                    title = "Downloaded",
+                    title = "Pobrane",
                     resting = Color.Transparent,
                     trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:downloads", "Downloaded", "", null, BrowseType.PLAYLIST) },
+                    onClick = { onNavigateToDetail("local:downloads", "Pobrane", "", null, BrowseType.PLAYLIST) },
                 )
             }
             item(key = "device") {
                 TvListRow(
-                    title = "On This Device",
+                    title = "Na tym urządzeniu",
                     resting = Color.Transparent,
                     trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    onClick = { onNavigateToDetail("local:all", "On This Device", "", null, BrowseType.PLAYLIST) },
+                    onClick = { onNavigateToDetail("local:all", "Na tym urządzeniu", "", null, BrowseType.PLAYLIST) },
                 )
             }
             if (!signedIn) {
                 item(key = "signin") {
                     TvListRow(
-                        title = "Sign In…",
+                        title = "Zaloguj się…",
                         resting = Color.Transparent,
                         onClick = onOpenAccount,
                     )
@@ -213,7 +213,7 @@ private fun TvRecentlyPlayed(
         UiState.Loading -> TvPaneLoading()
         is UiState.Error -> TvErrorState(message = state.message, onRetry = { viewModel.loadHistory() })
         is UiState.Success -> if (state.data.isEmpty()) {
-            TvEmptyState(title = "Nothing Played Yet", message = "Songs you play show up here.")
+            TvEmptyState(title = "Nic jeszcze nie grało", message = "Tu pojawią się odtworzone utwory.")
         } else {
             TvLibrarySongs(state.data, playingId, isPlaying, onPlay, onSongMenu)
         }
@@ -229,7 +229,7 @@ private fun TvLibrarySongs(
     onSongMenu: (Song) -> Unit,
 ) {
     if (songs.isEmpty()) {
-        TvEmptyState(title = "No Songs", message = "There's nothing here yet.")
+        TvEmptyState(title = "Brak utworów", message = "Na razie nic tu nie ma.")
         return
     }
     LazyColumn(
@@ -295,7 +295,7 @@ private fun TvLibraryBanner(message: String, onRetry: () -> Unit) {
                 color = TvGlass.TextSecondary,
                 maxLines = 1,
             )
-            TvButton(text = "Reload Library", onClick = onRetry)
+            TvButton(text = "Odśwież bibliotekę", onClick = onRetry)
         }
     }
 }

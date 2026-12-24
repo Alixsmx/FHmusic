@@ -56,15 +56,15 @@ object TvPinThrottle {
 
     /**
      * Formats duration in seconds into human-readable text like Apple
-     * (e.g. "10 seconds", "30 seconds", "1 minute", "2 minutes", "3 minutes").
+     * (e.g. "10 s", "30 s", "1 min", "2 min", "3 min").
      */
     fun formatDuration(seconds: Int): String {
         return when {
-            seconds <= 1 -> "1 second"
-            seconds < 60 -> "$seconds seconds"
+            seconds <= 1 -> "1 s"
+            seconds < 60 -> "$seconds s"
             else -> {
                 val mins = kotlin.math.ceil(seconds / 60.0).toInt()
-                if (mins <= 1) "1 minute" else "$mins minutes"
+                if (mins <= 1) "1 min" else "$mins min"
             }
         }
     }

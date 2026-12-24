@@ -66,8 +66,8 @@ fun TvHomeScreen(
         is UiState.Success -> {
             if (state.data.isEmpty()) {
                 TvEmptyState(
-                    title = "Nothing Here Yet",
-                    message = "Sign in from Settings, or check your connection, to see your recommendations.",
+                    title = "Na razie pusto",
+                    message = "Zaloguj się w Ustawieniach albo sprawdź internet, aby zobaczyć polecane.",
                     modifier = modifier,
                 )
             } else {

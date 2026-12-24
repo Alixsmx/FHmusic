@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FH Music</title>
+<meta name="description" content="FH Music w przeglądarce, na iPhone'a i komputer.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FH Music">
+<link rel="apple-touch-icon" href="img/ikona-192.png">
+<link rel="icon" href="img/ikona-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<div class="uklad">
+  <main>
+    <header><img src="img/ikona-192.png" alt="" width="44" height="44"><h1>FH Music</h1></header>
+    <nav class="szklo" role="tablist">
+      <button role="tab" data-k="biblioteka" aria-selected="true">Biblioteka</button>
+      <button role="tab" data-k="polubione" aria-selected="false">Polubione</button>
+      <button role="tab" data-k="replay" aria-selected="false">Replay</button>
+    </nav>
+    <section id="dodaj">
+      <form id="formularz" class="szklo">
+        <input id="link" type="text" inputmode="url" autocomplete="off" aria-label="Link z YouTube" placeholder="Wklej link do utworu albo playlisty">
+        <button type="submit" class="glowny">Dodaj</button>
+      </form>
+      <div class="akcje">
+        <a class="szklo guzik" href="https://music.youtube.com/" target="_blank" rel="noopener">Znajdź w YouTube Music</a>
+        <label class="szklo guzik">Dodaj pliki<input id="pliki" type="file" accept="audio/*" multiple hidden></label>
+      </div>
+      <input id="filtr" class="szklo" type="search" placeholder="Szukaj w bibliotece" aria-label="Szukaj w bibliotece">
+    </section>
+    <div id="tresc"></div>
+  </main>
+  <aside id="odtwarzacz" class="szklo">
+    <button id="zwin" aria-label="Zwiń odtwarzacz">⌄</button>
+    <div id="ekran"><div id="yt"></div><img id="okladka" alt=""></div>
+    <div id="tytul">Nic nie gra</div>
+    <div id="autor">Wybierz utwór z biblioteki</div>
+    <input id="pasek" type="range" min="0" max="1000" value="0" aria-label="Pozycja w utworze">
+    <div class="czasy"><span id="teraz">0:00</span><span id="calosc">0:00</span></div>
+    <div class="stery">
+      <button id="losowo" aria-pressed="false" aria-label="Losowo"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8.5h-1.6l-2.6 3.6-1.5-2.2L14 6.500h3zM3 6.500h4.300l7.400 9H17V13l4 4-4 4v-2.500h-3.300l-7.400-9H3zm0 9h3.300l1.700-2.300 1.500 2-1.900 3.300H3z"/></svg></button>
+      <button id="wstecz" aria-label="Poprzedni"><svg viewBox="0 0 24 24"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button>
+      <button id="graj" class="glowny" aria-label="Odtwórz"><svg viewBox="0 0 24 24"><path id="ikonaGraj" d="M7 4.500v15L20 12z"/></svg></button>
+      <button id="dalej" aria-label="Następny"><svg viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM4 5l10.500 7L4 19z"/></svg></button>
+      <button id="powtarzaj" aria-pressed="false" aria-label="Powtarzaj"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+    </div>
+  </aside>
+</div>
+<button id="mini" class="szklo" hidden><img alt=""><span></span><b>▲</b></button>
+<div id="dymek" role="status" class="szklo" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

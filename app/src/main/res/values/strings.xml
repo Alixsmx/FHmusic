@@ -1729,4 +1729,59 @@
     <string name="update_notification_text">Dotknij, żeby zobaczyć zmiany i zaktualizować</string>
     <string name="discord_server">Serwer Discord</string>
     <string name="discord_server_subtitle">Nowości, pomoc i pomysły na kolejne wersje</string>
+    <!-- Replay: strony do zabawy -->
+    <string name="replay_plays_lead">Ile razy *coś zagrało?* Przeciągnij poziom</string>
+    <string name="replay_plays_plain">*odtworzeń* w sumie</string>
+    <string name="replay_plays_check">Sprawdź</string>
+    <string name="replay_plays_close">*Prawie w punkt!* Twój strzał: %1$s</string>
+    <string name="replay_plays_over">*Mniej, niż myślisz.* Twój strzał: %1$s</string>
+    <string name="replay_plays_under">*Więcej, niż myślisz.* Twój strzał: %1$s</string>
+    <string name="replay_wave_lead">Twój rok na *jednej fali*</string>
+    <string name="replay_wave_week">min w tygodniu %1$s – %2$s</string>
+    <string name="replay_wave_hint">Przesuń palcem po fali</string>
+    <string name="replay_sky_lead">Przeciągnij niebo i zobacz, *kiedy gra*</string>
+    <string name="replay_sky_minutes">%1$s min muzyki o tej godzinie</string>
+    <string name="replay_sky_hint">Przesuwaj w lewo i w prawo</string>
+    <string name="replay_aura_lead">Tak świeci *Twoja muzyka.* Zamieszaj</string>
+    <string name="replay_bubbles_lead">Im większa bańka, tym *więcej słuchania*</string>
+    <string name="replay_bubbles_line">Miejsce %1$d, %2$s min</string>
+    <string name="replay_scratch_lead">Ukryta *perła* spoza pierwszej piątki</string>
+    <string name="replay_scratch_hint">Zetrzyj palcem i odkryj, co to za utwór</string>
+    <string name="replay_scratch_plays">Liczba odtworzeń: %1$d</string>
+    <string name="replay_duel_lead">Pojedynek. Co grało *dłużej?*</string>
+    <string name="replay_duel_round">Runda *%1$d z %2$d*</string>
+    <string name="replay_duel_all">*Komplet!* Znasz się na wylot</string>
+    <string name="replay_duel_some">*Nieźle.* Coś jednak zaskoczyło</string>
+    <string name="replay_duel_none">*Zero trafień.* Rewanż za rok</string>
+    <string name="replay_memory_lead">Znajdź *trzy pary* okładek</string>
+    <string name="replay_memory_hint">Dotknij dwóch kafelków</string>
+    <string name="replay_memory_done">Gotowe! Liczba ruchów: *%1$d*</string>
+    <string name="replay_oracle_lead">Co zagra *dalej?* Zapytaj kuli</string>
+    <string name="replay_oracle_hint">Dotknij kuli. Możesz pytać, ile chcesz</string>
+    <string-array name="replay_oracle">
+        <item>Koncert w pierwszym rzędzie</item>
+        <item>Nowy ulubiony zespół do wiosny</item>
+        <item>Stary hit wróci na miesiąc</item>
+        <item>Ktoś ukradnie Ci playlistę</item>
+        <item>Album bez pomijania</item>
+        <item>Refren, który nie wyjdzie z głowy</item>
+        <item>Piosenka na długą trasę</item>
+        <item>Gatunek, którego nie lubisz. Jeszcze</item>
+        <item>Płyta na cały deszcz</item>
+        <item>Jeden utwór, sto powtórek</item>
+        <item>Taniec w kuchni</item>
+        <item>Głos z drugiego końca świata</item>
+    </string-array>
+    <!-- Aplikacja domyślna, skróty, przypomnienie -->
+    <string name="default_app">Domyślna aplikacja do muzyki</string>
+    <string name="default_app_subtitle">Otwieraj muzykę i linki od razu w FH Music</string>
+    <string name="default_app_message">Odtwarzacz: Android zapyta, czym otwierać muzykę. Wybierz FH Music i „Zawsze”. Jeśli od razu otworzy się inna aplikacja, wyczyść jej domyślne działania w ustawieniach telefonu.\n\nLinki: włącz obsługę linków i zaznacz adresy music.youtube.com oraz youtu.be.</string>
+    <string name="default_app_player">Odtwarzacz</string>
+    <string name="default_app_links">Linki</string>
+    <string name="shortcut_resume">Wznów muzykę</string>
+    <string name="shortcut_search">Szukaj</string>
+    <string name="shortcut_library">Biblioteka</string>
+    <string name="replay_channel">Otwarcie Replay</string>
+    <string name="replay_notification_title">Replay\'%1$s jest otwarty</string>
+    <string name="replay_notification_text">Zobacz swoją muzykę. Przycisk znika po %1$s</string>
 </resources>

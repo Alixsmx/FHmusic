@@ -154,7 +154,7 @@ object TvAuthServer {
                 when {
                     // 1. API: Get Current Status
                     path == "/api/status" -> {
-                        val status = statusProvider?.invoke() ?: TvRemoteStatus(false, "No Song Playing", "FH Music TV", null, 0, 0)
+                        val status = statusProvider?.invoke() ?: TvRemoteStatus(false, "Nic nie gra", "FH Music TV", null, 0, 0)
                         val json = JSONObject().apply {
                             put("isPlaying", status.isPlaying)
                             put("title", status.title)
@@ -324,11 +324,11 @@ object TvAuthServer {
 
     private fun getRemoteControlHtml(): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BitChord TV • Mobile Remote</title>
+<title>FH Music TV • Pilot</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; min-height: 100vh; padding: 18px; display: flex; flex-direction: column; align-items: center; }
@@ -365,15 +365,15 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSys
 <body>
 <div class="header">
   <div class="logo-badge">♪</div>
-  <h1>BitChord TV Remote</h1>
+  <h1>Pilot FH Music TV</h1>
 </div>
 
 <div class="card">
   <div class="now-playing">
     <img id="trackArt" class="art" src="" style="display:none;" />
     <div class="info">
-      <div id="trackTitle" class="title">Loading TV...</div>
-      <div id="trackArtist" class="artist">Connecting to BitChord TV</div>
+      <div id="trackTitle" class="title">Łączę z telewizorem…</div>
+      <div id="trackArtist" class="artist">FH Music TV</div>
     </div>
   </div>
   <div class="progress-bar" id="pBar" onclick="handleSeek(event)">
@@ -399,12 +399,12 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSys
   </div>
   <div class="dpad-row"><button class="dpad-btn" onclick="sendAction('key_down')">▼</button></div>
   <div class="dpad-row" style="margin-top: 6px;">
-    <button class="dpad-btn" style="width: 110px;" onclick="sendAction('key_back')">Back</button>
+    <button class="dpad-btn" style="width: 110px;" onclick="sendAction('key_back')">Wstecz</button>
   </div>
 </div>
 
 <div class="card search-card">
-  <input type="text" class="search-input" id="sQuery" placeholder="Search song to play on TV..." onkeydown="if(event.key==='Enter')searchMusic()" />
+  <input type="text" class="search-input" id="sQuery" placeholder="Szukaj utworu na telewizor" onkeydown="if(event.key==='Enter')searchMusic()" />
   <div class="search-results" id="sResults"></div>
 </div>
 
@@ -417,7 +417,7 @@ function fmtTime(ms) {
 }
 function updateStatus() {
   fetch('/api/status').then(r => r.json()).then(data => {
-    document.getElementById('trackTitle').innerText = data.title || "No Song Playing";
+    document.getElementById('trackTitle').innerText = data.title || "Nic nie gra";
     document.getElementById('trackArtist').innerText = data.artist || "FH Music TV";
     let art = document.getElementById('trackArt');
     if (data.artworkUrl) { art.src = data.artworkUrl; art.style.display = 'block'; } else { art.style.display = 'none'; }
@@ -452,7 +452,7 @@ function searchMusic() {
       div.innerHTML = '<img class="result-thumb" src="' + (item.thumbnailUrl || '') + '" /><div class="result-text"><div class="result-title">' + item.title + '</div><div class="result-sub">' + item.subtitle + '</div></div>';
       div.onclick = () => {
         fetch('/api/play?videoId=' + encodeURIComponent(item.videoId) + '&title=' + encodeURIComponent(item.title) + '&artist=' + encodeURIComponent(item.subtitle) + '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl), { method: 'POST' });
-        container.innerHTML = '<div style="padding:10px;text-align:center;color:#00E5FF;">Playing ' + item.title + ' on TV!</div>';
+        container.innerHTML = '<div style="padding:10px;text-align:center;"></div>'; container.firstChild.textContent = 'Gra na telewizorze: ' + item.title;
       };
       container.appendChild(div);
     });
@@ -467,11 +467,11 @@ updateStatus();
 
     private fun getAuthHtml(error: String? = null): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BitChord TV • 1-Tap Sign In</title>
+<title>FH Music TV • Logowanie</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
@@ -486,15 +486,15 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
 <body>
 <div class="card" style="text-align: center;">
   <div style="width: 52px; height: 52px; border-radius: 50%; background: #FA2D48; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">♪</div>
-  <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 6px;">Sign In to BitChord TV</h1>
-  <p style="font-size: 14px; color: #A0A0AB;">Fast & easy login from your mobile phone</p>
+  <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 6px;">Zaloguj się w FH Music TV</h1>
+  <p style="font-size: 14px; color: #A0A0AB;">Szybkie logowanie telefonem</p>
 
   <div class="step-box" style="text-align: left; margin-top: 18px;">
-    <strong>Option 1 (Fastest):</strong>
+    <strong>Sposób 1 (najszybszy):</strong>
     <ol style="margin-left: 18px; margin-top: 6px;">
-      <li>Tap the button below to open YouTube Music in your browser.</li>
-      <li>Sign in with your Google Account if not already logged in.</li>
-      <li>Return here and paste your cookie, or use the 1-click script to log in automatically!</li>
+      <li>Dotknij przycisku poniżej, aby otworzyć YouTube Music.</li>
+      <li>Zaloguj się na konto Google.</li>
+      <li>Wróć tutaj i wklej plik cookie sesji.</li>
     </ol>
   </div>
 
@@ -505,12 +505,12 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
 </div>
 
 <div class="card">
-  <h2 style="font-size: 17px; font-weight: bold; margin-bottom: 8px;">Direct Session Submission</h2>
-  <p style="font-size: 13px; color: #AAA; line-height: 1.4;">Paste your YouTube Music session cookie / headers to immediately log in on TV:</p>
+  <h2 style="font-size: 17px; font-weight: bold; margin-bottom: 8px;">Wklej sesję</h2>
+  <p style="font-size: 13px; color: #AAA; line-height: 1.4;">Wklej plik cookie lub nagłówki YouTube Music:</p>
   ${if (error != null) "<div style='color:#FF375F;font-size:13px;margin-top:8px;'>$error</div>" else ""}
   <form action="/submit" method="POST">
-    <textarea name="cookie" placeholder="Paste SAPISID / Session Cookie here..."></textarea>
-    <button type="submit" class="btn-primary">Connect Account to TV</button>
+    <textarea name="cookie" placeholder="Wklej SAPISID albo cookie sesji"></textarea>
+    <button type="submit" class="btn-primary">Połącz konto z telewizorem</button>
   </form>
 </div>
 </body>
@@ -519,11 +519,11 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
 
     private fun getSuccessHtml(): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BitChord TV • Connected</title>
+<title>FH Music TV • Połączono</title>
 <style>
 body { background: #08080B; color: #FFF; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; }
 .card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; padding: 32px; max-width: 380px; }
@@ -533,8 +533,8 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, sans-serif;
 <body>
 <div class="card">
   <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
-  <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Paired Successfully!</h1>
-  <p style="font-size: 14px; color: #AAA;">Your BitChord TV is now connected. You can now use the mobile remote to control playback.</p>
+  <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Połączono!</h1>
+  <p style="font-size: 14px; color: #AAA;">Telewizor jest połączony. Możesz sterować muzyką z telefonu.</p>
   <a href="/remote" class="btn">📱 Open TV Remote</a>
 </div>
 </body>

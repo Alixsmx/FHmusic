@@ -67,43 +67,28 @@ import kotlin.math.sin
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 
-/** A page's three inks: the paper, what is printed on it, and the loud one. */
-class Look(val paper: Color, val ink: Color, val pop: Color)
+private val Ink = Color(0xFFF6F4FB)
 
-private val Black = Color(0xFF0C0B0D)
-private val Bone = Color(0xFFF4EFE6)
-private val Tomato = Color(0xFFFF4A26)
-private val Cobalt = Color(0xFF2B3CFF)
-private val Sun = Color(0xFFFFC21A)
-private val Pink = Color(0xFFFFA3D1)
-private val Forest = Color(0xFF0F4A38)
-private val Mint = Color(0xFFA8F0C6)
-private val Lilac = Color(0xFFC9B8FF)
+private fun look(paper: Long, pop: Long, warm: Long, cool: Long) = Look(Color(paper), Ink, Color(pop), Color(warm), Color(cool))
 
-/** What the summary poster can be printed in. */
-internal val PosterLooks = listOf(
-    Look(Black, Bone, Tomato), Look(Tomato, Black, Bone), Look(Cobalt, Bone, Sun),
-    Look(Sun, Black, Tomato), Look(Lilac, Black, Cobalt), Look(Mint, Black, Forest),
-)
+private val Ember = look(0xFF110907, 0xFFFF5530, 0xFFA3280F, 0xFFFFB199)
+private val Sea = look(0xFF060C12, 0xFF45B8F5, 0xFF12557F, 0xFFB4E3FF)
+private val Moss = look(0xFF070D0A, 0xFF5BD98A, 0xFF1C6B40, 0xFFC2F5D3)
+private val Dusk = look(0xFF100811, 0xFFFF7DB8, 0xFF8A2A5C, 0xFFFFCDE3)
+private val Gold = look(0xFF0F0B05, 0xFFFFBE2E, 0xFF8A6010, 0xFFFFE3A3)
+private val Night = look(0xFF08080D, 0xFF8C95FF, 0xFF3A41A6, 0xFFD3D6FF)
+
+/** What the summary poster can be made in. */
+internal val PosterLooks = listOf(Night, Ember, Sea, Gold, Dusk, Moss)
 
 private val Looks = mapOf(
-    YearSlide.OPENER to Look(Black, Bone, Tomato),
-    YearSlide.MINUTES to Look(Tomato, Black, Bone),
-    YearSlide.DISTANCE to Look(Forest, Bone, Mint),
-    YearSlide.BUSIEST_DAY to Look(Cobalt, Bone, Sun),
-    YearSlide.STREAK to Look(Sun, Black, Tomato),
-    YearSlide.WEEKDAYS to Look(Lilac, Black, Cobalt),
-    YearSlide.CLOCK to Look(Black, Bone, Sun),
-    YearSlide.GENRES to Look(Pink, Black, Tomato),
-    YearSlide.ARTIST_REVEAL to Look(Bone, Black, Tomato),
-    YearSlide.TOP_ARTISTS to Look(Cobalt, Bone, Pink),
-    YearSlide.GUESS to Look(Mint, Black, Forest),
-    YearSlide.SONG_REVEAL to Look(Black, Bone, Tomato),
-    YearSlide.TOP_SONGS to Look(Tomato, Black, Bone),
-    YearSlide.ALBUMS to Look(Sun, Black, Cobalt),
-    YearSlide.MONTHS to Look(Forest, Bone, Pink),
-    YearSlide.DISCOVERY to Look(Pink, Black, Cobalt),
-    YearSlide.TYPE to Look(Lilac, Black, Tomato),
+    YearSlide.OPENER to Night, YearSlide.MINUTES to Ember, YearSlide.PLAYS to Sea, YearSlide.DISTANCE to Moss,
+    YearSlide.BUSIEST_DAY to Night, YearSlide.WAVE to Dusk, YearSlide.STREAK to Gold, YearSlide.WEEKDAYS to Sea,
+    YearSlide.CLOCK to Ember, YearSlide.SKY to Night, YearSlide.GENRES to Dusk, YearSlide.AURA to Night,
+    YearSlide.ARTIST_REVEAL to Gold, YearSlide.TOP_ARTISTS to Sea, YearSlide.BUBBLES to Moss, YearSlide.GUESS to Dusk,
+    YearSlide.SONG_REVEAL to Ember, YearSlide.TOP_SONGS to Night, YearSlide.SCRATCH to Gold, YearSlide.DUEL to Ember,
+    YearSlide.ALBUMS to Moss, YearSlide.MEMORY to Sea, YearSlide.MONTHS to Dusk, YearSlide.DISCOVERY to Night,
+    YearSlide.TYPE to Ember, YearSlide.ORACLE to Dusk,
 )
 
 internal fun YearSlide.look(year: ReplayYear): Look = Looks[this] ?: PosterLooks[year.poster % PosterLooks.size]
@@ -137,6 +122,15 @@ fun YearSlideContent(slide: YearSlide, year: ReplayYear) {
             YearSlide.MONTHS -> Months(year, look)
             YearSlide.DISCOVERY -> Discovery(year, look)
             YearSlide.TYPE -> TypeCard(year, look)
+            YearSlide.PLAYS -> Plays(year, look)
+            YearSlide.WAVE -> Wave(year, look)
+            YearSlide.SKY -> Sky(year, look)
+            YearSlide.AURA -> Aura(year, look)
+            YearSlide.BUBBLES -> Bubbles(year, look)
+            YearSlide.SCRATCH -> Scratch(year, look)
+            YearSlide.DUEL -> Duel(year, look)
+            YearSlide.MEMORY -> Memory(year, look)
+            YearSlide.ORACLE -> Oracle(look)
             YearSlide.SUMMARY -> Summary(year, look)
         }
     }
@@ -367,7 +361,7 @@ private fun BusiestDay(year: ReplayYear, look: Look) {
             ) {
                 Column(Modifier.fillMaxWidth(0.66f), horizontalAlignment = Alignment.CenterHorizontally) {
                     val (day, month) = remember(date) { posterDay(date) }
-                    PosterText({ listOf(day, month) }, reveal + 260, { Black }, Modifier.fillMaxWidth().height(side * 0.6f), shares = listOf(1f, 0.42f), gravity = 0.5f)
+                    PosterText({ listOf(day, month) }, reveal + 260, { look.paper }, Modifier.fillMaxWidth().height(side * 0.6f), shares = listOf(1f, 0.42f), gravity = 0.5f)
                 }
             }
         }
@@ -561,7 +555,7 @@ private fun ArtistReveal(year: ReplayYear, look: Look) {
                 url = top.artworkUrl, fallbackText = top.title, size = side * 0.72f, shape = CircleShape, px = CARD_ART_PX,
                 modifier = Modifier.breathe(clock, reveal + 900).slam(clock, reveal, from = 2.2f),
             )
-            Burst(reveal + 300, listOf(look.pop, look.ink, Sun, Cobalt), Modifier.size(side * 1.2f))
+            Burst(reveal + 300, listOf(look.pop, look.ink, look.warm, look.cool), Modifier.size(side * 1.2f))
         }
         val lines = remember(name) { posterLines(top.title, 2) }
         PosterText({ lines }, reveal + 350, { look.pop }, Modifier.fillMaxWidth().height(if (lines.size > 1) 170.dp else 112.dp), gravity = 1f, said = top.title)
@@ -602,7 +596,8 @@ private fun Race(title: String, rows: List<ReplayRow>, look: Look) {
                     Spacer(
                         Modifier.fillMaxWidth().height(art).drawBehind {
                             val w = (far.toPx() * reached(clock.elapsed())).coerceAtMost(run.toPx()) + art.toPx() / 2f
-                            drawRect(if (i == 0) look.pop else look.ink.copy(alpha = 0.24f), size = Size(w, size.height))
+                            val round = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+                            drawRoundRect(if (i == 0) look.pop else look.warm, size = Size(w + art.toPx() / 2f, size.height), cornerRadius = round)
                         },
                     )
                     Cover(
@@ -634,7 +629,7 @@ private fun Ranks(title: String, rows: List<ReplayRow>, look: Look) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterStart)) {
                     PosterText({ listOf("${row.rank}") }, from, { look.pop }, Modifier.width(74.dp).height(side), gravity = 0.5f)
                     Spacer(Modifier.width(14.dp))
-                    Cover(row.artworkUrl, row.title, side, RoundedCornerShape(2.dp), CARD_ART_PX, Modifier.enter(clock, from + 80, 700, fromY = 0.dp, fromX = if (i % 2 == 0) 260.dp else (-260).dp, fromRotation = if (i % 2 == 0) 40f else -40f, haptic = null))
+                    Cover(row.artworkUrl, row.title, side, RoundedCornerShape(16.dp), CARD_ART_PX, Modifier.enter(clock, from + 80, 700, fromY = 0.dp, fromX = if (i % 2 == 0) 260.dp else (-260).dp, fromRotation = if (i % 2 == 0) 40f else -40f, haptic = null))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f).enter(clock, from + 260, haptic = null)) {
                         Text(row.title, style = Lead.copy(fontSize = 20.sp, lineHeight = 23.sp), color = look.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -703,8 +698,8 @@ private fun Summary(year: ReplayYear, look: Look) {
                     Box(Modifier.weight(1f).height(44.dp).clickable { year.poster = i }, contentAlignment = Alignment.Center) {
                         Spacer(
                             Modifier.size(if (year.poster == i) 34.dp else 26.dp).drawBehind {
-                                drawCircle(own.paper)
-                                drawArc(own.pop, -45f, 180f, true)
+                                drawCircle(own.pop)
+                                drawArc(own.paper, -45f, 180f, true)
                                 drawCircle(look.ink, style = Stroke(1.5.dp.toPx()))
                             },
                         )
@@ -715,15 +710,15 @@ private fun Summary(year: ReplayYear, look: Look) {
             Row(Modifier.enter(clock, 1_850, haptic = null)) {
                 PageButton(stringResource(R.string.share), look.ink, look.paper, Modifier.weight(1f), actions.share)
                 Spacer(Modifier.width(10.dp))
-                PageButton(stringResource(R.string.replay_again), look.ink.copy(alpha = 0.14f), look.ink, Modifier.weight(1f), actions.replay)
+                PageButton(stringResource(R.string.replay_again), null, look.ink, Modifier.weight(1f), actions.replay)
             }
         }
     }
 }
 
 @Composable
-private fun PageButton(label: String, fill: Color, ink: Color, modifier: Modifier, onClick: () -> Unit) = Box(
-    modifier.height(54.dp).clip(RoundedCornerShape(27.dp)).background(fill).clickable(onClick = onClick),
+internal fun PageButton(label: String, fill: Color?, ink: Color, modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier.height(54.dp).clip(RoundedCornerShape(27.dp)).then(if (fill != null) Modifier.background(fill) else Modifier.pane(RoundedCornerShape(27.dp), Color(0xFF26262D))).clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
 ) { Text(label, style = Note.copy(fontWeight = FontWeight.W700), color = ink, maxLines = 1) }
 
