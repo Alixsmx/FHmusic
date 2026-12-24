@@ -18,7 +18,7 @@ jobs:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Czy jest co wydać
         id: v
@@ -29,7 +29,7 @@ jobs:
           elif [ -z "$KEYSTORE_BASE64" ]; then echo "::warning::Brak sekretów KEYSTORE_BASE64 i KEYSTORE_PASSWORD"
           else echo "go=1" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         if: steps.v.outputs.go
         with: { java-version: '17', distribution: temurin, cache: gradle }
 
@@ -44,4 +44,4 @@ jobs:
 
       - name: Publikacja
         if: steps.v.outputs.go
-        run: gh release create "v${{ steps.v.outputs.v }}" wydanie/*.apk --title "FH Music ${{ steps.v.outputs.v }}" --notes-file wydanie/opis.md
+        run: gh release create --latest "v${{ steps.v.outputs.v }}" wydanie/*.apk --title "FH Music ${{ steps.v.outputs.v }}" --notes-file wydanie/opis.md
