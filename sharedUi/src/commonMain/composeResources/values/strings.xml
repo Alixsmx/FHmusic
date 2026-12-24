@@ -26,7 +26,7 @@
     <string name="cast_row_subtitle">Głośniki Chromecast i Google Cast</string>
     <string name="watch_output">Zegarek</string>
     <string name="watch_output_subtitle">Odtwarzaj przez głośnik zegarka lub słuchawki</string>
-    <string name="connect_output_subtitle">BitChord na komputerze · Ta sama sieć</string>
+    <string name="connect_output_subtitle">Komputer · Ta sama sieć</string>
     <string name="connect_output_playing_there">Tam gra %1$s</string>
     <string name="channel_count">%1$d kan</string>
     <string name="choose_lyrics_provider">Wybierz źródło tekstów</string>

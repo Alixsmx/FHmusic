@@ -1,3 +1,10 @@
+### FH Music 1.1.1
+- Aktualizacje: aplikacja sprawdza je też po powrocie i w tle, a o nowej wersji powie powiadomienie
+- Nowy przycisk „Sprawdź aktualizacje” w ustawieniach
+- Serwer Discord FH Music w ustawieniach
+- Więcej prywatności: usunięty licznik otwartych aplikacji, który łączył się z obcym serwerem
+- Porządki w nazwach i tekstach
+
 ### FH Music 1.1.0
 - Replay od nowa: 18 stron-plakatów, które przewijasz w dół, bez paska u góry
 - Własny krój liter, który rozciąga się i faluje na każdej stronie

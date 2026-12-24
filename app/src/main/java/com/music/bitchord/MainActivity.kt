@@ -965,6 +965,12 @@ private fun BitChordApp(
             showUpdateDialog = true
         }
     }
+    val updateAsks by com.music.bitchord.data.AppUpdateChecker.asks.collectAsStateWithLifecycle()
+    var updateAsksSeen by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(updateAsks) {
+        if (updateAsks > updateAsksSeen) showUpdateDialog = true
+        updateAsksSeen = updateAsks
+    }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val exploreState by viewModel.explore.collectAsStateWithLifecycle()

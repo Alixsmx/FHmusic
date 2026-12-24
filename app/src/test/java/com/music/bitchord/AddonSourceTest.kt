@@ -239,7 +239,7 @@ class AddonSourceTest {
     @Test
     fun `an auth service that can't be reached reads as unreachable`() = runBlocking {
         route("/manifest.json", manifest())
-        AddonAuth.testHeaders = { _, _ -> throw AddonUnavailable("Nie można połączyć się z usługą weryfikacji wtyczek BitChord") }
+        AddonAuth.testHeaders = { _, _ -> throw AddonUnavailable("Nie można połączyć się z usługą weryfikacji wtyczek") }
 
         assertTrue(source().health() is SourceHealth.Unreachable)
     }

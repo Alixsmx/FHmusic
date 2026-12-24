@@ -117,7 +117,7 @@ class AddonAuthTest {
     fun `a final refusal says why instead of looping`() = runBlocking {
         search = { challenge("invalid_proof") }
         val failure = client().search("song", AddonClient.TIER_LOSSLESS).exceptionOrNull()
-        assertEquals("Wtyczka nie przyjęła weryfikacji BitChord (invalid_proof)", failure?.message)
+        assertEquals("Wtyczka nie przyjęła oficjalnej weryfikacji (invalid_proof)", failure?.message)
         assertEquals(2, searches().size)
     }
 

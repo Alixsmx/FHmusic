@@ -36,7 +36,7 @@ internal class ConnectStore private constructor(
         plain.getString(KEY_ID, null) ?: ConnectCrypto.randomId().also { plain.edit().putString(KEY_ID, it).apply() }
 
     var enabled: Boolean
-        get() = plain.getBoolean(KEY_ENABLED, true)
+        get() = plain.getBoolean(KEY_ENABLED, false)
         set(value) = plain.edit().putBoolean(KEY_ENABLED, value).apply()
 
     /** The listener's own choice of name; null for the system's. */

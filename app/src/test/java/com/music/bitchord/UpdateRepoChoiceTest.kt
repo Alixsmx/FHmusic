@@ -26,6 +26,14 @@ class UpdateRepoChoiceTest {
     }
 
     @Test
+    fun `a tag that names no version falls back to the file's`() {
+        val files = listOf("opis.txt", "FHMusic-v1.2.0_arm64-v8a.apk")
+        assertEquals("1.2.0", AppUpdateChecker.versionOf("Music", files, "FHMusic-"))
+        assertEquals("1.1.1", AppUpdateChecker.versionOf("v1.1.1", files, "FHMusic-"))
+        assertNull(AppUpdateChecker.versionOf("Music", listOf("inny.apk"), "FHMusic-"))
+    }
+
+    @Test
     fun `a newer release on the new repo wins`() {
         val best = AppUpdateChecker.newest(
             listOf(candidate("1.12", "TeamBitChord/BitChord"), candidate("1.11.1", "kushagrasinghx/BitChord")),

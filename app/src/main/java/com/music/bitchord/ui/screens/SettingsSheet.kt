@@ -73,6 +73,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Usb
@@ -526,12 +527,6 @@ fun SettingsScreen(
                         onClick = onListenTogether,
                     )
                 }
-                // The other way to play with another device: your own PC, on
-                // the same network, as Spotify Connect does it.
-                val connectTitle = stringResource(R.string.connect_to_pc)
-                row(connectTitle, "pc", "desktop", "computer", "laptop", "devices", "connect", "transfer") {
-                    ConnectSettingsRow(onClick = onConnect)
-                }
             }
 
             // The row that used to sit at the top of this group was called
@@ -633,6 +628,7 @@ fun SettingsScreen(
                         WearOsSettingsRow(onClick = onWearOs)
                     }
                 }
+                AboutRows(version)
             }
         }
 
@@ -2131,7 +2127,7 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
-        val basedOn = stringResource(R.string.based_on)
+        val legal = stringResource(R.string.legal_notices)
         Text(
             text = buildAnnotatedString {
                 append("FH Music $version  ")
@@ -2144,9 +2140,9 @@ fun SettingsScreen(
                 withLink(LinkAnnotation.Url("https://github.com/Alixsmx/FHmusic", linkStyles)) {
                     append("GitHub")
                 }
-                append("\n")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append(basedOn)
+                append("  ·  ")
+                withLink(LinkAnnotation.Url("https://github.com/Alixsmx/FHmusic/blob/main/NOTICE", linkStyles)) {
+                    append(legal)
                 }
             },
             style = MaterialTheme.typography.labelSmall,
@@ -3220,6 +3216,39 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
+}
+
+/** The app itself: looking for a new version of it, and where its people are. */
+@Composable
+internal fun AboutRows(version: String) {
+    val scope = rememberCoroutineScope()
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val state by com.music.bitchord.data.AppUpdateChecker.checkState.collectAsStateWithLifecycle()
+    val update by com.music.bitchord.data.AppUpdateChecker.available.collectAsStateWithLifecycle()
+    SettingsGroup {
+        SettingsRow(
+            icon = Icons.Rounded.SystemUpdate,
+            title = stringResource(R.string.check_updates),
+            subtitle = update?.let { stringResource(R.string.update_available, it.version) } ?: when (state) {
+                com.music.bitchord.data.AppUpdateChecker.CheckState.CHECKING -> stringResource(R.string.update_checking)
+                com.music.bitchord.data.AppUpdateChecker.CheckState.UP_TO_DATE -> stringResource(R.string.update_none, version)
+                com.music.bitchord.data.AppUpdateChecker.CheckState.FAILED -> stringResource(R.string.update_check_failed)
+                else -> stringResource(R.string.update_installed, version)
+            },
+            onClick = {
+                val found = update
+                if (found != null) com.music.bitchord.data.AppUpdateChecker.askToShow()
+                else scope.launch { com.music.bitchord.data.AppUpdateChecker.check() }
+            },
+        )
+        RowDivider()
+        SettingsRow(
+            iconPainter = painterResource(R.drawable.ic_discord),
+            title = stringResource(R.string.discord_server),
+            subtitle = stringResource(R.string.discord_server_subtitle),
+            onClick = { runCatching { links.openUri("https://discord.gg/vkRAj2PfSE") } },
+        )
+    }
 }
 
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */

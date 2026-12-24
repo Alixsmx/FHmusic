@@ -1621,16 +1621,16 @@
     <string name="connect_pair_decline">Nie teraz</string>
     <string name="connect_playing_on">Odtwarzanie na %1$s</string>
     <string name="connect_to_pc">Połącz z komputerem</string>
-    <string name="connect_subtitle">Odtwarzaj w BitChord na komputerze przez Wi-Fi, hotspot lub USB</string>
+    <string name="connect_subtitle">Odtwarzaj na komputerze przez Wi-Fi, hotspot lub USB</string>
     <string name="connect_off">Wyłączone</string>
     <string name="connect_connected_to">Połączono z %1$s</string>
     <string name="connect_paired_count">Sparowane: %1$d</string>
     <string name="connect_visible">Widoczny dla komputera</string>
-    <string name="connect_visible_subtitle">Pozwala aplikacji BitChord na komputerze w tej sieci znaleźć ten telefon. Sterować nim mogą tylko sparowane komputery.</string>
+    <string name="connect_visible_subtitle">Pozwala aplikacji na komputerze w tej sieci znaleźć ten telefon. Sterować nim mogą tylko sparowane komputery.</string>
     <string name="connect_this_phone">Nazwa</string>
     <string name="connect_your_pcs">Twoje komputery</string>
     <string name="connect_no_pcs">Brak sparowanych komputerów</string>
-    <string name="connect_how_to_pair">Na komputerze otwórz BitChord → Devices → Pair a phone, a następnie zaakceptuj tutaj kod.</string>
+    <string name="connect_how_to_pair">Na komputerze otwórz Devices → Pair a phone, a następnie zaakceptuj tutaj kod.</string>
     <string name="connect_peer_connected">Połączono</string>
     <string name="connect_peer_playing">Odtwarza %1$s</string>
     <string name="connect_peer_away">Poza tą siecią</string>
@@ -1650,7 +1650,7 @@
     <string name="listen_as_none">Nie udało się pobrać kanałów tego konta. Nadal możesz wybrać kanał w samym YouTube Music.</string>
     <string name="listen_as_hint">Biblioteka, polubienia i historia pochodzą z kanału, który tu wybierzesz.</string>
     <string name="listen_as_choose">Wybierz w YouTube Music</string>
-    <string name="based_on">Na podstawie BitChord (GPL-3.0)</string>
+    <string name="legal_notices">Licencja i informacje prawne</string>
     <!-- Replay: strony przewijane w dół. *gwiazdki* = grubym krojem -->
     <string name="replay_opener_year">Cały *Twój rok* w FH Music. Przewiń w dół.</string>
     <string name="replay_opener_other">*Twoja muzyka* w FH Music. Przewiń w dół.</string>
@@ -1718,4 +1718,15 @@
     <string name="replay_type_peak">Rytuał</string>
     <string name="replay_type_peak_detail">tyle słuchania mieści jedna godzina doby</string>
     <string name="replay_again">Jeszcze raz</string>
+    <!-- Aktualizacje i społeczność -->
+    <string name="check_updates">Sprawdź aktualizacje</string>
+    <string name="update_installed">Zainstalowana wersja %1$s</string>
+    <string name="update_checking">Sprawdzam…</string>
+    <string name="update_none">Masz najnowszą wersję, %1$s</string>
+    <string name="update_check_failed">Nie udało się sprawdzić. Dotknij, aby spróbować ponownie</string>
+    <string name="update_channel">Nowe wersje aplikacji</string>
+    <string name="update_notification_title">FH Music %1$s już jest</string>
+    <string name="update_notification_text">Dotknij, żeby zobaczyć zmiany i zaktualizować</string>
+    <string name="discord_server">Serwer Discord</string>
+    <string name="discord_server_subtitle">Nowości, pomoc i pomysły na kolejne wersje</string>
 </resources>

@@ -32,7 +32,7 @@ import java.security.MessageDigest
 /**
  * BitChord ships as a sideloaded APK off GitHub Releases rather than through
  * a store, so there's nothing to push an update notice on its own — this
- * polls the releases once per launch and compares them against the running
+ * polls the releases (see [AppUpdateWork] for when) and compares them against the running
  * build. It asks every repo in [RELEASE_REPOS] and takes the newest version
  * any of them has, so a move of the repo doesn't strand installed apps. The phone app goes by the latest release's tag; the TV app,
  * which not every release ships, goes by the newest TV APK (see [findTvUpdate]).
@@ -89,6 +89,11 @@ object AppUpdateChecker {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Counts asks, from Settings, to bring the update's window back up. */
+    private val _asks = MutableStateFlow(0)
+    val asks = _asks.asStateFlow()
+    fun askToShow() { _asks.value++ }
+
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
 
@@ -114,15 +119,27 @@ object AppUpdateChecker {
         val asset: UpdateAsset?,
     )
 
+    /** How the last look for an update ended, for the row in Settings. */
+    enum class CheckState { NONE, CHECKING, UP_TO_DATE, FAILED }
+
+    private val _checkState = MutableStateFlow(CheckState.NONE)
+    val checkState = _checkState.asStateFlow()
+
+    /** When an answer was last had in this process; 0 before the first. */
+    @Volatile
+    var lastCheckAt = 0L
+        private set
+
     suspend fun check() = withContext(Dispatchers.IO) {
-        runCatching {
+        _checkState.value = CheckState.CHECKING
+        val answered = runCatching {
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()
             val isTv = prefix == TV_APK_PREFIX
             val candidate = newest(RELEASE_REPOS.map { repo -> candidateFrom(repo, isTv, abis, prefix) })
-                ?: return@runCatching
+                ?: return@runCatching false
             val release = candidate.release
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
+            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
             val asset = candidate.asset
             if (isNewer(candidate.version, BuildConfig.VERSION_NAME)) {
                 _available.value = UpdateInfo(
@@ -134,8 +151,26 @@ object AppUpdateChecker {
                     notes = release["body"]?.jsonPrimitive?.contentOrNull,
                 )
             }
-        }
+            true
+        }.getOrDefault(false)
+        if (answered) lastCheckAt = System.currentTimeMillis()
+        _checkState.value = if (answered) CheckState.UP_TO_DATE else CheckState.FAILED
     }
+
+    /**
+     * The version a release is of: its tag, or, when that names no version
+     * ("Music"), the one in the name of its APK.
+     */
+    internal fun versionOf(tag: String, assets: List<String>, prefix: String): String? =
+        tag.removePrefix("v").takeIf { VERSION.matches(it) }
+            ?: assets.firstNotNullOfOrNull { name ->
+                name.takeIf { it.startsWith(prefix, ignoreCase = true) }
+                    ?.drop(prefix.length)?.removePrefix("v")
+                    ?.substringBeforeLast(".apk")?.substringBefore('_')
+                    ?.takeIf { VERSION.matches(it) }
+            }
+
+    private val VERSION = Regex("""\d+(\.\d+)*(-[A-Za-z0-9]+)?""")
 
     /**
      * What one repo offers this app: its latest release, or for the TV app its
@@ -156,7 +191,10 @@ object AppUpdateChecker {
             } else {
                 val release = parsed as? JsonObject ?: return@runCatching null
                 val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
-                Candidate(release, tag.removePrefix("v"), selectUpdateApk(release, abis, prefix))
+                val names = (release["assets"] as? JsonArray).orEmpty()
+                    .mapNotNull { (it as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull }
+                val version = versionOf(tag, names, prefix) ?: return@runCatching null
+                Candidate(release, version, selectUpdateApk(release, abis, prefix))
             }
         }.getOrNull()
 

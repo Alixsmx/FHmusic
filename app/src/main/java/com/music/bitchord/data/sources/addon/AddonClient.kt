@@ -457,7 +457,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         val parsed = url.toHttpUrlOrNull() ?: throw AddonException("Nieprawidłowy adres wtyczki")
         val loopback = parsed.host == "localhost" || parsed.host == "127.0.0.1" || parsed.host == "::1"
         if (!parsed.isHttps && !loopback) {
-            throw AddonException("Wtyczka wymaga weryfikacji BitChord, ale nie używa HTTPS")
+            throw AddonException("Wtyczka wymaga oficjalnej weryfikacji, ale nie używa HTTPS")
         }
         return AddonAuth.headersFor(parsed.host, rejectedToken)
     }
