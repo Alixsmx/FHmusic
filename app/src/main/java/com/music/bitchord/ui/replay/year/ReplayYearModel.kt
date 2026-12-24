@@ -3,6 +3,7 @@ package com.music.bitchord.ui.replay.year
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -10,47 +11,52 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.RankedSong
+import com.music.bitchord.data.stats.ReplayPeriod
+import com.music.bitchord.data.stats.ReplaySummary
 import com.music.bitchord.data.stats.ReplayYearData
+import com.music.bitchord.ui.replay.ReplayStoryPage
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.Month
 import java.util.Locale
+import kotlin.random.Random
 
-/**
- * The cards of the Replay year story, in the order they are told.
- *
- * Built like a reveal rather than a report: the small numbers first, then the
- * artist, then the song, then the year laid out month by month, and the
- * summary last because it is the one people send.
- */
+/** The pages of the story, in the order they are scrolled past. */
 enum class YearSlide {
-    OPENER, MINUTES, BUSIEST_DAY, CLOCK, GENRES, ARTIST_REVEAL, TOP_ARTISTS,
-    SONG_REVEAL, TOP_SONGS, ALBUMS, MONTHS, DISCOVERY, SUMMARY;
+    OPENER, MINUTES, DISTANCE, BUSIEST_DAY, STREAK, WEEKDAYS, CLOCK, GENRES, ARTIST_REVEAL, TOP_ARTISTS,
+    GUESS, SONG_REVEAL, TOP_SONGS, ALBUMS, MONTHS, DISCOVERY, TYPE, SUMMARY;
 
     /**
-     * How far into the card its big moment lands, in ms.
-     *
-     * The clip is started early by this much less the moment the chorus's
-     * first word is sung, so the reveal and the hook arrive together. The
-     * two countdown cards hold their reveal back for the suspense.
+     * How far into the page its big moment lands, in ms. The clip is started
+     * early by this much, so the reveal and the chorus arrive together.
      */
     val revealAtMs: Long
         get() = when (this) {
-            ARTIST_REVEAL -> 3_400L
-            SONG_REVEAL -> 3_000L
-            OPENER -> 1_200L
-            else -> 1_600L
+            ARTIST_REVEAL -> 2_600L
+            BUSIEST_DAY -> 1_500L
+            else -> 900L
         }
 
-    /** Where the card's palette is turned on the colour wheel, as the Replay story does. */
-    val hue: Float
-        get() = HUES[ordinal]
-
-    private companion object {
-        // Irregular steps for the reason in storyHue: an even walk looks like a demo.
-        val HUES = floatArrayOf(0f, 40f, 75f, 120f, 160f, 205f, 235f, 270f, 300f, 330f, 20f, 100f, 180f)
+    companion object {
+        /** The page a card of the ordinary Replay opens the story on. */
+        fun of(page: ReplayStoryPage): YearSlide = when (page) {
+            ReplayStoryPage.INTRO -> OPENER
+            ReplayStoryPage.MINUTES -> MINUTES
+            ReplayStoryPage.ARTISTS -> ARTIST_REVEAL
+            ReplayStoryPage.SONGS -> SONG_REVEAL
+            ReplayStoryPage.ALBUMS -> ALBUMS
+            ReplayStoryPage.GENRES -> GENRES
+            ReplayStoryPage.HABITS -> CLOCK
+            ReplayStoryPage.SUMMARY -> SUMMARY
+        }
     }
 }
+
+/** How someone listens, for the collector card. */
+enum class ListenerType { LOOPER, LOYAL, EXPLORER, COLLECTOR, MIXER }
+
+/** The longest run of days in a row with music on each of them. */
+data class Streak(val days: Int, val from: LocalDate, val to: LocalDate)
 
 /** What the clock dial says about when someone listens. */
 enum class ListeningPersonality { NIGHT_OWL, EARLY_BIRD, GOLDEN_HOUR, DAYTIME, ALL_DAY }
@@ -66,6 +72,34 @@ class ReplayYear(val data: ReplayYearData) {
     val year: Int get() = data.year
     private val summary get() = data.summary
 
+    /** A calendar year, rather than a week, a month or everything. */
+    val isYear: Boolean = summary.label.length == 4 && summary.label.all(Char::isDigit)
+
+    /** What the opening page spells out: `20` / `26`, or `TEN` / `TYDZIEŃ`. */
+    val words: List<String> =
+        if (isYear) summary.label.chunked(2) else summary.label.uppercase(Locale("pl")).split(' ')
+
+    val streak: Streak? = streakOf(data.dayMs)
+
+    /** Milliseconds per day of the week, Monday first. */
+    val weekdays: List<Long> = LongArray(7).also { sum ->
+        data.dayMs.forEach { (day, ms) ->
+            runCatching { LocalDate.parse(day) }.getOrNull()?.let { sum[it.dayOfWeek.value - 1] += ms }
+        }
+    }.toList()
+
+    /** How far a walk as long as the listening would reach, at 5 km/h. */
+    val km: Long = summary.minutes * 5 / 60
+
+    /** The top song among two runners-up, shuffled the same way every time. */
+    val quiz: List<RankedSong> = summary.songs.take(3).takeIf { it.size == 3 }
+        ?.shuffled(Random(data.year * 31 + summary.songs.first().song.videoId.hashCode())).orEmpty()
+
+    val type: ListenerType = typeOf(summary)
+
+    /** Which of the summary poster's colours is picked, shared with the picture that is sent. */
+    var poster by mutableIntStateOf(0)
+
     // Before [slides]: whether the clock card is told depends on it.
     val personality: ListeningPersonality? = personalityOf(summary.hourOfDay)
 
@@ -75,7 +109,12 @@ class ReplayYear(val data: ReplayYearData) {
     val clips: Map<YearSlide, Song?> = planClips()
 
     private fun eligible(slide: YearSlide): Boolean = when (slide) {
-        YearSlide.BUSIEST_DAY -> summary.busiestDay != null && summary.busiestDayMs > 0
+        YearSlide.DISTANCE -> km > 0
+        YearSlide.BUSIEST_DAY -> summary.busiestDay != null && summary.busiestDayMs > 0 && data.dayMs.isNotEmpty()
+        YearSlide.STREAK -> (streak?.days ?: 0) >= 3
+        YearSlide.WEEKDAYS -> data.dayMs.size >= 7
+        YearSlide.GUESS -> quiz.isNotEmpty()
+        YearSlide.TYPE -> summary.totalPlays >= 20
         YearSlide.CLOCK -> personality != null
         YearSlide.GENRES -> summary.genres.isNotEmpty()
         YearSlide.ARTIST_REVEAL -> summary.artists.isNotEmpty()
@@ -138,12 +177,46 @@ class ReplayYear(val data: ReplayYearData) {
         if (YearSlide.MONTHS in slides) {
             planned[YearSlide.MONTHS] = prefer(data.monthTops.asReversed().firstOrNull { free(it.song.song) != null }?.song?.song)
         }
-        slides.filter { it !in planned }.forEach { planned[it] = next() }
+        slides.filter { it !in planned && it !in EXTRAS }.forEach { planned[it] = next() }
+        // These go last and never dip into the top five: with nothing left to
+        // give them, what is playing carries on over them.
+        slides.filter { it in EXTRAS }.forEach { slide ->
+            planned[slide] = claim(songs.drop(TOP_RESERVED).firstOrNull { it.song.videoId !in used }?.song)
+        }
 
         return LinkedHashMap<YearSlide, Song?>().apply { slides.forEach { put(it, planned[it]) } }
     }
 
     companion object {
+        /** A story of any other stretch, which has no days or months of its own to tell. */
+        fun of(summary: ReplaySummary): ReplayYear =
+            ReplayYear(ReplayYearData(LocalDate.now().year, summary, emptyMap(), emptyList(), null))
+
+        fun streakOf(dayMs: Map<String, Long>): Streak? {
+            val days = dayMs.filterValues { it > 0 }.keys
+                .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.sorted()
+            var best: Streak? = null
+            var from = days.firstOrNull() ?: return null
+            days.forEachIndexed { i, day ->
+                if (i > 0 && days[i - 1].plusDays(1) != day) from = day
+                val run = (day.toEpochDay() - from.toEpochDay()).toInt() + 1
+                if (run > (best?.days ?: 0)) best = Streak(run, from, day)
+            }
+            return best
+        }
+
+        fun typeOf(summary: ReplaySummary): ListenerType {
+            val repeats = summary.totalPlays.toFloat() / summary.distinctSongs.coerceAtLeast(1)
+            val loyalty = (summary.artists.firstOrNull()?.ms ?: 0L).toFloat() / summary.totalMs.coerceAtLeast(1)
+            return when {
+                loyalty >= 0.25f -> ListenerType.LOYAL
+                repeats >= 8f -> ListenerType.LOOPER
+                summary.distinctArtists >= 20 && summary.distinctArtists >= summary.distinctSongs * 0.5f -> ListenerType.EXPLORER
+                summary.distinctAlbums >= 60 -> ListenerType.COLLECTOR
+                else -> ListenerType.MIXER
+            }
+        }
+
         /**
          * Which year's story the button opens on [today], or null when it isn't
          * up: only December, 1st to 31st, for the year that is ending.
@@ -214,7 +287,20 @@ fun rememberReplayYear(active: Boolean): ReplayYear? {
     return year
 }
 
+/** The story of the period open on the Replay page; a year brings its days and months with it. */
+@Composable
+fun rememberStory(summary: ReplaySummary): ReplayYear? {
+    var story by remember(summary) { mutableStateOf(if (summary.period == ReplayPeriod.THIS_YEAR) null else ReplayYear.of(summary)) }
+    LaunchedEffect(summary) {
+        if (story == null) story = ReplayYear(ListeningStats.year(LocalDate.now().year))
+    }
+    return story
+}
+
 private const val HOME_SETTLE_MS = 900L
+
+/** Pages with no song of their own to ask for. */
+internal val EXTRAS = setOf(YearSlide.DISTANCE, YearSlide.STREAK, YearSlide.WEEKDAYS, YearSlide.GUESS, YearSlide.TYPE)
 
 /** How far down the chart counts as a top song, kept for the cards about them. */
 private const val TOP_RESERVED = 5

@@ -226,26 +226,13 @@ fun LazyListScope.feedMoreSkeleton() {
     item(key = "skeleton:more") { ShelfSkeleton() }
 }
 
-/**
- * The Library page's row of Replay cards while the listening history is still
- * being read — two cards at the real ones' 300dp width, credit-card ratio and
- * corner, so the row lands in place rather than pushing the shelves down.
- */
+/** The Library page's listening panel while the history is still being read, at its real height. */
 @Composable
-fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
-    LazyRow(
-        modifier = modifier.padding(vertical = 6.dp),
-        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        userScrollEnabled = false,
-    ) {
-        items(2) {
-            ShimmerBox(
-                modifier = Modifier.width(300.dp).aspectRatio(1.586f),
-                shape = RoundedCornerShape(20.dp),
-            )
-        }
-    }
+fun ReplayPanelSkeleton(modifier: Modifier = Modifier) {
+    ShimmerBox(
+        modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp).fillMaxWidth().height(330.dp),
+        shape = RoundedCornerShape(24.dp),
+    )
 }
 
 /** The signed-in library: saved collections, then the run of liked tracks. */

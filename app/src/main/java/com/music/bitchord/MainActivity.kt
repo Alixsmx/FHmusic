@@ -389,7 +389,6 @@ import com.music.bitchord.ui.onboarding.OnboardingScreen
 import com.music.bitchord.ui.replay.ReplayScreen
 import com.music.bitchord.ui.replay.cards
 import com.music.bitchord.ui.replay.ReplayShareSheet
-import com.music.bitchord.ui.replay.ReplayStories
 import com.music.bitchord.ui.replay.ReplayStoryPage
 import com.music.bitchord.ui.replay.rememberReplayState
 import com.music.bitchord.ui.theme.BitChordTheme
@@ -695,8 +694,6 @@ private fun BitChordApp(
     var replayLandingPage by rememberSaveable { mutableStateOf(ReplayStoryPage.INTRO) }
     var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var showReplayShare by rememberSaveable { mutableStateOf(false) }
-    /** Which story card the share sheet is for, or null for the whole Replay. */
-    var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     // The Replay year story, opened from its button on Home, and the card of it
     // the share sheet is up for. Apart from the ordinary Replay's, because the
     // year story is drawn from a calendar year rather than the page's period.
@@ -2614,7 +2611,7 @@ private fun BitChordApp(
     }
     // The story has its own soundtrack: whatever was playing stops for it, and
     // stays stopped after, rather than coming back in under the last card.
-    LaunchedEffect(yearStoryOpen) { if (yearStoryOpen) controller?.pause() }
+    LaunchedEffect(yearStoryOpen, replayStory != null) { if (yearStoryOpen || replayStory != null) controller?.pause() }
     val replayCards = remember(replay.summary) {
         replay.summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty()
     }
@@ -3219,7 +3216,6 @@ private fun BitChordApp(
                             } else if (pageRoute == AppRoute.Replay) {
                                 ReplayScreen(
                                     state = replay,
-                                    holder = account?.name.orEmpty(),
                                     onPeriodChange = setReplayPeriod,
                                     onOpenStory = { replayStory = it },
                                     // A track tapped on a chart is one the user already
@@ -3237,7 +3233,6 @@ private fun BitChordApp(
                                         openByName(id, title, artist, BrowseType.ALBUM, art)
                                     },
                                     onShare = {
-                                        replaySharePage = null
                                         showReplayShare = true
                                     },
                                     contentPadding = listPadding,
@@ -3975,8 +3970,6 @@ private fun BitChordApp(
                                         LibraryReplayEntry(
                                             cards = replayCards,
                                             loading = replay.loading,
-                                            holder = account?.name.orEmpty(),
-                                            memberSince = replay.memberSince,
                                             onOpenReplay = { page ->
                                                 replayLandingPage = page
                                                 navigator.push(AppRoute.Replay)
@@ -5195,15 +5188,11 @@ private fun BitChordApp(
         // instead of over it.
         replayStory?.let { start ->
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ReplayStories(
-                    summary = summary,
-                    start = start,
+                com.music.bitchord.ui.replay.year.ReplayYearHost(
+                    year = com.music.bitchord.ui.replay.year.rememberStory(summary),
+                    open = true,
                     onClose = { replayStory = null },
-                    onShare = { card ->
-                        replaySharePage = card
-                        showReplayShare = true
-                    },
-                    paused = showReplayShare,
+                    start = com.music.bitchord.ui.replay.year.YearSlide.of(start),
                 )
             }
         }
@@ -5224,7 +5213,7 @@ private fun BitChordApp(
                         summary = summary,
                         holder = account?.name.orEmpty(),
                         memberSince = replay.memberSince,
-                        page = replaySharePage,
+                        page = null,
                         onDismiss = { showReplayShare = false },
                     )
                 }

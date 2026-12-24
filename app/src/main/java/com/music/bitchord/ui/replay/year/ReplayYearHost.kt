@@ -20,7 +20,7 @@ import androidx.compose.runtime.setValue
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
+fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit, start: YearSlide = YearSlide.OPENER) {
     var sharing by rememberSaveable { mutableStateOf<YearSlide?>(null) }
     year ?: return
 
@@ -33,6 +33,7 @@ fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
             onClose = onClose,
             onShare = { slide -> sharing = slide },
             paused = sharing != null,
+            start = start,
         )
     }
     // Its own sheet: a card of the year story is shared as that card, as it

@@ -253,38 +253,6 @@ fun KineticText(
     }
 }
 
-/**
- * A number running up to [target] between [start] and [start]+[duration],
- * fast at first and settling onto the figure. Only this text recomposes as it
- * runs, and only when the shown figure changes.
- */
-@Composable
-fun CountUp(
-    target: Long,
-    start: Long,
-    duration: Long,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    color: Color = Color.White,
-    format: (Long) -> String,
-) {
-    val clock = LocalSlideClock.current
-    // Ticks that slow down as the figure does: one each time it passes another
-    // fourteenth of the way, on the same curve it counts on, then a tap as it lands.
-    for (k in 1 until COUNT_TICKS) {
-        val p = 1.0 - Math.cbrt(1.0 - k.toDouble() / COUNT_TICKS)
-        clock.beat(start + (duration * p).toLong(), Haptic.Tick)
-    }
-    clock.beat(start + duration, Haptic.Tap)
-    val shown by remember(target, start, duration, clock) {
-        derivedStateOf {
-            val p = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), start, duration))
-            (target * p).toLong()
-        }
-    }
-    Text(text = format(shown), style = style, color = color, modifier = modifier)
-}
-
 // ── Decoration ──────────────────────────────────────────────────────────────
 
 /**
@@ -338,40 +306,5 @@ fun Burst(at: Long, colors: List<Color>, modifier: Modifier = Modifier, count: I
     )
 }
 
-/**
- * Slow rings turning behind a card's subject: the colour of the card, drawn
- * thin, so the space around the artwork has some life without competing
- * with it.
- */
-@Composable
-fun OrbitRings(start: Long, color: Color, modifier: Modifier = Modifier) {
-    val clock = LocalSlideClock.current
-    Spacer(
-        modifier.drawBehind {
-            val t = clock.elapsed()
-            val grow = easeOutCubic(window(t, start, 900))
-            if (grow <= 0f) return@drawBehind
-            val turn = if (clock.reduceMotion) 0f else t / 40f
-            val base = size.minDimension / 2f
-            for (i in 0 until 3) {
-                val radius = base * (0.62f + i * 0.17f) * grow
-                rotate(turn * (if (i % 2 == 0) 1f else -0.7f) + i * 40f) {
-                    drawArc(
-                        color = color.copy(alpha = 0.55f - i * 0.14f),
-                        startAngle = 0f,
-                        sweepAngle = 250f - i * 50f,
-                        useCenter = false,
-                        topLeft = Offset(center.x - radius, center.y - radius),
-                        size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f),
-                        style = Stroke(width = (2.5f - i * 0.5f).dp.toPx()),
-                    )
-                }
-            }
-        },
-    )
-}
-
 private const val SHAKE_MS = 420f
 private const val BURST_SECONDS = 1.6f
-
-private const val COUNT_TICKS = 14

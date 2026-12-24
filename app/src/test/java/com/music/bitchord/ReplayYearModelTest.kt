@@ -7,6 +7,7 @@ import com.music.bitchord.data.stats.ReplayMonthTop
 import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.data.stats.ReplaySummary
 import com.music.bitchord.data.stats.ReplayYearData
+import com.music.bitchord.ui.replay.year.EXTRAS
 import com.music.bitchord.ui.replay.year.ListeningPersonality
 import com.music.bitchord.ui.replay.year.ReplayYear
 import com.music.bitchord.ui.replay.year.YearSlide
@@ -145,14 +146,24 @@ class ReplayYearModelTest {
         full.clips.forEach { (slide, song) ->
             if (slide !in aboutTheTop) {
                 assertFalse("$slide played a top-five song", song?.videoId in top)
-                assertNotNull("$slide was left silent", song)
+                // The extra pages may carry on with what is playing; the rest have their own.
+                if (slide !in EXTRAS) assertNotNull("$slide was left silent", song)
             }
         }
         // And each of those cards a different song.
-        val others = full.clips.filterKeys { it !in aboutTheTop }.values.map { it?.videoId }
+        val others = full.clips.filterKeys { it !in aboutTheTop }.values.mapNotNull { it?.videoId }
         assertEquals(others.size, others.toSet().size)
         // The top-songs card plays from the rest of the five.
         assertTrue(full.clips[YearSlide.TOP_SONGS]?.videoId in top)
+    }
+
+    @Test
+    fun theLongestStreakIsFoundAcrossMonths() {
+        val days = listOf("2026-01-30", "2026-01-31", "2026-02-01", "2026-02-03", "2026-02-04").associateWith { 1L }
+        val streak = ReplayYear.streakOf(days + ("2026-02-02" to 0L))
+        assertEquals(3, streak?.days)
+        assertEquals(LocalDate.of(2026, 2, 1), streak?.to)
+        assertNull(ReplayYear.streakOf(emptyMap()))
     }
 
     @Test

@@ -864,7 +864,6 @@
     <string name="not_enough_this_month">Zagraj jeszcze kilka piosenek w tym miesiącu, aby odblokować swój Replay.</string>
     <string name="not_enough_this_week">Posłuchaj w tym tygodniu jeszcze kilku utworów, aby odblokować swój Replay.</string>
     <string name="pinned">Przypięte</string>
-    <string name="replay_across"> w </string>
     <string name="replay_album_end"> przykuł twoją uwagę.</string>
     <string name="replay_album_focus">Jeden album</string>
     <string name="replay_album_start">Tym razem, </string>
@@ -878,20 +877,16 @@
     <string name="replay_genre_start">Razem, </string>
     <string name="replay_habits_middle"> od </string>
     <string name="replay_habits_start">Odkrywałeś </string>
-    <string name="replay_hours_across">%1$s godzin</string>
     <string name="replay_intro_end"> jest gotowy.</string>
     <string name="replay_intro_start">Twój </string>
     <string name="replay_minutes_end"> przy muzyce.</string>
     <string name="replay_minutes_start">Spędziłeś </string>
-    <string name="replay_minutes_value">%1$s</string>
     <plurals name="replay_minutes_unit">
         <item quantity="one">%1$s minutę</item>
         <item quantity="few">%1$s minuty</item>
         <item quantity="many">%1$s minut</item>
         <item quantity="other">%1$s minuty</item>
     </plurals>
-    <string name="replay_mostly_around">, w większości wokół %1$s.</string>
-    <string name="replay_private_counting">Zbudowane prywatnie na podstawie historii lokalnej</string>
     <string name="replay_share_card_description">Dopracowana karta z głównymi wydarzeniami muzycznymi.</string>
     <string name="replay_share_summary_description">Pełny obraz piosenek, artystów i więcej.</string>
     <string name="replay_songs_end"> wypełniły twój miesiąc.</string>
@@ -1522,25 +1517,13 @@
 
     <!-- Replay year story -->
     <string name="replay_year_open">Otwórz swój Replay %1$s</string>
-    <string name="replay_year_building">Tworzymy Twój rok…</string>
-    <string name="replay_year_opener_start">Twój</string>
-    <string name="replay_year_opener_end">w FH Music</string>
-    <string name="replay_year_opener_detail">Spójrzmy wstecz na to, czego słuchałeś.</string>
-    <string name="replay_year_minutes_start">W tym roku słuchałeś przez</string>
     <plurals name="replay_year_minutes_word">
         <item quantity="one">minutę</item>
         <item quantity="few">minuty</item>
         <item quantity="many">minut</item>
         <item quantity="other">minuty</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">To</string>
-    <string name="replay_year_minutes_days_value">%1$s dni</string>
-    <string name="replay_year_minutes_hours_value">%1$s godz.</string>
-    <string name="replay_year_minutes_days_end">muzyki.</string>
-    <string name="replay_year_busiest_start">Twój najbardziej muzyczny dzień to</string>
-    <string name="replay_year_busiest_minutes">%1$s minut muzyki w jeden dzień</string>
     <string name="replay_year_busiest_song">Głównie %1$s</string>
-    <string name="replay_year_clock_start">Ożywiałeś się około</string>
     <string name="replay_year_night_owl">Nocny marek</string>
     <string name="replay_year_night_owl_detail">Większość słuchania przypadała po 22:00.</string>
     <string name="replay_year_early_bird">Ranny ptaszek</string>
@@ -1551,11 +1534,7 @@
     <string name="replay_year_daytime_detail">Muzyka grała u Ciebie przez cały dzień.</string>
     <string name="replay_year_all_day">Przez całą dobę</string>
     <string name="replay_year_all_day_detail">Rano, w południe czy w nocy – zawsze coś grało.</string>
-    <string name="replay_year_genres_start">Twoje brzmienie tego roku</string>
-    <string name="replay_year_artist_start">Twój najczęściej słuchany wykonawca tego roku to…</string>
-    <string name="replay_year_minutes_together">%1$s minut razem</string>
     <string name="replay_year_top_artists">Twoi najlepsi wykonawcy</string>
-    <string name="replay_year_song_start">A Twój utwór roku to…</string>
     <plurals name="replay_year_played_times">
         <item quantity="one">Odtworzono %1$s raz</item>
         <item quantity="few">Odtworzono %1$s razy</item>
@@ -1563,9 +1542,6 @@
         <item quantity="other">Odtworzono %1$s razy</item>
     </plurals>
     <string name="replay_year_top_songs">Pozostałe Twoje najlepsze utwory</string>
-    <string name="replay_year_albums">Albumy, w których mieszkałeś</string>
-    <string name="replay_year_months">Twój rok, miesiąc po miesiącu</string>
-    <string name="replay_year_discovery_start">W tym roku odkryłeś</string>
     <plurals name="replay_year_songs_word">
         <item quantity="one">utwór</item>
         <item quantity="few">utwory</item>
@@ -1584,7 +1560,6 @@
         <item quantity="many">albumów</item>
         <item quantity="other">albumu</item>
     </plurals>
-    <string name="replay_year_summary_title">Twój %1$s</string>
     <string name="replay_year_summary_artists">Najlepsi wykonawcy</string>
     <string name="replay_year_summary_songs">Najlepsze utwory</string>
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
@@ -1676,4 +1651,71 @@
     <string name="listen_as_hint">Biblioteka, polubienia i historia pochodzą z kanału, który tu wybierzesz.</string>
     <string name="listen_as_choose">Wybierz w YouTube Music</string>
     <string name="based_on">Na podstawie BitChord (GPL-3.0)</string>
+    <!-- Replay: strony przewijane w dół. *gwiazdki* = grubym krojem -->
+    <string name="replay_opener_year">Cały *Twój rok* w FH Music. Przewiń w dół.</string>
+    <string name="replay_opener_other">*Twoja muzyka* w FH Music. Przewiń w dół.</string>
+    <string name="replay_minutes_lead">Tyle grała u Ciebie *muzyka*</string>
+    <string name="replay_minutes_days">To *%1$s doby* bez ani jednej sekundy ciszy</string>
+    <string name="replay_minutes_hours">To *%1$s godz.* bez ani jednej sekundy ciszy</string>
+    <string name="replay_distance_lead">Idąc z muzyką w uszach przez cały ten czas, masz w nogach</string>
+    <string name="replay_distance_far">Z Warszawy to dalej niż *%1$s*</string>
+    <string-array name="replay_cities">
+        <item>Kraków</item><item>Berlin</item><item>Kopenhaga</item><item>Rzym</item><item>Barcelona</item>
+        <item>Lizbona</item><item>Dubaj</item><item>Nowy Jork</item><item>Tokio</item><item>Sydney</item>
+    </string-array>
+    <string-array name="replay_cities_to">
+        <item>do Krakowa</item><item>do Berlina</item><item>do Kopenhagi</item><item>do Rzymu</item><item>do Barcelony</item>
+        <item>do Lizbony</item><item>do Dubaju</item><item>do Nowego Jorku</item><item>do Tokio</item><item>do Sydney</item>
+    </string-array>
+    <string name="replay_busiest_lead">Każda kropka to dzień. Jeden był *najgłośniejszy*</string>
+    <string name="replay_busiest_minutes">*%1$s min* muzyki w jeden dzień</string>
+    <string name="replay_streak_lead">Najdłużej *bez dnia przerwy*</string>
+    <plurals name="replay_streak_days">
+        <item quantity="one">*dzień z rzędu* z muzyką</item>
+        <item quantity="few">*dni z rzędu* z muzyką</item>
+        <item quantity="many">*dni z rzędu* z muzyką</item>
+        <item quantity="other">*dnia z rzędu* z muzyką</item>
+    </plurals>
+    <string name="replay_streak_range">%1$s – %2$s</string>
+    <string-array name="replay_weekdays">
+        <item>PON</item><item>WTO</item><item>ŚRO</item><item>CZW</item><item>PIĄ</item><item>SOB</item><item>NIE</item>
+    </string-array>
+    <string-array name="replay_weekdays_on">
+        <item>w poniedziałki</item><item>we wtorki</item><item>w środy</item><item>w czwartki</item><item>w piątki</item><item>w soboty</item><item>w niedziele</item>
+    </string-array>
+    <string name="replay_weekdays_lead">Najwięcej gra u Ciebie *%1$s*</string>
+    <string name="replay_weekdays_share">Tego dnia wypada *%1$d%%* całego słuchania</string>
+    <string name="replay_clock_lead">Twoja doba w *24 promieniach*</string>
+    <string name="replay_genres_lead">Z czego zrobione jest *Twoje brzmienie*</string>
+    <string name="replay_artist_lead">Nikt nie grał u Ciebie *częściej*</string>
+    <string name="replay_minutes_together">%1$s min razem</string>
+    <string name="replay_min">%1$s min</string>
+    <string name="replay_guess_lead">Szybki test. Co było *numerem jeden?*</string>
+    <string name="replay_guess_hint">Dotknij okładki</string>
+    <string name="replay_guess_wrong">Blisko! Spróbuj jeszcze raz</string>
+    <string name="replay_guess_right">Trafione za pierwszym razem!</string>
+    <string name="replay_guess_finally">Jest! Do trzech razy sztuka</string>
+    <string name="replay_song_lead">Ta płyta się *nie zdarła*</string>
+    <string name="replay_albums_lead">Dotknij i przerzuć *swoje albumy*</string>
+    <string name="replay_months_lead">Miesiąc po miesiącu, *jeden utwór* na każdy</string>
+    <string name="replay_discovery_lead">Przez Twoje głośniki *przewinęło się*</string>
+    <string name="replay_type_lead">Twoja karta w tej talii</string>
+    <string name="replay_type_hint">Dotknij karty, żeby ją odwrócić</string>
+    <string name="replay_type_looper">Zapętlacz</string>
+    <string name="replay_type_looper_detail">Dobry utwór trzeba zagrać jeszcze raz. I jeszcze raz.</string>
+    <string name="replay_type_loyal">Wierny fan</string>
+    <string name="replay_type_loyal_detail">Masz swojego wykonawcę i reszta może poczekać.</string>
+    <string name="replay_type_explorer">Odkrywca</string>
+    <string name="replay_type_explorer_detail">Zawsze jest ktoś, kogo jeszcze tu nie było.</string>
+    <string name="replay_type_collector">Kolekcjoner</string>
+    <string name="replay_type_collector_detail">Całe albumy, od pierwszego utworu do ostatniego.</string>
+    <string name="replay_type_mixer">Mikser</string>
+    <string name="replay_type_mixer_detail">Trochę tego, trochę tamtego i zawsze się klei.</string>
+    <string name="replay_type_loyalty">Wierność</string>
+    <string name="replay_type_loyalty_detail">tyle czasu zajął Twój numer jeden</string>
+    <string name="replay_type_curiosity">Ciekawość</string>
+    <string name="replay_type_curiosity_detail">tyle odtworzeń to był nowy utwór</string>
+    <string name="replay_type_peak">Rytuał</string>
+    <string name="replay_type_peak_detail">tyle słuchania mieści jedna godzina doby</string>
+    <string name="replay_again">Jeszcze raz</string>
 </resources>

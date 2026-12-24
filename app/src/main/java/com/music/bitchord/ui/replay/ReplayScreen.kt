@@ -93,8 +93,6 @@ private fun isDarkMode(): Boolean =
 @Composable
 fun ReplayScreen(
     state: ReplayState,
-    /** The signed-in account name embossed on the Replay cards. */
-    holder: String,
     onPeriodChange: (ReplayPeriod) -> Unit,
     onOpenStory: (ReplayStoryPage) -> Unit,
     onPlaySong: (Song) -> Unit,
@@ -185,12 +183,7 @@ fun ReplayScreen(
                 summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
                 else -> {
                     item("cards") {
-                        ReplayCardRow(
-                            cards = summary.cards(context),
-                            holder = holder,
-                            memberSince = state.memberSince,
-                            onCardClick = onOpenStory,
-                        )
+                        ReplayPanel(summary.cards(context), onOpenStory, Modifier.padding(horizontal = PAGE_GUTTER))
                     }
                     item("open") {
                         ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
@@ -337,46 +330,6 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
 }
 
 // ── The cards ───────────────────────────────────────────────────────────────
-
-/**
- * The wallet of cards, wherever it is drawn.
- *
- * It lives on the Library page rather than here — see [ReplayScreen]'s note on
- * where each half of Replay belongs — but it is defined alongside the page it
- * summarises, because the two have to keep saying the same thing.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun ReplayCardRow(
-    cards: List<ReplayHeroCard>,
-    holder: String,
-    memberSince: String?,
-    onCardClick: (ReplayStoryPage) -> Unit,
-    modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
-) {
-    val rowState = rememberLazyListState()
-    LazyRow(
-        modifier = modifier,
-        state = rowState,
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
-    ) {
-        items(cards, key = { it.label }) { card ->
-            ReplayCreditCard(
-                label = card.label,
-                value = card.value,
-                detail = card.detail,
-                artworkUrl = card.artworkUrl,
-                holder = holder,
-                memberSince = memberSince,
-                onClick = { onCardClick(card.page) },
-                modifier = Modifier.width(300.dp),
-            )
-        }
-    }
-}
 
 /**
  * Lazy-list index of a chart title after the heading, card row and Replay action.

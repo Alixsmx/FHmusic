@@ -144,7 +144,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
         " " to false,
         context.resources.getQuantityString(
             R.plurals.replay_minutes_unit,
-            formatMinutes(totalMs).replace(",", "").toIntOrNull() ?: 0,
+            (totalMs / 60_000).toInt(),
             formatMinutes(totalMs),
         ) to true,
         " " to false,
@@ -192,7 +192,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
         context.getString(R.string.replay_summary_start) to false,
         " " to false,
         if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_summary_end_week) to true else label to true,
-        if (period == ReplayPeriod.THIS_WEEK) " in music." to false else " in music." to false,
+        if (period == ReplayPeriod.THIS_WEEK) "." to false else "." to false,
     )
 }
 
@@ -299,7 +299,7 @@ fun formatListening(context: Context, ms: Long): String {
 /** The headline figure on the minutes card: always minutes, always grouped. */
 fun formatMinutes(ms: Long): String = grouped(ms / 60_000)
 
-fun grouped(value: Long): String = String.format(Locale.US, "%,d", value)
+fun grouped(value: Long): String = String.format(Locale.US, "%,d", value).replace(',', '\u00A0')
 
 /** "3 pm", "midnight" — an hour of the day said the way anyone would say it. */
 fun formatHour(context: Context, hour: Int): String = when (hour) {
@@ -407,6 +407,8 @@ data class ReplayHeroCard(
     val detail: String?,
     val artworkUrl: String?,
     val page: ReplayStoryPage,
+    /** Milliseconds per hour of the day, on the card about time. */
+    val hours: List<Long> = emptyList(),
 )
 
 /**
@@ -427,6 +429,7 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
                 localizedLabel(context),
             artworkUrl = songs.firstOrNull()?.song?.thumbnailUrl,
             page = ReplayStoryPage.MINUTES,
+            hours = hourOfDay,
         ),
     )
     songs.firstOrNull()?.let {
