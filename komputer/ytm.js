@@ -3,11 +3,12 @@
 const ADRES = process.env.FH_YTM || 'https://music.youtube.com';
 const FILTRY = { utwory: 'EgWKAQIIAWoKEAkQChAFEAMQBA==', albumy: 'EgWKAQIYAWoKEAkQChAFEAMQBA==', wykonawcy: 'EgWKAQIgAWoKEAkQChAFEAMQBA==', playlisty: 'EgWKAQIoAWoKEAkQChAFEAMQBA==' };
 
+let naglowki = async () => ({});
 async function pytaj(gdzie, dane, dalej = '') {
   const d = new Date(), wersja = `1.${d.toISOString().slice(0, 10).replaceAll('-', '')}.01.00`;
   const r = await fetch(`${ADRES}/youtubei/v1/${gdzie}?prettyPrint=false${dalej}`, {
     method: 'POST', signal: AbortSignal.timeout(20000),
-    headers: { 'Content-Type': 'application/json', Origin: 'https://music.youtube.com', Referer: 'https://music.youtube.com/', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' },
+    headers: { ...await naglowki(), 'Content-Type': 'application/json', Origin: 'https://music.youtube.com', Referer: 'https://music.youtube.com/', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' },
     body: JSON.stringify({ context: { client: { clientName: 'WEB_REMIX', clientVersion: wersja, hl: 'pl', gl: 'PL' } }, ...dane }),
   });
   if (!r.ok) throw new Error('YouTube Music odpowiada: ' + r.status);
@@ -121,6 +122,17 @@ async function otworz(browseId) {
 }
 const radio = async videoId => pozycje(await pytaj('next', { videoId, playlistId: 'RDAMVM' + videoId, isAudioOnly: true, enablePersistentPlaylistPanel: true }));
 
+async function konto() {
+  const o = await pytaj('account/account_menu', {}), k = znajdz(o, 'activeAccountHeaderRenderer');
+  return k ? { nazwa: tekst(k.accountName), zdjecie: obraz(k.accountPhoto) } : null;
+}
+/** Playlisty i albumy zapisane na koncie. */
+async function zapisane() {
+  const [p, a] = await Promise.all(['FEmusic_liked_playlists', 'FEmusic_liked_albums'].map(browseId => pytaj('browse', { browseId }).then(o => pozycje(o).filter(x => x.typ === 'playlista' || x.typ === 'album')).catch(() => [])));
+  return [...p.filter(x => !/^VL(LM|SE)$/.test(x.id)), ...a];
+}
+const polub = (videoId, tak) => pytaj(tak ? 'like/like' : 'like/removelike', { target: { videoId } }).then(() => true);
+
 /** Tekst piosenki z lrclib.net: [[sekunda, linia], …] albo sam tekst. */
 async function slowa(tytul, autor, dlugosc) {
   const czysty = tytul.replace(/\s*[([](official|oficjalny|audio|video|lyrics?|teledysk|hd|4k|visuali[sz]er)[^)\]]*[)\]]/gi, '').trim();
@@ -133,4 +145,4 @@ async function slowa(tytul, autor, dlugosc) {
   return pasuje.plainLyrics ? { tekst: pasuje.plainLyrics } : null;
 }
 
-module.exports = { szukaj, podpowiedzi, glowna, otworz, radio, slowa, _: { polki, pozycje, wykonawcy, czas, dalej } };
+module.exports = { ustawNaglowki: f => { naglowki = f; }, konto, zapisane, polub, szukaj, podpowiedzi, glowna, otworz, radio, slowa, _: { polki, pozycje, wykonawcy, czas, dalej } };

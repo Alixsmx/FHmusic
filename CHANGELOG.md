@@ -1,3 +1,9 @@
+### FH Music 1.1.4
+- Komputer: logowanie jednym przyciskiem, a potem Twoje playlisty, polubione i polecane z YouTube Music
+- Komputer: nowy wygląd, kolory z okładek i pełny ekran z tekstem piosenki
+- Komputer: szybszy start utworu i jasny komunikat, gdy YouTube prosi o logowanie
+- Telefon i telewizor: bez zmian, ta sama aplikacja co w 1.1.3
+
 ### FH Music 1.1.3
 - Replay w ciemnym stylu: 27 stron, które przewijasz w dół
 - 9 nowych stron do zabawy: zdrapka, pojedynek, pary okładek, kula, zgadywanie odtworzeń, niebo, bańki, fala i aura

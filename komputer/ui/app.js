@@ -7,6 +7,7 @@ let dymekCzas; const powiedz = t => { const d = $('#dymek'); d.textContent = t; 
 const liczba = (n, a, b, c) => n + ' ' + (n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 
 // ── Dane ──
+let KONTO = null, ZKONTA = [];
 let D = { polubione: [], playlisty: [], historia: [], pliki: [], statystyki: {}, ust: {}, glos: 80 }, zapisCzas, wczytane = false;
 const zapisz = () => { clearTimeout(zapisCzas); zapisCzas = setTimeout(zapiszTeraz, 400); };
 function zapiszTeraz() { if (!wczytane) return Promise.resolve(); const { polubione, playlisty, historia, pliki, statystyki, ust, glos } = D; return fh.wolaj('zapisz', { polubione, playlisty, historia, pliki, statystyki, ust, glos, kolejka: Q.lista.slice(0, 300), ktory: Q.i }); }
@@ -33,19 +34,19 @@ async function naZapas() { // utworu nie wolno osadzać albo ramka nie ruszyła
 }
 let podRzad = 0;
 async function nieGra(nr) {
-  if (nr !== proba) return; ustawGra(false);
+  if (nr !== proba) return; ustawGra(false); document.body.classList.remove('laduje');
   if (!navigator.onLine) return powiedz('Brak internetu');
-  if (silnik === 'zapas' && await fh.wolaj('zapas', 'robot')) { swieze = true; idz('ustawienia'); return powiedz('YouTube prosi o zalogowanie. Kliknij „Zaloguj się do YouTube”'); }
+  if (silnik === 'zapas' && await fh.wolaj('zapas', 'robot')) { swieze = true; if (KONTO) return powiedz('YouTube chwilowo blokuje odtwarzanie. Spróbuj za kilka minut'); return witaj('YouTube prosi o logowanie', 'Chce sprawdzić, że nie jesteś robotem. Zaloguj się raz, a muzyka ruszy.'); }
   if (nr !== proba) return;
   if (++podRzad < 4 && Q.i < Q.lista.length - 1) { powiedz(`„${Q.teraz.tytul}” jest niedostępny, gram następny`); skok(1); } else { podRzad = 0; powiedz('Nie udało się odtworzyć'); }
 }
 const S = {
   async graj(u) {
-    const nr = ++proba; audio.pause();
+    const nr = ++proba; audio.pause(); document.body.classList.add('laduje');
     if (silnik === 'zapas') fh.wolaj('zapas', 'pauza');
     if (u.typ === 'plik') { silnik = 'plik'; yt?.pauseVideo?.(); audio.src = D._pliki + u.id; audio.volume = D.glos / 100; return audio.play().catch(e => e.name !== 'AbortError' && nieGra(nr)); }
     silnik = 'yt';
-    try { const p = await youtube(); if (nr !== proba) return; p.setVolume(D.glos); p.unMute(); p.loadVideoById(u.id); setTimeout(() => { if (nr === proba && silnik === 'yt' && p.getCurrentTime?.() < .1 && p.getPlayerState?.() !== 2) naZapas(); }, 9000); }
+    try { const p = await youtube(); if (nr !== proba) return; p.setVolume(D.glos); p.unMute(); p.loadVideoById(u.id); setTimeout(() => { if (nr === proba && silnik === 'yt' && p.getCurrentTime?.() < .1 && p.getPlayerState?.() !== 2) naZapas(); }, 7000); }
     catch { if (nr === proba) naZapas(); }
   },
   wznow() { silnik === 'yt' ? yt?.playVideo?.() : silnik === 'zapas' ? fh.wolaj('zapas', 'wznow') : audio.play(); },
@@ -81,7 +82,7 @@ function dodajNastepny(u) { if (!Q.teraz) return zagraj([u]); Q.lista.splice(Q.i
 function doKolejki(u) { if (!Q.teraz) return zagraj([u]); Q.lista.push(czysty(u)); rysujPanel(); zapisz(); powiedz('Dodano do kolejki'); }
 
 function ustawGra(x) {
-  if (x) podRzad = 0; if (gra === x) return; gra = x;
+  if (x) { podRzad = 0; document.body.classList.remove('laduje'); } if (gra === x) return; gra = x;
   $('#ikonaGraj').setAttribute('d', x ? 'M6.500 4.500h4v15h-4zM13.500 4.500h4v15h-4z' : 'M7 4.500v15L20 12z'); $('#graj').ariaLabel = x ? 'Pauza' : 'Odtwórz';
   document.body.classList.toggle('stoi', !x); zglos();
 }
@@ -90,10 +91,11 @@ function pokazTeraz() {
   const u = Q.teraz; if (!u) return;
   $('#tytul').textContent = u.tytul; $('#autor').textContent = u.autor; $('#autor').disabled = !u.autorId; $('#mala').src = u.img || 'ikona.png';
   $('#okladka').src = u.img || 'ikona.png'; $('#okladka').hidden = u.typ === 'yt'; document.title = u.tytul + ' · FH Music';
+  $('#pelny .duza').src = u.img || 'ikona.png'; $('#pelny').style.setProperty('--tlo', tlo(u.img)); if (!$('#pelny').hidden) rysujSlowa();
   serca(); zglos(); rysujPanel(); $$('#tresc .utwor').forEach(znacz);
 }
 function serca() { const s = $('#serce'), x = Q.teraz && lubi(Q.teraz.id); s.hidden = !Q.teraz; s.textContent = x ? '♥' : '♡'; s.ariaPressed = String(!!x); }
-function polub(u) { if (lubi(u.id)) D.polubione = D.polubione.filter(x => x.id !== u.id); else { D.polubione.unshift(czysty(u)); powiedz('Dodano do polubionych'); } serca(); zapisz(); if (W.co === 'polubione') rysuj(); }
+function polub(u) { if (KONTO && u.typ === 'yt') siec('polub', u.id, !lubi(u.id)).catch(() => {}); if (lubi(u.id)) D.polubione = D.polubione.filter(x => x.id !== u.id); else { D.polubione.unshift(czysty(u)); powiedz('Dodano do polubionych'); } serca(); zapisz(); if (W.co === 'polubione') rysuj(); }
 
 let ciagnie = false, licznik = 0, linia = -1;
 setInterval(async () => {
@@ -110,27 +112,28 @@ const kresl = p => p.style.setProperty('--p', (p.value - p.min) / (p.max - p.min
 let panel = 'kolejka', slowa = { id: null };
 function rysujPanel() {
   $$('.karty button').forEach(b => b.ariaPressed = String(b.dataset.p === panel));
-  if (panel === 'slowa') return rysujSlowa();
+  if (panel === 'slowa') { rysujSlowa(); return; }
   const l = Q.lista.slice(Math.max(0, Q.i), Q.i + 60);
   $('#panel').replaceChildren(...(l.length ? l.map((u, k) => {
     const w = wiersz(u, () => { Q.i += k; wlacz(); }, k ? el('button', { className: 'ikonka', textContent: '✕', ariaLabel: 'Usuń z kolejki', onclick: e => { e.stopPropagation(); Q.lista.splice(Q.i + k, 1); rysujPanel(); zapisz(); } }) : null); return w;
   }) : [pusto('Kolejka jest pusta', 'Włącz cokolwiek, a tu zobaczysz, co zagra dalej.')]));
 }
+const cele = () => [panel === 'slowa' && $('#panel'), !$('#pelny').hidden && $('#pelnyTekst')].filter(Boolean);
 async function rysujSlowa() {
-  const u = Q.teraz, p = $('#panel'); if (!u) return p.replaceChildren(pusto('Brak tekstu', 'Najpierw włącz utwór.'));
+  const u = Q.teraz, wstaw = f => cele().forEach(c => c.replaceChildren(...f())); if (!u) return wstaw(() => [pusto('Brak tekstu', 'Najpierw włącz utwór.')]); if (slowa.czeka && slowa.id === u.id) return wstaw(() => [pusto('Szukam tekstu…', '')]);
   if (slowa.id !== u.id) {
-    slowa = { id: u.id, czeka: true }; p.replaceChildren(pusto('Szukam tekstu…', ''));
+    slowa = { id: u.id, czeka: true }; wstaw(() => [pusto('Szukam tekstu…', '')]);
     let w = null; for (let i = 0; i < 10 && !S.poz().d && Q.teraz === u; i++) await new Promise(r => setTimeout(r, 400));
     try { w = await siec('slowa', u.tytul, u.autor, S.poz().d || u.czas); } catch {}
     if (slowa.id !== u.id) return; slowa = { id: u.id, ...w };
   }
-  if (slowa.czeka || panel !== 'slowa') return; linia = -1;
-  p.replaceChildren(...(slowa.linie ? slowa.linie.map(([t, l]) => el('button', { className: 'linia', textContent: l || '♪', onclick: () => S.przewin(t) })) : [slowa.tekst ? el('div', { className: 'calytekst', textContent: slowa.tekst }) : pusto('Nie ma tekstu', 'Do tego utworu nikt go jeszcze nie dodał.')]));
+  linia = -1;
+  wstaw(() => (slowa.linie ? slowa.linie.map(([t, l]) => el('button', { className: 'linia', textContent: l || '♪', onclick: () => S.przewin(t) })) : [slowa.tekst ? el('div', { className: 'calytekst', textContent: slowa.tekst }) : pusto('Nie ma tekstu', 'Do tego utworu nikt go jeszcze nie dodał.')]));
 }
 function slowaTeraz(t) {
-  if (panel !== 'slowa' || !slowa.linie || slowa.id !== Q.teraz?.id) return;
+  if (!cele().length || !slowa.linie || slowa.id !== Q.teraz?.id) return;
   const i = slowa.linie.findLastIndex(l => l[0] <= t + .3); if (i === linia) return; linia = i;
-  const l = $$('.linia'); l.forEach((x, k) => x.classList.toggle('teraz', k === i)); l[i]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  for (const c of cele()) { const l = [...c.children]; l.forEach((x, k) => x.classList.toggle('teraz', k === i)); if (l[i]) c.scrollTo({ top: l[i].offsetTop - c.offsetTop - c.clientHeight / 2 + l[i].offsetHeight / 2, behavior: 'smooth' }); }
 }
 
 // ── Elementy ──
@@ -147,13 +150,17 @@ function wiersz(u, graj, koncowka, zListy) {
   w.append(el('time', { textContent: u.czas ? mmss(u.czas) : '' }), s, el('button', { className: 'ikonka', textContent: '⋯', ariaLabel: 'Więcej', onclick: e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); menuUtworu(r.right, r.bottom, u, zListy); } }));
   return w;
 }
-const lista = (l, zListy) => l.map((u, i) => wiersz(u, () => zagraj(l, i), undefined, zListy));
+const lista = (l, zListy) => l.map((u, i) => { const w = wiersz(u, () => zagraj(l, i), undefined, zListy); w.prepend(el('span', { className: 'nr', textContent: i + 1 })); return w; });
 function kafel(p, l) {
   const graj = p.typ === 'yt' ? () => zagraj([p]) : () => idz('strona', p.id);
   return el('button', { className: 'kafel ' + p.typ, onclick: graj, title: p.tytul, oncontextmenu: e => { if (p.typ === 'yt') { e.preventDefault(); menuUtworu(e.clientX, e.clientY, p); } } },
-    el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }, p.typ === 'yt' ? el('i', { innerHTML: '<svg viewBox="0 0 24 24"><path d="M7 4.500v15L20 12z"/></svg>' }) : null), el('b', { textContent: p.tytul }), el('small', { textContent: p.autor }));
+    el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }, p.typ !== 'wykonawca' ? el('i', { innerHTML: '<svg viewBox="0 0 24 24"><path d="M7 4.500v15L20 12z"/></svg>', onclick: e => { e.stopPropagation(); p.typ === 'yt' ? graj() : grajStrone(p.id); } }) : null), el('b', { textContent: p.tytul }), el('small', { textContent: p.autor }));
 }
-function polka(p) { const same = p.pozycje.every(x => x.typ === 'yt'); return [p.tytul ? el('h2', { textContent: p.tytul }) : null, same && !p.kafle ? el('div', {}, lista(p.pozycje)) : el('div', { className: 'karuzela', onwheel: e => { if (e.shiftKey) e.currentTarget.scrollLeft += e.deltaY; } }, p.pozycje.map(x => kafel(x)))]; }
+async function grajStrone(id) { try { const s = await siec('otworz', id), u = utworyZ(s); u.length ? zagraj(u) : idz('strona', id); } catch { powiedz('Nie udało się wczytać'); } }
+const utworyZ = s => s.polki.find(p => p.pozycje[0]?.typ === 'yt')?.pozycje.filter(x => x.typ === 'yt') ?? [];
+const STRZALKA = '<svg viewBox="0 0 24 24"><path d="M8.500 4 16.500 12l-8 8-1.900-1.900 6.100-6.100-6.100-6.100z"/></svg>';
+function karuzela(l) { const k = el('div', { className: 'karuzela' }, l.map(x => kafel(x))), s = o => el('button', { innerHTML: STRZALKA, ariaLabel: o < 0 ? 'W lewo' : 'W prawo', onclick: () => k.scrollBy({ left: o * k.clientWidth * .85 }) }); return el('div', { className: 'polka' }, s(-1), k, s(1)); }
+function polka(p) { const same = p.pozycje.every(x => x.typ === 'yt'); return [p.tytul ? el('h2', { textContent: p.tytul }) : null, same && !p.kafle ? el('div', {}, lista(p.pozycje)) : karuzela(p.pozycje)]; }
 
 function menuUtworu(x, y, u, zListy) {
   otworzMenu(x, y, [['Zagraj następny', () => dodajNastepny(u)], ['Dodaj do kolejki', () => doKolejki(u)], u.typ === 'yt' && ['Radio z tego utworu', () => zagraj([u])], null,
@@ -174,31 +181,33 @@ let W = { co: 'glowna' }; const slad = []; let nrWidoku = 0;
 function idz(co, x, dodatki = {}) { if (W.co !== co || W.x !== x) { W.przewin = $('#tresc').scrollTop; slad.push(W); } W = { co, x, ...dodatki }; rysuj(); }
 function rysujBok() {
   $$('#bok [data-w]').forEach(b => b.toggleAttribute('aria-current', b.dataset.w === W.co)); $('#cofnij').disabled = !slad.length;
-  $('#playlisty').replaceChildren(...D.playlisty.map(p => { const b = el('button', { textContent: p.tytul, onclick: () => idz('playlista', p.id) }); b.toggleAttribute('aria-current', W.co === 'playlista' && W.x === p.id); return b; }));
+  const poz = (tytul, opis, img, co, x) => { const b = el('button', { className: 'lista', title: tytul, onclick: () => idz(co, x) }, el('div', { className: 'art', css: { backgroundImage: tlo(img) } }), el('div', {}, el('b', { textContent: tytul }), el('small', { textContent: opis }))); b.toggleAttribute('aria-current', W.co === co && W.x === x); return b; };
+  const l = [...D.playlisty.map(p => poz(p.tytul, liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), p.utwory[0]?.img, 'playlista', p.id)), ...ZKONTA.map(p => poz(p.tytul, p.autor || 'YouTube Music', p.img, 'strona', p.id))];
+  $('#playlisty').replaceChildren(...(l.length ? l : [el('small', { textContent: KONTO ? 'Kliknij +, żeby zrobić pierwszą playlistę.' : 'Kliknij + albo zaloguj się, żeby zobaczyć playlisty z YouTube Music.', css: { display: 'block', padding: '6px 12px' } })]));
 }
-function naglowek(n, podpis, akcje) { return el('div', { className: 'naglowek' }, el('div', { className: 'art', css: { backgroundImage: tlo(n.img) } }), el('div', {}, el('h1', { textContent: n.tytul }), el('p', { textContent: podpis }), el('div', { className: 'rzad' }, akcje))); }
+function naglowek(n, podpis, akcje) { ton(n.img); return el('div', { className: 'naglowek' + (/^UC/.test(n.id ?? '') ? ' okragly' : '') }, el('div', { className: 'art', css: { backgroundImage: tlo(n.img) } }), el('div', {}, el('h1', { textContent: n.tytul }), el('p', { textContent: podpis }), el('div', { className: 'rzad' }, akcje))); }
 const doGrania = l => l.length ? [guzik('Odtwórz', () => zagraj(l), true), guzik('Losowo', () => { losowo = true; $('#losowo').ariaPressed = 'true'; zagraj([...l].sort(() => Math.random() - .5)); })] : [];
 const WIDOKI = {
   async glowna() {
     const o = D.historia.slice(0, 12), g = ['Dobrej nocy', 'Dzień dobry', 'Dzień dobry', 'Dobry wieczór'][Math.floor(new Date().getHours() / 6)];
-    const start = [el('h1', { textContent: g }), ...(o.length ? polka({ tytul: 'Ostatnio grane', pozycje: o, kafle: true }) : [])];
+    ton(o[0]?.img); const start = [el('h1', { textContent: g + (KONTO?.nazwa ? ', ' + KONTO.nazwa.split(' ')[0] : '') }), o.length ? el('div', { className: 'szybkie' }, o.slice(0, 8).map((u, i) => el('button', { className: 'szybki', title: u.tytul, onclick: () => zagraj(o, i) }, el('div', { className: 'art', css: { backgroundImage: tlo(u.img) } }), el('span', { textContent: u.tytul })))) : null];
     try { W.dane ??= await siec('glowna'); } catch (e) { return [...start, brak()]; }
     return [...start, ...W.dane.flatMap(polka)];
   },
   async szukaj() {
-    const { x: q, rodzaj = '' } = W; if (!q) { $('#pole').focus(); return [pusto('Czego posłuchamy?', 'Wpisz tytuł, wykonawcę albo wklej link z YouTube.')]; }
+    ton(); const { x: q, rodzaj = '' } = W; if (!q) { $('#pole').focus(); return [pusto('Czego posłuchamy?', 'Wpisz tytuł, wykonawcę albo wklej link z YouTube.')]; }
     const filtry = el('div', { className: 'rzad' }, [['', 'Wszystko'], ['utwory', 'Utwory'], ['albumy', 'Albumy'], ['wykonawcy', 'Wykonawcy'], ['playlisty', 'Playlisty']].map(([k, n]) => { const b = guzik(n, () => { W = { co: 'szukaj', x: q, rodzaj: k }; rysuj(); }); b.ariaPressed = String(k === rodzaj); return b; }));
     try { W.dane ??= await siec('szukaj', q, rodzaj); } catch { return [brak()]; }
     if (!W.dane.length) return [filtry, pusto('Nic nie znaleziono', 'Spróbuj inaczej zapisać „' + q + '”.')];
     const siatka = rodzaj && rodzaj !== 'utwory';
-    return [filtry, ...W.dane.flatMap(p => siatka ? [el('div', { className: 'siatka', css: { marginTop: '18px' } }, p.pozycje.map(x => kafel(x)))] : p.pozycje.some(x => x.typ !== 'yt') && p.pozycje.some(x => x.typ === 'yt') ? [el('h2', { textContent: p.tytul }), el('div', { className: 'karuzela' }, p.pozycje.filter(x => x.typ !== 'yt').map(x => kafel(x))), ...lista(p.pozycje.filter(x => x.typ === 'yt'))] : polka(p))];
+    return [filtry, ...W.dane.flatMap(p => siatka ? [el('div', { className: 'siatka', css: { marginTop: '18px' } }, p.pozycje.map(x => kafel(x)))] : p.pozycje.some(x => x.typ !== 'yt') && p.pozycje.some(x => x.typ === 'yt') ? [el('h2', { textContent: p.tytul }), karuzela(p.pozycje.filter(x => x.typ !== 'yt')), ...lista(p.pozycje.filter(x => x.typ === 'yt'))] : polka(p))];
   },
   async strona() {
     try { W.dane ??= await siec('otworz', W.x); } catch { return [brak()]; }
-    const s = W.dane, u = s.polki.find(p => p.pozycje[0]?.typ === 'yt')?.pozycje.filter(x => x.typ === 'yt') ?? [], ile = u.length;
+    const s = W.dane, u = utworyZ(s), ile = u.length;
     return [naglowek(s, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), ile ? guzik('Zapisz jako playlistę', () => { nowaPlaylista(u, s.tytul); powiedz('Zapisano w playlistach'); }) : null]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
   },
-  polubione() { const l = D.polubione; return [naglowek({ tytul: 'Polubione', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), doGrania(l)), ...(l.length ? lista(l) : [pusto('Jeszcze nic tu nie ma', 'Kliknij serce przy utworze, a trafi tutaj.')])]; },
+  async polubione() { let l = D.polubione; if (KONTO) { try { W.dane ??= await siec('otworz', 'VLLM'); } catch {} const z = W.dane ? utworyZ(W.dane) : [], mam = new Set(l.map(u => u.id)); z.forEach(u => mam.has(u.id) || D.polubione.push(czysty(u))); zapisz(); l = D.polubione; } return [naglowek({ tytul: 'Polubione', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), doGrania(l)), ...(l.length ? lista(l) : [pusto('Jeszcze nic tu nie ma', 'Kliknij serce przy utworze, a trafi tutaj.')])]; },
   historia() { const l = D.historia; return [naglowek({ tytul: 'Ostatnio grane', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), [...doGrania(l), l.length ? guzik('Wyczyść', () => { D.historia = []; zapisz(); rysuj(); }) : null]), ...lista(l)]; },
   playlista() {
     const p = D.playlisty.find(z => z.id === W.x); if (!p) { W = { co: 'glowna' }; return WIDOKI.glowna(); }
@@ -212,6 +221,7 @@ const WIDOKI = {
     return [naglowek({ tytul: 'Pliki z komputera' }, liczba(D.pliki.length, 'plik', 'pliki', 'plików'), [...doGrania(D.pliki), guzik('Dodaj pliki', dodaj, !D.pliki.length)]), ...(D.pliki.length ? lista(D.pliki, usun) : [pusto('Masz własną muzykę?', 'MP3, FLAC, M4A i inne zagrają tu bez internetu.')])];
   },
   replay() {
+    ton();
     const suma = new Map(), rok = String(new Date().getFullYear()); let s = 0;
     for (const [d, u] of Object.entries(D.statystyki)) if (d.startsWith(rok)) for (const w of Object.values(u)) { s += w.s; const m = suma.get(w.id); m ? m.s += w.s : suma.set(w.id, { ...w }); }
     if (s < 60) return [pusto('Replay czeka na muzykę', 'Posłuchaj przez chwilę, a zobaczysz tu swój rok. Dane zostają na tym komputerze.')];
@@ -221,15 +231,15 @@ const WIDOKI = {
       el('div', { className: 'plakat' }, 'Ostatnie dwa tygodnie', el('div', { className: 'slupki' }, dni.map(x => el('i', { css: { height: x / m * 100 + '%' } })))), el('h2', { textContent: 'Najczęściej grane' }), ...lista(top.slice(0, 10))];
   },
   ustawienia() {
+    ton();
     const u = (t, o, wl, f) => el('label', { className: 'ust' }, el('div', {}, t, el('small', { textContent: o })), el('input', { type: 'checkbox', checked: wl, onchange: e => f(e.target.checked) })), ust = (k, v) => { D.ust[k] = v; zapisz(); };
-    return [el('h1', { textContent: 'Ustawienia' }), u('Graj w tle po zamknięciu okna', 'Krzyżyk chowa aplikację do ikony przy zegarze.', D.ust.zasobnik !== false, v => ust('zasobnik', v)), u('Uruchamiaj razem z komputerem', 'Startuje schowana przy zegarze.', D._autostart, v => { D._autostart = v; fh.wolaj('autostart', v); }), u('Graj podobne utwory', 'Gdy kolejka się skończy, muzyka leci dalej.', D.ust.radio !== false, v => ust('radio', v)),
-      el('h2', { textContent: 'Konto YouTube' }), el('p', { textContent: 'Nie jest potrzebne. Przydaje się tylko wtedy, gdy YouTube prosi o potwierdzenie, że nie jesteś robotem.', css: { marginBottom: '14px', color: 'var(--cichy)' } }), guzik('Zaloguj się do YouTube', () => fh.wolaj('zapas', 'zaloguj')),
+    return [el('h1', { textContent: 'Ustawienia', css: { marginBottom: '18px' } }), KONTO ? el('div', { className: 'ust' }, el('div', { className: 'rzad' }, KONTO.zdjecie ? el('img', { src: KONTO.zdjecie, alt: '' }) : null, el('div', {}, KONTO.nazwa, el('small', { textContent: 'Zalogowano przez Google' }))), guzik('Wyloguj', wyloguj)) : el('div', { className: 'ust' }, el('div', {}, 'Konto YouTube', el('small', { textContent: 'Playlisty, polubione i polecane z YouTube Music.' })), guzik('Zaloguj się', zaloguj, true)), u('Graj w tle po zamknięciu okna', 'Krzyżyk chowa aplikację do ikony przy zegarze.', D.ust.zasobnik !== false, v => ust('zasobnik', v)), u('Uruchamiaj razem z komputerem', 'Startuje schowana przy zegarze.', D._autostart, v => { D._autostart = v; fh.wolaj('autostart', v); }), u('Graj podobne utwory', 'Gdy kolejka się skończy, muzyka leci dalej.', D.ust.radio !== false, v => ust('radio', v)),
       el('h2', { textContent: 'O aplikacji' }), el('p', { textContent: 'FH Music ' + D._wersja + '. Biblioteka i statystyki są tylko na tym komputerze.', css: { marginBottom: '14px', color: 'var(--cichy)' } }), el('div', { className: 'rzad' }, guzik('Discord', () => open('https://discord.gg/vkRAj2PfSE')), guzik('Zgłoś problem', () => open('https://github.com/Alixsmx/FHmusic/issues/new')), guzik('Kod źródłowy', () => open('https://github.com/Alixsmx/FHmusic')))];
   },
 };
 const brak = () => pusto(navigator.onLine ? 'Nie udało się wczytać' : 'Brak internetu', navigator.onLine ? 'YouTube Music nie odpowiada.' : 'Twoje pliki z komputera dalej działają.', guzik('Spróbuj ponownie', rysuj, true));
 async function rysuj() {
-  const nr = ++nrWidoku, t = $('#tresc'), w = W; rysujBok(); if (!w.dane && ['glowna', 'strona', 'szukaj'].includes(w.co) && (w.co !== 'szukaj' || w.x)) t.replaceChildren(czeka());
+  const nr = ++nrWidoku, t = $('#tresc'), w = W; rysujBok(); if (!w.dane && ['glowna', 'strona', 'szukaj', 'polubione'].includes(w.co) && (w.co !== 'polubione' || KONTO) && (w.co !== 'szukaj' || w.x)) t.replaceChildren(czeka());
   const tresc = await WIDOKI[w.co](); if (nr !== nrWidoku) return; t.replaceChildren(...tresc.flat().filter(Boolean)); t.scrollTop = w.przewin ?? 0; w.przewin = 0;
 }
 
@@ -239,14 +249,14 @@ async function szukaj(q) {
   q = q.trim(); $('#podpowiedzi').hidden = true; clearTimeout(podCzas); if (!q) return; const l = rozbierz(q);
   if (l?.lista) { $('#pole').value = ''; return idz('strona', l.lista); }
   if (l?.film) { $('#pole').value = ''; try { const r = await siec('radio', l.film), u = r.find(x => x.id === l.film); return zagraj([u ?? { typ: 'yt', id: l.film, tytul: 'Utwór z YouTube', autor: '', img: `https://i.ytimg.com/vi/${l.film}/hqdefault.jpg` }]); } catch { return powiedz('Nie udało się otworzyć linku'); } }
-  idz('szukaj', q); $('#pole').blur();
+  pelny(false); idz('szukaj', q); $('#pole').blur();
 }
 let podCzas; $('#pole').oninput = e => { clearTimeout(podCzas); const q = e.target.value.trim(); if (q.length < 2 || rozbierz(q)) return $('#podpowiedzi').hidden = true; podCzas = setTimeout(async () => { try { const p = await siec('podpowiedzi', q); if ($('#pole').value.trim() !== q || document.activeElement !== $('#pole')) return; $('#podpowiedzi').replaceChildren(...p.map(t => el('button', { textContent: t, onclick: () => { $('#pole').value = t; szukaj(t); } }))); $('#podpowiedzi').hidden = !p.length; } catch {} }, 220); };
 $('#szukajka').onsubmit = e => { e.preventDefault(); szukaj($('#pole .wybrana')?.textContent ?? $('#podpowiedzi .wybrana')?.textContent ?? $('#pole').value); };
 $('#pole').onkeydown = e => { if (e.key === 'Escape') return $('#podpowiedzi').hidden = true; if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return $$('#podpowiedzi .wybrana').forEach(b => e.key !== 'Enter' && b.classList.remove('wybrana')); e.preventDefault(); const b = $$('#podpowiedzi button'); if (!b.length) return; const i = b.findIndex(x => x.classList.contains('wybrana')); b[i]?.classList.remove('wybrana'); b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1 + (i < 0)) + b.length) % b.length].classList.add('wybrana'); };
 
 // ── Podpięcia ──
-$$('#bok [data-w]').forEach(b => b.onclick = () => { if (b.dataset.w === 'szukaj') $('#pole').value = ''; idz(b.dataset.w); });
+$$('#bok [data-w]').forEach(b => b.onclick = () => { $('#pole').value = ''; pelny(false); idz(b.dataset.w); });
 $('#nowa').onclick = () => nowaPlaylista(); $('#cofnij').onclick = () => { if (slad.length) { W = slad.pop(); rysuj(); } };
 $$('.karty button').forEach(b => b.onclick = () => { panel = b.dataset.p; rysujPanel(); });
 $('#graj').onclick = przelacz; $('#dalej').onclick = () => skok(1); $('#wstecz').onclick = () => skok(-1); $('#serce').onclick = () => polub(Q.teraz); $('#autor').onclick = () => Q.teraz?.autorId && idz('strona', Q.teraz.autorId);
@@ -255,17 +265,43 @@ $('#pasek').oninput = e => { ciagnie = true; kresl(e.target); }; $('#pasek').onc
 const glos = g => { D.glos = Math.max(0, Math.min(100, g)); $('#glos').value = D.glos; kresl($('#glos')); S.glos(D.glos); zapisz(); }; let przedCisza = 80;
 $('#glos').oninput = e => glos(+e.target.value); $('#cisza').onclick = () => { if (D.glos) { przedCisza = D.glos; glos(0); } else glos(przedCisza); };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') return $('#menu').hidden = true; if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('#pole').select(); } if (e.altKey && e.key === 'ArrowLeft') return $('#cofnij').click();
-  if (/INPUT/.test(e.target.tagName) || $('#okienko').open) return;
+  if (e.key === 'Escape') { $('#menu').hidden = true; return pelny(false); } if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('#pole').select(); } if (e.altKey && e.key === 'ArrowLeft') return $('#cofnij').click();
+  if (/INPUT/.test(e.target.tagName) || $('dialog[open]')) return;
   if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); przelacz(); } if (e.ctrlKey && e.key === 'ArrowRight') skok(1); if (e.ctrlKey && e.key === 'ArrowLeft') skok(-1);
 });
 fh.na('steruj', co => ({ graj: przelacz, dalej: () => skok(1), wstecz: () => skok(-1), stop: () => gra && S.pauza() })[co]?.());
 fh.na('aktualizacja', w => { const b = $('#aktualizacja'); b.textContent = `Jest wersja ${w}. Uruchom ponownie`; b.hidden = false; b.onclick = () => zapiszTeraz().then(() => fh.wolaj('zainstaluj')); });
-fh.na('zalogowano', () => { if (Q.teraz) swieze = true; powiedz('Gotowe, włącz utwór jeszcze raz'); });
+
+// ── Konto ──
+function witaj(tytul = 'Witaj w FH Music', opis = 'Zaloguj się, a zobaczysz swoje playlisty, polubione i polecane z YouTube Music.') { const d = $('#witaj'); d.querySelector('h2').textContent = tytul; d.querySelector('p').textContent = opis; if (!d.open) d.showModal(); }
+$('#witaj .google').onclick = zaloguj; $('#witaj .bez').onclick = () => $('#witaj').close(); $('#witaj').onclose = () => { D.ust.witaj = true; zapisz(); };
+async function zaloguj() {
+  powiedz('Otwieram logowanie Google…'); if (!await fh.wolaj('zaloguj')) return;
+  $('#witaj').close(); if (!await wczytajKonto()) return powiedz('Google nie dokończyło logowania. Spróbuj jeszcze raz'); powiedz('Zalogowano: ' + KONTO.nazwa); if (Q.teraz) { swieze = true; S.pauza(); } W = { co: 'glowna' }; slad.length = 0; rysuj();
+}
+async function wyloguj() { await fh.wolaj('wyloguj'); KONTO = null; ZKONTA = []; pokazKonto(); W = { co: 'glowna' }; slad.length = 0; rysuj(); powiedz('Wylogowano'); }
+function pokazKonto() { const b = $('#konto'); b.className = KONTO ? 'jest' : ''; b.replaceChildren(...(KONTO ? [el('img', { src: KONTO.zdjecie || 'ikona.png', alt: '' }), KONTO.nazwa.split(' ')[0]] : ['Zaloguj się'])); }
+async function wczytajKonto() {
+  if (!await fh.wolaj('zalogowany')) return false;
+  try { KONTO = await siec('konto'); } catch { return false; }
+  pokazKonto(); if (!KONTO) return false; siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); return true;
+}
+$('#konto').onclick = () => KONTO ? idz('ustawienia') : zaloguj();
+
+// ── Pełny widok i kolor z okładki ──
+function pelny(tak) { $('#pelny').hidden = !tak; $('#mikrofon').ariaPressed = String(tak); if (tak) rysujSlowa(); }
+$('#mikrofon').onclick = $('#otworzPelny').onclick = () => Q.teraz ? pelny($('#pelny').hidden) : powiedz('Najpierw włącz utwór');
+const kolory = new Map();
+async function ton(img) {
+  const ust = k => document.documentElement.style.setProperty('--ton', k); if (!img) return ust('58 58 68'); if (kolory.has(img)) return ust(kolory.get(img)); const nr = nrWidoku;
+  try { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = img; await i.decode(); const c = el('canvas', { width: 12, height: 12 }).getContext('2d'); c.drawImage(i, 0, 0, 12, 12); const p = c.getImageData(0, 0, 12, 12).data, s = [0, 0, 0]; let w = 0;
+    for (let k = 0; k < p.length; k += 4) { const m = Math.max(p[k], p[k + 1], p[k + 2]), waga = 8 + m - Math.min(p[k], p[k + 1], p[k + 2]); w += waga; for (let z = 0; z < 3; z++) s[z] += p[k + z] * waga; }
+    const m = Math.max(...s) / w || 1; kolory.set(img, s.map(x => Math.round(x / w * Math.min(1.6, 150 / m))).join(' ')); if (nr === nrWidoku) ust(kolory.get(img)); } catch { ust('58 58 68'); }
+}
 addEventListener('pagehide', zapiszTeraz); addEventListener('online', () => W.dane || rysuj());
 
 (async () => {
   Object.assign(D, await fh.wolaj('dane')); wczytane = true; glos(D.glos);
   if (D.kolejka?.length) { Q.lista = D.kolejka; Q.i = Math.max(0, Math.min(D.ktory ?? 0, D.kolejka.length - 1)); swieze = true; pokazTeraz(); } else rysujPanel();
-  document.body.classList.add('stoi'); rysuj(); youtube().catch(() => {});
+  document.body.classList.add('stoi'); youtube().catch(() => {}); const jest = await wczytajKonto(); rysuj(); if (!jest && !D.ust.witaj && !await fh.wolaj('zalogowany')) witaj();
 })();

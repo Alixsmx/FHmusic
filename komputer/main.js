@@ -60,12 +60,15 @@ function dzwiek(q, r, id) { // tylko pliki, które użytkownik sam dodał
 }
 
 async function start() {
+  // Strony widzą zwykłą przeglądarkę, na której ta aplikacja faktycznie stoi.
+  app.userAgentFallback = app.userAgentFallback.replace(/ (fhmusic|FH ?Music|Electron)\/\S+/gi, '');
+  ytm.ustawNaglowki(naglowkiKonta);
   wczytaj(); adres = await serwer();
   Menu.setApplicationMenu(null);
   const w = dane.okno ?? {};
   okno = new BrowserWindow({
     width: w.width ?? 1280, height: w.height ?? 820, minWidth: 820, minHeight: 560, show: false, backgroundColor: '#000000', title: 'FH Music', icon: IKONA,
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#ffffff', height: 40 },
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#ffffff', height: 55 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
   if (w.max) okno.maximize();
@@ -108,23 +111,47 @@ function aktualizacje() {
   sprawdz(); setInterval(sprawdz, 4 * 3600e3);
 }
 
+// ── Konto Google: logowanie na stronie Google, hasła aplikacja nie widzi ──
+const ciastka = () => session.defaultSession.cookies.get({ url: 'https://music.youtube.com' });
+const klucz = c => (c.find(x => x.name === 'SAPISID') ?? c.find(x => x.name === '__Secure-3PAPISID'))?.value;
+async function naglowkiKonta() {
+  const c = await ciastka(), k = klucz(c); if (!k) return {};
+  const t = Math.floor(Date.now() / 1000), h = crypto.createHash('sha1').update(`${t} ${k} https://music.youtube.com`).digest('hex');
+  return { Cookie: c.map(x => `${x.name}=${x.value}`).join('; '), Authorization: `SAPISIDHASH ${t}_${h}`, 'X-Goog-AuthUser': '0' };
+}
+let logowanie = null;
+ipcMain.handle('zaloguj', () => new Promise(ok => {
+  if (logowanie) { logowanie.focus(); return ok(false); }
+  const w = logowanie = new BrowserWindow({ parent: okno, modal: false, width: 480, height: 700, title: 'Logowanie do FH Music', icon: IKONA, backgroundColor: '#ffffff', autoHideMenuBar: true, minimizable: false, webPreferences: { sandbox: true, contextIsolation: true } });
+  let gotowe = false;
+  const sprawdz = async () => { // koniec, gdy Google odda ciasteczka YouTube
+    if (gotowe || w.isDestroyed() || !/^https:\/\/(music|www)\.youtube\.com\//.test(w.webContents.getURL()) || !klucz(await ciastka())) return;
+    gotowe = true; await session.defaultSession.cookies.flushStore(); if (!w.isDestroyed()) w.close(); pokaz();
+  };
+  w.on('page-title-updated', e => e.preventDefault());
+  w.webContents.on('did-navigate', sprawdz); w.webContents.on('did-finish-load', sprawdz);
+  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.on('closed', () => { logowanie = null; ok(gotowe); });
+  w.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&hl=pl&continue=' + encodeURIComponent('https://www.youtube.com/signin?action_handle_signin=true&app=desktop&next=https%3A%2F%2Fmusic.youtube.com%2F')).catch(() => {});
+}));
+ipcMain.handle('wyloguj', async () => {
+  zapas?.destroy(); zapas = null;
+  for (const c of await session.defaultSession.cookies.get({})) if (/(youtube|google)\./.test(c.domain) && c.name !== 'SOCS') await session.defaultSession.cookies.remove('https://' + c.domain.replace(/^\./, '') + c.path, c.name);
+});
+ipcMain.handle('zalogowany', async () => !!klucz(await ciastka()));
+
 // ── Drugi silnik: utwory, których wydawca nie pozwala osadzać, gra ukryta strona YouTube Music ──
 const naZapasie = kod => zapas && !zapas.isDestroyed() ? zapas.webContents.executeJavaScript(kod).catch(() => null) : null;
 function oknoZapasu() {
   if (!zapas || zapas.isDestroyed()) {
     zapas = new BrowserWindow({ show: false, width: 900, height: 600, skipTaskbar: true, webPreferences: { backgroundThrottling: false, sandbox: true, contextIsolation: true } });
     zapas.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    zapas.webContents.setUserAgent(zapas.webContents.getUserAgent().replace(/ (fhmusic|FH Music|Electron)\/\S+/gi, ''));
   }
   return zapas;
 }
 ipcMain.handle('zapas', async (_, co, x) => {
   if (co === 'graj') {
     return oknoZapasu().loadURL('https://music.youtube.com/watch?v=' + encodeURIComponent(x)).then(() => true, e => e.code === 'ERR_ABORTED');
-  }
-  if (co === 'zaloguj') { // zwykłe okno Google; ciasteczka zostają w aplikacji i działają też w głównym odtwarzaczu
-    const w = oknoZapasu(); zapas = null; w.setMenuBarVisibility(false); w.setTitle('Zaloguj się do YouTube'); w.show();
-    w.on('close', () => doOkna('zalogowano')); return void w.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F').catch(() => {});
   }
   if (co === 'robot') return !!await naZapasie(`/not a bot|nie jesteś (ro)?botem|unusual traffic|nietypowy ruch/i.test(document.body.innerText)`);
   if (co === 'stan') return naZapasie(`(()=>{const v=document.querySelector('video');return v&&v.duration?{t:v.currentTime,d:v.duration,gra:!v.paused,koniec:v.ended,id:new URL(location).searchParams.get('v')}:null})()`);
@@ -133,7 +160,7 @@ ipcMain.handle('zapas', async (_, co, x) => {
   if (kod) return naZapasie(`(()=>{const v=document.querySelector('video');if(v){${kod}}})()`);
 });
 
-for (const co of ['szukaj', 'podpowiedzi', 'glowna', 'otworz', 'radio', 'slowa']) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await ytm[co](...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
+for (const co of ['szukaj', 'podpowiedzi', 'glowna', 'otworz', 'radio', 'slowa', 'konto', 'zapisane', 'polub']) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await ytm[co](...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
 ipcMain.handle('dane', () => ({ ...dane, _pliki: adres.pliki, _wersja: app.getVersion(), _autostart: app.getLoginItemSettings().openAtLogin }));
 ipcMain.handle('zapisz', (_, d) => zapisz({ ...dane, ...d }));
 ipcMain.handle('autostart', (_, tak) => app.setLoginItemSettings({ openAtLogin: tak, args: ['--ukryte'] }));

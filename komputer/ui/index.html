@@ -6,35 +6,32 @@
 <link rel="stylesheet" href="styl.css">
 </head>
 <body>
-<div id="belka"></div>
-<nav id="bok">
+<div id="belka">
   <div class="logo"><img src="ikona.png" alt=""><b>FH Music</b></div>
-  <button data-w="glowna">Główna</button>
-  <button data-w="szukaj">Szukaj</button>
-  <button data-w="polubione">Polubione</button>
-  <button data-w="historia">Ostatnio grane</button>
-  <button data-w="pliki">Pliki z komputera</button>
-  <button data-w="replay">Replay</button>
-  <div class="dzial"><span>Playlisty</span><button id="nowa" aria-label="Nowa playlista" title="Nowa playlista">+</button></div>
-  <div id="playlisty"></div>
-  <button id="aktualizacja" hidden></button>
-  <button data-w="ustawienia">Ustawienia</button>
-</nav>
-<main>
   <div id="gora">
     <button id="cofnij" aria-label="Wróć" title="Wróć"><svg viewBox="0 0 24 24"><path d="M15.500 4 7.500 12l8 8 1.900-1.900L11.300 12l6.100-6.100z"/></svg></button>
-    <form id="szukajka"><input id="pole" type="search" autocomplete="off" spellcheck="false" placeholder="Utwór, wykonawca, album albo link" aria-label="Szukaj"></form>
+    <form id="szukajka"><svg viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 1 0 4.700 13.300l4.700 4.700 1.400-1.400-4.700-4.700A7.500 7.500 0 0 0 10.500 3zm0 2a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z"/></svg><input id="pole" type="search" autocomplete="off" spellcheck="false" placeholder="Czego chcesz posłuchać?" aria-label="Szukaj"></form>
     <div id="podpowiedzi" hidden></div>
   </div>
-  <div id="tresc" tabindex="-1"></div>
-</main>
+  <button id="konto">Zaloguj się</button>
+</div>
+<nav id="bok">
+  <div class="blok"><button class="poz" data-w="glowna"><svg viewBox="0 0 24 24"><path d="M12 3 3 10.500V21h6.500v-6h5v6H21V10.500z"/></svg>Główna</button><button class="poz" data-w="polubione"><svg viewBox="0 0 24 24"><path d="M12 20.500 4.200 12.700a5 5 0 0 1 7-7.100l.8.800.8-.8a5 5 0 0 1 7 7.100z"/></svg>Polubione</button><button class="poz" data-w="historia"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9zm0 2a7 7 0 1 1-7 7 7 7 0 0 1 7-7zm-1 2.500v5l4 2.400 1-1.600-3-1.800v-4z"/></svg>Ostatnio grane</button><button class="poz" data-w="pliki"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2.500h9V19H3zm2 2v10h14V9.500h-8L9 7z"/></svg>Pliki z komputera</button><button class="poz" data-w="replay"><svg viewBox="0 0 24 24"><path d="M4 20V10h3.500v10zm6.250 0V4h3.500v16zM16.500 20v-7H20v7z"/></svg>Replay</button></div>
+  <div class="blok rosnie">
+    <div class="dzial"><span>Twoje playlisty</span><button id="nowa" aria-label="Nowa playlista" title="Nowa playlista"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></div>
+    <div id="playlisty"></div>
+  </div>
+  <button id="aktualizacja" hidden></button>
+  <div class="blok"><button class="poz" data-w="ustawienia"><svg viewBox="0 0 24 24"><path d="M4 6.500h9.200a3 3 0 0 1 5.600 0H20v2h-1.200a3 3 0 0 1-5.600 0H4zm0 9h1.200a3 3 0 0 1 5.600 0H20v2h-9.200a3 3 0 0 1-5.600 0H4z"/></svg>Ustawienia</button></div>
+</nav>
+<main><div id="tresc" tabindex="-1"></div></main>
 <aside id="prawa">
   <div id="ekran"><div id="yt"></div><img id="okladka" alt="" src="ikona.png"></div>
   <div class="karty"><button data-p="kolejka" aria-pressed="true">Kolejka</button><button data-p="slowa" aria-pressed="false">Tekst</button></div>
   <div id="panel"></div>
 </aside>
 <footer>
-  <div class="gra"><img id="mala" src="ikona.png" alt=""><div><b id="tytul">Nic nie gra</b><button id="autor"></button></div><button id="serce" aria-label="Polub" hidden></button></div>
+  <div class="gra"><button id="otworzPelny" aria-label="Pełny widok" title="Pełny widok"><img id="mala" src="ikona.png" alt=""></button><div><b id="tytul">Nic nie gra</b><button id="autor"></button></div><button id="serce" aria-label="Polub" hidden></button></div>
   <div class="srodek">
     <div class="stery">
       <button id="losowo" aria-pressed="false" aria-label="Losowo" title="Losowo"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8.500h-1.600l-2.600 3.600-1.500-2.200L14 6.500h3zM3 6.500h4.300l7.400 9H17V13l4 4-4 4v-2.500h-3.300l-7.400-9H3zm0 9h3.300l1.700-2.300 1.500 2-1.900 3.300H3z"/></svg></button>
@@ -45,11 +42,15 @@
     </div>
     <div class="czas"><span id="teraz">0:00</span><input id="pasek" type="range" min="0" max="1000" value="0" aria-label="Pozycja w utworze"><span id="calosc">0:00</span></div>
   </div>
-  <div class="glosnosc"><button id="cisza" aria-label="Wycisz" title="Wycisz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.500v-15L8 9zM15.500 8.500a5 5 0 0 1 0 7l1.500 1.500a7 7 0 0 0 0-10z"/></svg></button><input id="glos" type="range" min="0" max="100" aria-label="Głośność"></div>
+  <div class="glosnosc"><button id="mikrofon" aria-pressed="false" aria-label="Tekst na pełnym ekranie" title="Tekst na pełnym ekranie"><svg viewBox="0 0 24 24"><path d="M12 3a3.500 3.500 0 0 0-3.500 3.500v5a3.500 3.500 0 0 0 7 0v-5A3.500 3.500 0 0 0 12 3zm-6.500 8v.5a6.500 6.500 0 0 0 5.500 6.400V21h2v-3.100a6.500 6.500 0 0 0 5.500-6.400V11h-2v.5a4.500 4.500 0 0 1-9 0V11z"/></svg></button><button id="cisza" aria-label="Wycisz" title="Wycisz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.500v-15L8 9zM15.500 8.500a5 5 0 0 1 0 7l1.500 1.500a7 7 0 0 0 0-10z"/></svg></button><input id="glos" type="range" min="0" max="100" aria-label="Głośność"></div>
 </footer>
+<div id="pelny" hidden><img class="duza" alt=""><div id="pelnyTekst"></div></div>
 <div id="menu" role="menu" hidden></div>
 <div id="dymek" role="status" hidden></div>
-<dialog id="okienko"><form method="dialog"><h2></h2><input autocomplete="off"><div><button value="nie" type="button">Anuluj</button><button value="tak" class="glowny">Zapisz</button></div></form></dialog>
+<dialog id="okienko"><form method="dialog"><h2></h2><input autocomplete="off"><div><button value="nie" type="button" class="guzik">Anuluj</button><button value="tak" class="guzik glowny">Zapisz</button></div></form></dialog>
+<dialog id="witaj"><img src="ikona.png" alt=""><h2>Witaj w FH Music</h2><p>Zaloguj się, a zobaczysz swoje playlisty, polubione i polecane z YouTube Music.</p>
+  <button class="google"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.300 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.500z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>Zaloguj się przez Google</button>
+  <button class="bez">Na razie bez konta</button><small>Hasło wpisujesz na stronie Google. FH Music go nie widzi.</small></dialog>
 <script src="app.js"></script>
 </body>
 </html>

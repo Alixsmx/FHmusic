@@ -23,8 +23,8 @@ Odtwarzacz muzyki na telefon, tablet, telewizor i komputer, w całości po polsk
 | **Telefon i tablet z Androidem** | [`FHMusic-vX.Y.Z.apk`](https://github.com/Alixsmx/FHmusic/releases/latest) |
 | **Android TV i Google TV** | [`FHMusicTV-vX.Y.Z.apk`](https://github.com/Alixsmx/FHmusic/releases/latest) |
 | **iPhone i iPad** | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
-| **Komputer z Windows** 10 i 11 | [FHMusic-Setup-1.1.3.exe](https://github.com/Alixsmx/FHmusic/releases/download/v1.1.3/FHMusic-Setup-1.1.3.exe) |
-| **Linux** | [FHMusic-1.1.3.AppImage](https://github.com/Alixsmx/FHmusic/releases/download/v1.1.3/FHMusic-1.1.3.AppImage) |
+| **Komputer z Windows** 10 i 11 | [`FHMusic-Setup-X.Y.Z.exe`](https://github.com/Alixsmx/FHmusic/releases/latest) |
+| **Linux** | [`FHMusic-X.Y.Z.AppImage`](https://github.com/Alixsmx/FHmusic/releases/latest) |
 | **macOS** | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
 
 `X.Y.Z` to numer wersji. Pliki z dopiskiem `_arm64-v8a` i podobnym są mniejsze. Jeśli nie wiesz, który wybrać, weź ten bez dopisku.
@@ -68,7 +68,7 @@ Działa na telewizorach i przystawkach z Androidem 8.0 lub nowszym. Telewizory S
 1. Pobierz [instalator na Windows](https://github.com/Alixsmx/FHmusic/releases/latest) i uruchom go. Aplikacja zainstaluje się sama i zrobi skrót na pulpicie.
 2. Jeśli Windows pokaże niebieskie okno, kliknij **Więcej informacji**, a potem **Uruchom mimo to**. Pojawia się, bo instalator nie ma płatnego certyfikatu.
 
-W środku: wyszukiwarka YouTube Music, albumy i playlisty, własne playlisty, teksty piosenek, pliki z komputera i Replay. Muzyka gra dalej po zamknięciu okna (ikona przy zegarze), działają klawisze multimedialne, a nowe wersje pobierają się same. Konto nie jest potrzebne.
+W środku: wyszukiwarka YouTube Music, albumy i playlisty, własne playlisty, teksty piosenek, pliki z komputera i Replay. Muzyka gra dalej po zamknięciu okna (ikona przy zegarze), działają klawisze multimedialne, a nowe wersje pobierają się same. Konto nie jest potrzebne, ale po zalogowaniu przez Google zobaczysz swoje playlisty, polubione i polecane z YouTube Music.
 
 ### Czym różni się wersja w przeglądarce?
 
