@@ -42,7 +42,7 @@ function wykonawcy(b) {
   const linki = b.filter(r => rodzajStrony(strona(r)).match(/ARTIST|USER_CHANNEL/));
   if (linki.length) return { autor: linki.map(r => r.text).join(', '), autorId: strona(linki[0]).browseId };
   const czesci = b.map(r => r.text).join('').split(' • ').map(s => s.trim());
-  const reszta = czesci.filter(s => s && !czas(s) && !/^(utw[oó]r|film|teledysk|song|video|odcinek)$/i.test(s) && !/odtworze|wyświetle|views|plays/i.test(s));
+  const reszta = czesci.filter(s => s && !czas(s) && !/^(utw[oó]r|film|teledysk|song|video|odcinek|playlista|playlist|album|singiel|single|ep)$/i.test(s) && !/odtworze|wyświetle|views|plays/i.test(s));
   return { autor: reszta[0] ?? '', autorId: null };
 }
 

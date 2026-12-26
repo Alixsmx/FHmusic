@@ -80,6 +80,8 @@ async function start() {
   const naZewnatrz = url => { if (/^https:\/\//.test(url)) shell.openExternal(url); };
   okno.webContents.setWindowOpenHandler(({ url }) => { naZewnatrz(url); return { action: 'deny' }; });
   okno.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(adres.strona)) { e.preventDefault(); naZewnatrz(url); } });
+  // Serwery okładek odrzucają prośby ze strony na localhost.
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://*.googleusercontent.com/*', 'https://*.ggpht.com/*'] }, (q, ok) => { delete q.requestHeaders.Referer; ok({ requestHeaders: q.requestHeaders }); });
   session.defaultSession.setPermissionRequestHandler((_, co, ok) => ok(co === 'fullscreen'));
   // Bez tego YouTube w Unii zamiast utworu pokazuje pytanie o ciasteczka. CAI = tylko niezbędne.
   await session.defaultSession.cookies.set({ url: 'https://www.youtube.com', domain: '.youtube.com', name: 'SOCS', value: 'CAI', secure: true, expirationDate: Date.now() / 1000 + 3e7 }).catch(() => {});
