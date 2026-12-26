@@ -1,7 +1,7 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell, dialog, globalShortcut, nativeImage, session, Notification, powerSaveBlocker, safeStorage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, dialog, globalShortcut, nativeImage, session, Notification, powerSaveBlocker, safeStorage, powerMonitor, clipboard } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ytm = require('./ytm'), konto = require('./konto');
+const ytm = require('./ytm'), konto = require('./konto'), discord = require('./discord');
 
 const IKONA = path.join(__dirname, 'ui', 'ikona.png'), PLIK = () => path.join(app.getPath('userData'), 'biblioteka.json');
 const TYPY = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png' };
@@ -92,7 +92,7 @@ async function start() {
   zasobnik = new Tray(nativeImage.createFromPath(IKONA).resize({ width: 32, height: 32 }));
   zasobnik.on('click', pokaz); menu();
   for (const [k, co] of [['MediaPlayPause', 'graj'], ['MediaNextTrack', 'dalej'], ['MediaPreviousTrack', 'wstecz'], ['MediaStop', 'stop']]) globalShortcut.register(k, () => doOkna('steruj', co));
-  if (app.isPackaged) aktualizacje();
+  aktualizacje(); okno.on('minimize', () => { if (dane.ust?.miniSam) mini(true); }); okno.on('restore', () => { if (dane.ust?.miniSam) mini(false); });
 }
 function menu() {
   zasobnik.setToolTip((stan.tytul ? stan.tytul + '\n' : '') + 'FH Music');
@@ -103,12 +103,31 @@ function menu() {
   ]));
   if (process.platform === 'win32') okno.setThumbarButtons([['wstecz', 'Poprzedni'], [stan.gra ? 'pauza' : 'graj', stan.gra ? 'Pauza' : 'Odtwórz'], ['dalej', 'Następny']].map(([i, tooltip]) => ({ tooltip, icon: nativeImage.createFromPath(path.join(__dirname, 'ui', `p-${i}.png`)), click: () => doOkna('steruj', i === 'pauza' ? 'graj' : i) })));
 }
-function aktualizacje() {
-  autoUpdater.on('update-downloaded', i => doOkna('aktualizacja', i.version));
-  autoUpdater.on('error', e => console.error('aktualizacja', e.message));
-  const sprawdz = () => autoUpdater.checkForUpdates().catch(() => {});
-  sprawdz(); setInterval(sprawdz, 4 * 3600e3);
+// Co minutę jedno lekkie pytanie o numer najnowszego wydania (bez limitu API GitHuba); resztę robi autoUpdater.
+let akt = { stan: 'nic' }, pytaneO = 0;
+const nowsza = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const powiedzAkt = a => { akt = a; doOkna('aktualizacja', a); };
+async function sprawdzAkt(recznie) {
+  if (['pobieram', 'gotowe'].includes(akt.stan)) return akt; if (!recznie && Date.now() - pytaneO < 20000) return akt; pytaneO = Date.now();
+  if (recznie) powiedzAkt({ stan: 'sprawdzam' });
+  try {
+    const r = await fetch(process.env.FH_WYDANIA || 'https://github.com/Alixsmx/FHmusic/releases/latest', { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(12000) }), w = /\/tag\/v?(\d+(?:\.\d+)*)$/.exec(r.headers.get('location') ?? '')?.[1];
+    if (!w) throw new Error('brak odpowiedzi');
+    if (!nowsza(w, app.getVersion())) powiedzAkt({ stan: 'najnowsza', kiedy: Date.now() });
+    else if (!app.isPackaged) powiedzAkt({ stan: 'jest', wersja: w });
+    else await autoUpdater.checkForUpdates(); // gdy instalator jeszcze się wgrywa, spróbujemy za minutę
+  } catch (e) { if (recznie || akt.stan === 'sprawdzam') powiedzAkt({ stan: 'blad' }); }
+  return akt;
 }
+function aktualizacje() {
+  autoUpdater.logger = null;
+  autoUpdater.on('update-available', i => powiedzAkt({ stan: 'pobieram', wersja: i.version, ile: 0 }));
+  autoUpdater.on('download-progress', p => powiedzAkt({ stan: 'pobieram', wersja: akt.wersja, ile: Math.round(p.percent) }));
+  autoUpdater.on('update-downloaded', i => { powiedzAkt({ stan: 'gotowe', wersja: i.version }); if (!okno.isFocused()) { const n = new Notification({ title: `FH Music ${i.version} jest gotowe`, body: 'Kliknij, żeby uruchomić ponownie z nową wersją.', icon: IKONA }); n.on('click', pokaz); n.show(); } });
+  autoUpdater.on('error', () => { if (akt.stan !== 'gotowe') powiedzAkt({ stan: 'nic' }); });
+  sprawdzAkt(); setInterval(sprawdzAkt, 60000); okno.on('focus', () => sprawdzAkt()); powerMonitor.on('resume', () => sprawdzAkt());
+}
+ipcMain.handle('sprawdz', () => sprawdzAkt(true)); ipcMain.handle('akt', () => akt);
 
 // ── Konto: klucz leży na dysku zaszyfrowany kontem Windows ──
 const KLUCZ = () => path.join(app.getPath('userData'), 'konto.bin');
@@ -150,6 +169,41 @@ ipcMain.handle('stan', (_, s) => {
   if (s.gra && blokada === null) blokada = powerSaveBlocker.start('prevent-app-suspension');
   if (!s.gra && blokada !== null) { powerSaveBlocker.stop(blokada); blokada = null; }
 });
+// ── Efekty dźwięku: ten sam kod wchodzi do ramki YouTube i na zapasową stronę ──
+const DZWIEK_JS = fs.readFileSync(path.join(__dirname, 'ui', 'dzwiek.js'), 'utf8');
+ipcMain.handle('dzwiek', async (_, c) => {
+  const kod = `${DZWIEK_JS};__fh.ustaw(${JSON.stringify(c)});__fh.stan()`, gdzie = process.env.FH_YTM || 'https://www.youtube.com/embed/';
+  const f = [...okno.webContents.mainFrame.framesInSubtree.filter(f => f.url.startsWith(gdzie)), ...(zapas && !zapas.isDestroyed() ? [zapas.webContents.mainFrame] : [])];
+  return Promise.all(f.map(x => x.executeJavaScript(kod).catch(() => null)));
+});
+
+// ── Mini odtwarzacz zawsze na wierzchu ──
+let miniOkno = null;
+function mini(tak) {
+  if (!tak) { miniOkno?.close(); return; } if (miniOkno) return miniOkno.focus(); const p = dane.mini ?? {};
+  miniOkno = new BrowserWindow({ ...p, width: 390, height: 84, frame: false, resizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: '#0a0a0b', roundedCorners: true, icon: IKONA, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
+  miniOkno.setAlwaysOnTop(true, 'screen-saver'); miniOkno.once('ready-to-show', () => miniOkno?.showInactive()); miniOkno.loadURL(adres.strona + 'mini.html');
+  miniOkno.on('moved', () => { const { x, y } = miniOkno.getBounds(); zapisz({ ...dane, mini: { x, y } }); }); miniOkno.on('closed', () => { miniOkno = null; doOkna('mini-zamkniety'); });
+}
+ipcMain.handle('mini', (_, tak) => mini(tak)); ipcMain.handle('mini-stan', (_, s) => { if (miniOkno && !miniOkno.isDestroyed()) miniOkno.webContents.send('mini', s); });
+ipcMain.handle('mini-steruj', (_, co) => { if (co !== 'okno') return doOkna('steruj', co); mini(false); pokaz(); });
+
+// ── Słuchanie: Discord i ListenBrainz ──
+ipcMain.handle('discord', (_, id) => discord.ustaw(/^\d{15,22}$/.test(id) ? id : '', s => doOkna('discord', s)));
+ipcMain.handle('slucham', (_, u) => discord.graj(u));
+ipcMain.handle('listenbrainz', async (_, klucz, typ, u) => {
+  try { const r = await fetch('https://api.listenbrainz.org/1/submit-listens', { method: 'POST', signal: AbortSignal.timeout(12000), headers: { Authorization: 'Token ' + klucz, 'Content-Type': 'application/json' }, body: JSON.stringify({ listen_type: typ, payload: [{ ...(typ === 'single' && { listened_at: Math.floor(Date.now() / 1000) }), track_metadata: { artist_name: u.autor, track_name: u.tytul, additional_info: { media_player: 'FH Music' } } }] }) }); return r.status; } catch { return 0; }
+});
+// Wstawki bez muzyki w teledyskach, zgłoszone przez społeczność SponsorBlock.
+ipcMain.handle('wstawki', async (_, id) => { try { const r = await fetch('https://sponsor.ajay.app/api/skipSegments?category=music_offtopic&videoID=' + encodeURIComponent(id), { signal: AbortSignal.timeout(8000) }); return r.ok ? (await r.json()).map(x => x.segment) : []; } catch { return []; } });
+
+// ── Kopia zapasowa, skala, powiadomienia ──
+ipcMain.handle('eksport', async () => { const w = await dialog.showSaveDialog(okno, { title: 'Zapisz kopię', defaultPath: `FH Music ${new Date().toLocaleDateString('sv')}.json`, filters: [{ name: 'Kopia FH Music', extensions: ['json'] }] }); if (!w.filePath) return false; const { okno: _o, mini: _m, ...d } = dane; fs.writeFileSync(w.filePath, JSON.stringify({ fhmusic: 1, ...d, ust: { ...d.ust, lbKlucz: undefined } })); return true; });
+ipcMain.handle('import', async () => { const w = await dialog.showOpenDialog(okno, { title: 'Wczytaj kopię', properties: ['openFile'], filters: [{ name: 'Kopia FH Music', extensions: ['json'] }] }); if (!w.filePaths[0]) return null; try { const d = JSON.parse(fs.readFileSync(w.filePaths[0], 'utf8')); return d.fhmusic === 1 && Array.isArray(d.polubione) && Array.isArray(d.playlisty) ? d : { blad: true }; } catch { return { blad: true }; } });
+ipcMain.handle('skala', (_, s) => okno.webContents.setZoomFactor(Math.max(.7, Math.min(1.5, s))));
+ipcMain.handle('kopiuj', (_, t) => clipboard.writeText(String(t).slice(0, 2000)));
+ipcMain.handle('powiadom', (_, u) => { if (!okno.isFocused()) new Notification({ title: u.tytul, body: u.autor, icon: IKONA, silent: true }).show(); });
+
 ipcMain.handle('pliki', async () => {
   const w = await dialog.showOpenDialog(okno, { title: 'Dodaj muzykę', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Muzyka', extensions: Object.keys(DZWIEK) }] });
   return w.filePaths.map(sciezka => {

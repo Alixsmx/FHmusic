@@ -26,7 +26,9 @@ import com.music.bitchord.playback.LinkRequest
 import com.music.bitchord.ui.replay.year.ReplayYear
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -34,8 +36,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * When the app looks for a new version of itself besides at launch: on coming
- * back to the front, as it often lives in memory for days, and every few hours
+ * When the app looks for a new version of itself besides at launch: every minute
+ * while it is open, and as often as Android lets it (a quarter of an hour)
  * in the background, where a new version is told of in a notification, as is
  * the start of each Replay season.
  */
@@ -47,25 +49,36 @@ object AppUpdateWork {
     private const val KEY_TOLD = "told"
     private const val KEY_REPLAY = "replay"
     private const val CHANNEL_REPLAY = "replay_open"
-    private const val EVERY_HOURS = 6L
-    private const val AGAIN_AFTER_MS = 15 * 60_000L
+    private const val EVERY_MINUTES = 15L
+    private const val OPEN_EVERY_MS = 60_000L
 
     fun install(app: Application) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            private var looking: Job? = null
+
             override fun onStart(owner: LifecycleOwner) {
-                // The first look is the launch's own, in MainViewModel.
-                val last = AppUpdateChecker.lastCheckAt
-                val failed = AppUpdateChecker.checkState.value == AppUpdateChecker.CheckState.FAILED
-                if (failed || (last > 0 && System.currentTimeMillis() - last > AGAIN_AFTER_MS)) scope.launch { AppUpdateChecker.check() }
+                looking?.cancel()
+                looking = scope.launch {
+                    // The first look is the launch's own, in MainViewModel.
+                    if (AppUpdateChecker.checkState.value == AppUpdateChecker.CheckState.NONE) delay(OPEN_EVERY_MS)
+                    while (true) {
+                        AppUpdateChecker.checkQuietly()
+                        delay(OPEN_EVERY_MS)
+                    }
+                }
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                looking?.cancel()
             }
         })
         scope.launch {
             WorkManager.getInstance(app).enqueueUniquePeriodicWork(
                 WORK,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<Look>(EVERY_HOURS, TimeUnit.HOURS)
-                    .setInitialDelay(EVERY_HOURS, TimeUnit.HOURS)
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<Look>(EVERY_MINUTES, TimeUnit.MINUTES)
+                    .setInitialDelay(EVERY_MINUTES, TimeUnit.MINUTES)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build(),
             )
@@ -77,7 +90,7 @@ object AppUpdateWork {
             // Not over the app, which says all of this itself.
             if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return Result.success()
             val context = applicationContext
-            AppUpdateChecker.check()
+            AppUpdateChecker.checkQuietly()
             AppUpdateChecker.available.value?.version?.let { version ->
                 once(KEY_TOLD, version) {
                     tell(context, NOTIFICATION, R.string.update_channel, context.getString(R.string.update_notification_title, version), context.getString(R.string.update_notification_text))

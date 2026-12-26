@@ -83,4 +83,11 @@ class UpdateAssetSelectionTest {
     fun `TV has nothing to offer when no release has a TV APK`() {
         assertNull(AppUpdateChecker.findTvUpdate(releases(listOf("BitChord-v1.12.apk")), emptyList(), "BitChordTV-"))
     }
+
+    @Test
+    fun `the releases page names the newest tag in its redirect`() {
+        assertEquals("1.2.3", AppUpdateChecker.tagIn("https://github.com/Alixsmx/FHmusic/releases/tag/v1.2.3"))
+        assertEquals(null, AppUpdateChecker.tagIn("https://github.com/Alixsmx/FHmusic/releases"))
+        assertEquals(null, AppUpdateChecker.tagIn(null))
+    }
 }

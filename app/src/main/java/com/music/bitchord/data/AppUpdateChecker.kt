@@ -130,6 +130,30 @@ object AppUpdateChecker {
     var lastCheckAt = 0L
         private set
 
+    /**
+     * The minute's look: one tiny request to the releases page, which only names the newest tag in
+     * its redirect. It has none of the API's limit of 60 an hour, and the API is asked just when
+     * that tag is a version neither installed nor already on offer.
+     */
+    suspend fun checkQuietly() = withContext(Dispatchers.IO) {
+        if (_checkState.value == CheckState.CHECKING || _download.value is DownloadState.Downloading) return@withContext
+        val tag = runCatching {
+            val request = Request.Builder().url("https://github.com/${RELEASE_REPOS.first()}/releases/latest").head().build()
+            probe.newCall(request).execute().use { tagIn(it.header("Location")) }
+        }.getOrNull() ?: return@withContext
+        lastCheckAt = System.currentTimeMillis()
+        if (isNewer(tag, _available.value?.version ?: BuildConfig.VERSION_NAME)) check()
+        else if (_checkState.value != CheckState.CHECKING) _checkState.value = CheckState.UP_TO_DATE
+    }
+
+    /** The version at the end of ".../releases/tag/v1.2.3"; null for anything else. */
+    internal fun tagIn(location: String?): String? =
+        location?.substringAfter("/releases/tag/", "")?.removePrefix("v")?.takeIf { VERSION.matches(it) }
+
+    private val probe by lazy {
+        Http.client.newBuilder().followRedirects(false).callTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
     suspend fun check() = withContext(Dispatchers.IO) {
         _checkState.value = CheckState.CHECKING
         val answered = runCatching {
