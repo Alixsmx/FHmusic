@@ -23,7 +23,9 @@ Odtwarzacz muzyki na telefon, tablet, telewizor i komputer, w całości po polsk
 | **Telefon i tablet z Androidem** | [`FHMusic-vX.Y.Z.apk`](https://github.com/Alixsmx/FHmusic/releases/latest) |
 | **Android TV i Google TV** | [`FHMusicTV-vX.Y.Z.apk`](https://github.com/Alixsmx/FHmusic/releases/latest) |
 | **iPhone i iPad** | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
-| **Komputer** (Windows, macOS, Linux) | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
+| **Komputer z Windows** 10 i 11 | [FHMusic-Setup-1.1.3.exe](https://github.com/Alixsmx/FHmusic/releases/download/v1.1.3/FHMusic-Setup-1.1.3.exe) |
+| **Linux** | [FHMusic-1.1.3.AppImage](https://github.com/Alixsmx/FHmusic/releases/download/v1.1.3/FHMusic-1.1.3.AppImage) |
+| **macOS** | [wersja w przeglądarce](https://alixsmx.github.io/FHmusic/) |
 
 `X.Y.Z` to numer wersji. Pliki z dopiskiem `_arm64-v8a` i podobnym są mniejsze. Jeśli nie wiesz, który wybrać, weź ten bez dopisku.
 
@@ -63,12 +65,10 @@ Działa na telewizorach i przystawkach z Androidem 8.0 lub nowszym. Telewizory S
 
 ### Komputer
 
-1. Otwórz [alixsmx.github.io/FHmusic](https://alixsmx.github.io/FHmusic/) w **Chrome** albo **Edge**.
-2. Kliknij ikonę **Zainstaluj** po prawej stronie paska adresu i potwierdź.
-3. FH Music otworzy się we własnym oknie, a jego ikona trafi do menu aplikacji.
-4. Dodaj muzykę linkiem z YouTube Music albo przyciskiem **Dodaj pliki**.
+1. Pobierz [instalator na Windows](https://github.com/Alixsmx/FHmusic/releases/latest) i uruchom go. Aplikacja zainstaluje się sama i zrobi skrót na pulpicie.
+2. Jeśli Windows pokaże niebieskie okno, kliknij **Więcej informacji**, a potem **Uruchom mimo to**. Pojawia się, bo instalator nie ma płatnego certyfikatu.
 
-W Firefoksie i Safari działa bez instalacji, prosto z karty.
+W środku: wyszukiwarka YouTube Music, albumy i playlisty, własne playlisty, teksty piosenek, pliki z komputera i Replay. Muzyka gra dalej po zamknięciu okna (ikona przy zegarze), działają klawisze multimedialne, a nowe wersje pobierają się same. Konto nie jest potrzebne.
 
 ### Czym różni się wersja w przeglądarce?
 

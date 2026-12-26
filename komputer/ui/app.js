@@ -32,9 +32,11 @@ async function naZapas() { // utworu nie wolno osadzać albo ramka nie ruszyła
   setTimeout(() => { if (nr === proba && silnik === 'zapas' && !stanZapasu) nieGra(nr); }, 15000);
 }
 let podRzad = 0;
-function nieGra(nr) {
+async function nieGra(nr) {
   if (nr !== proba) return; ustawGra(false);
   if (!navigator.onLine) return powiedz('Brak internetu');
+  if (silnik === 'zapas' && await fh.wolaj('zapas', 'robot')) { swieze = true; idz('ustawienia'); return powiedz('YouTube prosi o zalogowanie. Kliknij „Zaloguj się do YouTube”'); }
+  if (nr !== proba) return;
   if (++podRzad < 4 && Q.i < Q.lista.length - 1) { powiedz(`„${Q.teraz.tytul}” jest niedostępny, gram następny`); skok(1); } else { podRzad = 0; powiedz('Nie udało się odtworzyć'); }
 }
 const S = {
@@ -221,6 +223,7 @@ const WIDOKI = {
   ustawienia() {
     const u = (t, o, wl, f) => el('label', { className: 'ust' }, el('div', {}, t, el('small', { textContent: o })), el('input', { type: 'checkbox', checked: wl, onchange: e => f(e.target.checked) })), ust = (k, v) => { D.ust[k] = v; zapisz(); };
     return [el('h1', { textContent: 'Ustawienia' }), u('Graj w tle po zamknięciu okna', 'Krzyżyk chowa aplikację do ikony przy zegarze.', D.ust.zasobnik !== false, v => ust('zasobnik', v)), u('Uruchamiaj razem z komputerem', 'Startuje schowana przy zegarze.', D._autostart, v => { D._autostart = v; fh.wolaj('autostart', v); }), u('Graj podobne utwory', 'Gdy kolejka się skończy, muzyka leci dalej.', D.ust.radio !== false, v => ust('radio', v)),
+      el('h2', { textContent: 'Konto YouTube' }), el('p', { textContent: 'Nie jest potrzebne. Przydaje się tylko wtedy, gdy YouTube prosi o potwierdzenie, że nie jesteś robotem.', css: { marginBottom: '14px', color: 'var(--cichy)' } }), guzik('Zaloguj się do YouTube', () => fh.wolaj('zapas', 'zaloguj')),
       el('h2', { textContent: 'O aplikacji' }), el('p', { textContent: 'FH Music ' + D._wersja + '. Biblioteka i statystyki są tylko na tym komputerze.', css: { marginBottom: '14px', color: 'var(--cichy)' } }), el('div', { className: 'rzad' }, guzik('Discord', () => open('https://discord.gg/vkRAj2PfSE')), guzik('Zgłoś problem', () => open('https://github.com/Alixsmx/FHmusic/issues/new')), guzik('Kod źródłowy', () => open('https://github.com/Alixsmx/FHmusic')))];
   },
 };
@@ -258,6 +261,7 @@ addEventListener('keydown', e => {
 });
 fh.na('steruj', co => ({ graj: przelacz, dalej: () => skok(1), wstecz: () => skok(-1), stop: () => gra && S.pauza() })[co]?.());
 fh.na('aktualizacja', w => { const b = $('#aktualizacja'); b.textContent = `Jest wersja ${w}. Uruchom ponownie`; b.hidden = false; b.onclick = () => zapiszTeraz().then(() => fh.wolaj('zainstaluj')); });
+fh.na('zalogowano', () => { if (Q.teraz) swieze = true; powiedz('Gotowe, włącz utwór jeszcze raz'); });
 addEventListener('pagehide', zapiszTeraz); addEventListener('online', () => W.dane || rysuj());
 
 (async () => {

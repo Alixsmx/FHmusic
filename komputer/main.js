@@ -110,16 +110,23 @@ function aktualizacje() {
 
 // ── Drugi silnik: utwory, których wydawca nie pozwala osadzać, gra ukryta strona YouTube Music ──
 const naZapasie = kod => zapas && !zapas.isDestroyed() ? zapas.webContents.executeJavaScript(kod).catch(() => null) : null;
+function oknoZapasu() {
+  if (!zapas || zapas.isDestroyed()) {
+    zapas = new BrowserWindow({ show: false, width: 900, height: 600, skipTaskbar: true, webPreferences: { backgroundThrottling: false, sandbox: true, contextIsolation: true } });
+    zapas.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    zapas.webContents.setUserAgent(zapas.webContents.getUserAgent().replace(/ (fhmusic|FH Music|Electron)\/\S+/gi, ''));
+  }
+  return zapas;
+}
 ipcMain.handle('zapas', async (_, co, x) => {
   if (co === 'graj') {
-    if (!zapas || zapas.isDestroyed()) {
-      zapas = new BrowserWindow({ show: false, width: 900, height: 600, skipTaskbar: true, webPreferences: { backgroundThrottling: false, sandbox: true, contextIsolation: true } });
-      zapas.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-      zapas.webContents.setUserAgent(zapas.webContents.getUserAgent().replace(/ (fhmusic|FH Music|Electron)\/\S+/gi, ''));
-    }
-    return zapas.loadURL('https://music.youtube.com/watch?v=' + encodeURIComponent(x)).then(() => true, e => e.code === 'ERR_ABORTED');
+    return oknoZapasu().loadURL('https://music.youtube.com/watch?v=' + encodeURIComponent(x)).then(() => true, e => e.code === 'ERR_ABORTED');
   }
-  if (co === 'koniec') { zapas?.destroy(); zapas = null; return; }
+  if (co === 'zaloguj') { // zwykłe okno Google; ciasteczka zostają w aplikacji i działają też w głównym odtwarzaczu
+    const w = oknoZapasu(); zapas = null; w.setMenuBarVisibility(false); w.setTitle('Zaloguj się do YouTube'); w.show();
+    w.on('close', () => doOkna('zalogowano')); return void w.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F').catch(() => {});
+  }
+  if (co === 'robot') return !!await naZapasie(`/not a bot|nie jesteś (ro)?botem|unusual traffic|nietypowy ruch/i.test(document.body.innerText)`);
   if (co === 'stan') return naZapasie(`(()=>{const v=document.querySelector('video');return v&&v.duration?{t:v.currentTime,d:v.duration,gra:!v.paused,koniec:v.ended,id:new URL(location).searchParams.get('v')}:null})()`);
   const n = Number(x) || 0;
   const kod = { wznow: 'v.play()', pauza: 'v.pause()', przewin: `v.currentTime=${n}`, glos: `v.volume=${n / 100}` }[co];
