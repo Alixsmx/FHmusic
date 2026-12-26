@@ -44,8 +44,20 @@ jobs:
 
       - name: Publikacja
         if: steps.v.outputs.go
-        run: gh release create --latest "v${{ steps.v.outputs.v }}" wydanie/*.apk --title "FH Music ${{ steps.v.outputs.v }}" --notes-file wydanie/opis.md
+        run: gh release create --draft "v${{ steps.v.outputs.v }}" wydanie/*.apk --title "FH Music ${{ steps.v.outputs.v }}" --notes-file wydanie/opis.md
 
   komputer:
     needs: release
     uses: ./.github/workflows/komputer.yml
+
+  # Wydanie jest szkicem, dopóki nie ma w nim plików i na telefon, i na komputer.
+  pokaz:
+    needs: [release, komputer]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          V=$(sed -n 's/^extra\["bitchordVersionName"\] = "\(.*\)"/\1/p' build.gradle.kts)
+          if [ "$(gh release view "v$V" --json isDraft --jq .isDraft)" = true ]; then gh release edit "v$V" --draft=false --latest; fi
