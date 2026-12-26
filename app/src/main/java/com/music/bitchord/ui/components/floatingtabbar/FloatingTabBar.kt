@@ -46,6 +46,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
@@ -414,6 +418,11 @@ interface FloatingTabBarScope {
     )
 }
 
+/** How the bar folds and unfolds: a drop of glass that overshoots a little and settles. */
+private val FoldBounds = BoundsTransform { _, _ ->
+    spring(dampingRatio = 0.68f, stiffness = 420f, visibilityThreshold = Rect.VisibilityThreshold)
+}
+
 @Composable
 private fun SharedTransitionScope.InlineBar(
     scope: FloatingTabBarScopeImpl,
@@ -504,7 +513,8 @@ private fun SharedTransitionScope.InlineTab(
             .sharedElement(
                 sharedContentState = rememberSharedContentState("tabGroup"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                zIndexInOverlay = 1f
+                zIndexInOverlay = 1f,
+                boundsTransform = FoldBounds,
             )
             .shadow(
                 shape = shapes.tabBarShape,
@@ -532,7 +542,8 @@ private fun SharedTransitionScope.InlineTab(
                     Modifier.sharedElement(
                         sharedContentState = rememberSharedContentState("tab#${inlineTab.key}-icon"),
                         animatedVisibilityScope = animatedVisibilityScope,
-                        zIndexInOverlay = 1f
+                        zIndexInOverlay = 1f,
+                        boundsTransform = FoldBounds,
                     )
                 ) {
                     inlineTab.icon()
@@ -563,7 +574,8 @@ private fun SharedTransitionScope.InlineStandaloneTab(
             .sharedElement(
                 sharedContentState = rememberSharedContentState("standaloneTab"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                zIndexInOverlay = 1f
+                zIndexInOverlay = 1f,
+                boundsTransform = FoldBounds,
             )
             .shadow(
                 shape = shapes.standaloneTabShape,
@@ -600,7 +612,8 @@ private fun SharedTransitionScope.InlineAccessory(
                     if (isAccessoryShared) {
                         Modifier.sharedElement(
                             sharedContentState = rememberSharedContentState("accessory"),
-                            animatedVisibilityScope = animatedVisibilityScope
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            boundsTransform = FoldBounds,
                         )
                     } else {
                         Modifier.animateEnterExitAccessory(
@@ -725,7 +738,8 @@ private fun SharedTransitionScope.ExpandedAccessory(
                 if (isAccessoryShared) {
                     Modifier.sharedElement(
                         sharedContentState = rememberSharedContentState("accessory"),
-                        animatedVisibilityScope = animatedVisibilityScope
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        boundsTransform = FoldBounds,
                     )
                 } else {
                     Modifier.animateEnterExitAccessory(
@@ -848,7 +862,8 @@ private fun SharedTransitionScope.ExpandedTabs(
             .sharedElement(
                 sharedContentState = rememberSharedContentState("tabGroup"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                zIndexInOverlay = 1f
+                zIndexInOverlay = 1f,
+                boundsTransform = FoldBounds,
             )
     ) {
         // The bar's glass is exported for the lens to refract.
@@ -951,7 +966,8 @@ private fun SharedTransitionScope.ExpandedTabs(
                                         Modifier.sharedElement(
                                             sharedContentState = rememberSharedContentState("tab#${tab.key}-icon"),
                                             animatedVisibilityScope = animatedVisibilityScope,
-                                            zIndexInOverlay = 1f
+                                            zIndexInOverlay = 1f,
+                                            boundsTransform = FoldBounds,
                                         )
                                     } else {
                                         Modifier.animateEnterExitTab(
@@ -1032,7 +1048,8 @@ private fun SharedTransitionScope.ExpandedStandaloneTab(
             .sharedElement(
                 sharedContentState = rememberSharedContentState("standaloneTab"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                zIndexInOverlay = 1f
+                zIndexInOverlay = 1f,
+                boundsTransform = FoldBounds,
             )
             .shadow(
                 shape = shapes.standaloneTabShape,

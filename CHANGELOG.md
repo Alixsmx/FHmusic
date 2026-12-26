@@ -1,3 +1,13 @@
+### FH Music 1.1.6
+- Komputer: nowy czarny wygląd z Liquid Glass, z regulacją mocy i kolorem akcentu
+- Komputer: ponad 40 opcji i wyszukiwarka ustawień
+- Komputer: korektor, wzmocnienie basu, wyrównanie głośności, prędkość, slowed i nightcore, łagodne przejścia
+- Komputer: status na Discordzie, ListenBrainz, tryb prywatny i wyłącznik czasowy
+- Komputer: mini odtwarzacz na wierzchu i kopia zapasowa
+- Komputer: sprężyste animacje, a pasek zwija się w kroplę przy przewijaniu
+- Telefon: szklany pasek zwija się i wraca sprężyście (po włączeniu Płynnego szkła)
+- Wszędzie: aplikacja sprawdza aktualizacje co minutę, gdy jest otwarta
+
 ### FH Music 1.1.5
 - Komputer: nowe logowanie kodem w Twojej przeglądarce, bez błędu „Ta przeglądarka może nie być bezpieczna”
 - Komputer: Twoje playlisty z YouTube, także prywatne, oraz polubione
