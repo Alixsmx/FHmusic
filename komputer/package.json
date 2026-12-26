@@ -1,0 +1,31 @@
+{
+  "name": "fhmusic",
+  "productName": "FH Music",
+  "version": "0.0.0",
+  "description": "FH Music na komputer",
+  "author": "Alixsmx",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/Alixsmx/FHmusic",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "windows": "electron-builder --win --publish never",
+    "linux": "electron-builder --linux --publish never"
+  },
+  "dependencies": { "electron-updater": "^6.8.11" },
+  "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0", "playwright-core": "^1.56.0" },
+  "build": {
+    "appId": "app.fhmusic.komputer",
+    "files": ["main.js", "preload.js", "ytm.js", "ui/**"],
+    "directories": { "output": "gotowe", "buildResources": "zasoby" },
+    "electronLanguages": ["pl", "en-US"],
+    "publish": { "provider": "github", "owner": "Alixsmx", "repo": "FHmusic" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "ui/ikona.png" },
+    "nsis": {
+      "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "createStartMenuShortcut": true,
+      "artifactName": "FHMusic-Setup-${version}.${ext}", "shortcutName": "FH Music", "uninstallDisplayName": "FH Music"
+    },
+    "linux": { "target": ["AppImage"], "category": "Audio", "icon": "ui/ikona.png", "artifactName": "FHMusic-${version}.${ext}" }
+  }
+}

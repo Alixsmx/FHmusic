@@ -45,3 +45,7 @@ jobs:
       - name: Publikacja
         if: steps.v.outputs.go
         run: gh release create --latest "v${{ steps.v.outputs.v }}" wydanie/*.apk --title "FH Music ${{ steps.v.outputs.v }}" --notes-file wydanie/opis.md
+
+  komputer:
+    needs: release
+    uses: ./.github/workflows/komputer.yml

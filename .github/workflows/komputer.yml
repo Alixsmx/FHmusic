@@ -1,0 +1,77 @@
+# Aplikacja na komputer. Buduje instalator, instaluje go, sprawdza na prawdziwym YouTube
+# i na main dokłada pliki do wydania z tą samą wersją, jeśli ich tam jeszcze nie ma.
+name: Komputer
+
+on:
+  workflow_call:
+  push:
+    branches: [test-komputer]
+
+permissions:
+  contents: write
+
+jobs:
+  buduj:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-latest, ubuntu-latest] }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash, working-directory: komputer } }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Czy jest co wydać
+        id: v
+        run: |
+          V=$(sed -n 's/^extra\["bitchordVersionName"\] = "\(.*\)"/\1/p' ../build.gradle.kts | tr -d '\r')
+          case ${{ runner.os }} in Windows) P="FHMusic-Setup-$V.exe";; *) P="FHMusic-$V.AppImage";; esac
+          echo "v=$V" >> "$GITHUB_OUTPUT"; echo "plik=$P" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF" = refs/heads/main ] && { ! gh release view "v$V" >/dev/null 2>&1 || gh release view "v$V" --json assets --jq '.assets[].name' | tr -d '\r' | grep -qxF "$P"; }; then echo "::notice::Nic do zrobienia dla v$V"
+          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v5
+        if: steps.v.outputs.go
+        with: { node-version: 24, cache: npm, cache-dependency-path: komputer/package-lock.json }
+      - name: Budowanie
+        if: steps.v.outputs.go
+        run: |
+          npm ci && npm test
+          npm version "${{ steps.v.outputs.v }}" --no-git-tag-version --allow-same-version
+          npx electron-builder --${{ runner.os == 'Windows' && 'win' || 'linux' }} --publish never
+          ls -la gotowe
+      - name: Test na atrapie
+        if: steps.v.outputs.go
+        timeout-minutes: 6
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            "gotowe/${{ steps.v.outputs.plik }}" //S; P="$(cygpath "$LOCALAPPDATA")/Programs/fhmusic/FH Music.exe"
+            for i in $(seq 60); do [ -f "$P" ] && break; sleep 1; done; sleep 5; taskkill //F //IM "FH Music.exe" || true
+            node test/calosc.js "$(cygpath -w "$P")"
+          else xvfb-run -a -s "-screen 0 1400x900x24" node test/calosc.js "$PWD/gotowe/linux-unpacked/fhmusic"; fi
+      - name: Test na prawdziwym YouTube
+        if: steps.v.outputs.go
+        continue-on-error: true
+        timeout-minutes: 8
+        env: { PRAWDA: 1, ZRZUTY: "${{ github.workspace }}/zrzuty" }
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then node test/calosc.js "$LOCALAPPDATA\\Programs\\fhmusic\\FH Music.exe"
+          else xvfb-run -a -s "-screen 0 1400x900x24" node test/calosc.js "$PWD/gotowe/linux-unpacked/fhmusic"; fi
+      - name: Zrzuty z testu
+        if: always() && github.ref == 'refs/heads/test-komputer'
+        working-directory: .
+        run: |
+          B=zrzuty-$RUNNER_OS; mkdir -p zrzuty; cd zrzuty; git init -q -b "$B"; git config user.name FHMusic; git config user.email fhmusic@users.noreply.github.com
+          git add -A; git commit -qm zrzuty --allow-empty; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$B"
+      - name: Publikacja
+        if: steps.v.outputs.go && github.ref == 'refs/heads/main'
+        run: |
+          V="v${{ steps.v.outputs.v }}"; P="gotowe/${{ steps.v.outputs.plik }}"
+          if [ "$RUNNER_OS" = Windows ]; then
+            gh release upload "$V" "$P" "$P.blockmap" gotowe/latest.yml --clobber
+            gh release view "$V" --json body --jq .body | tr -d '\r' > opis.md
+            if ! grep -q '### Na komputer' opis.md; then
+              U="https://github.com/$GITHUB_REPOSITORY/releases/download/$V"
+              printf '\n### Na komputer\n\n**[💻 Pobierz na Windows](%s/FHMusic-Setup-%s.exe)** (10 i 11) · [Linux](%s/FHMusic-%s.AppImage)\n\nUruchom plik i gotowe. Gdy Windows pokaże niebieskie okno, kliknij „Więcej informacji”, a potem „Uruchom mimo to”.\n\n### Na telefon\n\n**[📱 Pobierz na Androida](%s/FHMusic-v%s.apk)**\n' "$U" "${V#v}" "$U" "${V#v}" "$U" "${V#v}" >> opis.md
+              gh release edit "$V" --notes-file opis.md
+            fi
+          else gh release upload "$V" "$P" gotowe/latest-linux.yml --clobber; fi

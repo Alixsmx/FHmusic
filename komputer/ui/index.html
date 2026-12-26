@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>FH Music</title>
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<div id="belka"></div>
+<nav id="bok">
+  <div class="logo"><img src="ikona.png" alt=""><b>FH Music</b></div>
+  <button data-w="glowna">Główna</button>
+  <button data-w="szukaj">Szukaj</button>
+  <button data-w="polubione">Polubione</button>
+  <button data-w="historia">Ostatnio grane</button>
+  <button data-w="pliki">Pliki z komputera</button>
+  <button data-w="replay">Replay</button>
+  <div class="dzial"><span>Playlisty</span><button id="nowa" aria-label="Nowa playlista" title="Nowa playlista">+</button></div>
+  <div id="playlisty"></div>
+  <button id="aktualizacja" hidden></button>
+  <button data-w="ustawienia">Ustawienia</button>
+</nav>
+<main>
+  <div id="gora">
+    <button id="cofnij" aria-label="Wróć" title="Wróć"><svg viewBox="0 0 24 24"><path d="M15.500 4 7.500 12l8 8 1.900-1.900L11.300 12l6.100-6.100z"/></svg></button>
+    <form id="szukajka"><input id="pole" type="search" autocomplete="off" spellcheck="false" placeholder="Utwór, wykonawca, album albo link" aria-label="Szukaj"></form>
+    <div id="podpowiedzi" hidden></div>
+  </div>
+  <div id="tresc" tabindex="-1"></div>
+</main>
+<aside id="prawa">
+  <div id="ekran"><div id="yt"></div><img id="okladka" alt="" src="ikona.png"></div>
+  <div class="karty"><button data-p="kolejka" aria-pressed="true">Kolejka</button><button data-p="slowa" aria-pressed="false">Tekst</button></div>
+  <div id="panel"></div>
+</aside>
+<footer>
+  <div class="gra"><img id="mala" src="ikona.png" alt=""><div><b id="tytul">Nic nie gra</b><button id="autor"></button></div><button id="serce" aria-label="Polub" hidden></button></div>
+  <div class="srodek">
+    <div class="stery">
+      <button id="losowo" aria-pressed="false" aria-label="Losowo" title="Losowo"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8.500h-1.600l-2.600 3.600-1.500-2.200L14 6.500h3zM3 6.500h4.300l7.400 9H17V13l4 4-4 4v-2.500h-3.300l-7.400-9H3zm0 9h3.300l1.700-2.300 1.500 2-1.900 3.300H3z"/></svg></button>
+      <button id="wstecz" aria-label="Poprzedni" title="Poprzedni"><svg viewBox="0 0 24 24"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button>
+      <button id="graj" aria-label="Odtwórz"><svg viewBox="0 0 24 24"><path id="ikonaGraj" d="M7 4.500v15L20 12z"/></svg></button>
+      <button id="dalej" aria-label="Następny" title="Następny"><svg viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM4 5l10.500 7L4 19z"/></svg></button>
+      <button id="powtarzaj" aria-pressed="false" aria-label="Powtarzaj" title="Powtarzaj utwór"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+    </div>
+    <div class="czas"><span id="teraz">0:00</span><input id="pasek" type="range" min="0" max="1000" value="0" aria-label="Pozycja w utworze"><span id="calosc">0:00</span></div>
+  </div>
+  <div class="glosnosc"><button id="cisza" aria-label="Wycisz" title="Wycisz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.500v-15L8 9zM15.500 8.500a5 5 0 0 1 0 7l1.500 1.500a7 7 0 0 0 0-10z"/></svg></button><input id="glos" type="range" min="0" max="100" aria-label="Głośność"></div>
+</footer>
+<div id="menu" role="menu" hidden></div>
+<div id="dymek" role="status" hidden></div>
+<dialog id="okienko"><form method="dialog"><h2></h2><input autocomplete="off"><div><button value="nie" type="button">Anuluj</button><button value="tak" class="glowny">Zapisz</button></div></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>
