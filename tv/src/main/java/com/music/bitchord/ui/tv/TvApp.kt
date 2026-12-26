@@ -59,7 +59,20 @@ import androidx.compose.ui.zIndex
 import androidx.media3.session.MediaController
 import com.music.bitchord.R
 import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.TvPerf
+import com.music.bitchord.data.settings.TvPlayerStyle
+import com.music.bitchord.data.settings.TvPrefs
 import com.music.bitchord.data.settings.TvSettings
+import com.music.bitchord.playback.SleepTimer
+import com.music.bitchord.playback.toggleShuffle
+import com.music.bitchord.ui.tv.components.TvAmbient
+import com.music.bitchord.ui.tv.components.TvIntro
+import com.music.bitchord.ui.tv.components.TvSky
+import com.music.bitchord.ui.tv.components.clockPattern
+import com.music.bitchord.ui.tv.components.rememberClock
+import com.music.bitchord.ui.tv.theme.TvLook
+import com.music.bitchord.ui.tv.theme.TvType
 import com.music.bitchord.playback.PlayerState
 import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.tv.components.LocalTvChrome
@@ -186,11 +199,38 @@ fun TvApp(
     }
 
 
+    // Music from the last time plays on as the app opens, where that is wanted.
+    var resumed by remember { mutableStateOf(false) }
+    LaunchedEffect(mediaController) {
+        val player = mediaController ?: return@LaunchedEffect
+        if (resumed) return@LaunchedEffect
+        resumed = true
+        if (!TvPrefs.resume.value || player.isPlaying) return@LaunchedEffect
+        // The saved queue is put back a moment after the player connects.
+        repeat(20) {
+            if (player.mediaItemCount > 0) {
+                player.play()
+                return@LaunchedEffect
+            }
+            delay(150)
+        }
+    }
+
+    // The shared player reads these from the phone's settings.
+    val blur = TvPerf.lyricsBlur
+    LaunchedEffect(blur) { if (AppSettings.lyricsBlur.value != blur) AppSettings.setLyricsBlur(blur) }
+    val frames = TvPerf.canvasFrames
+    LaunchedEffect(frames) { com.music.bitchord.ui.player.CanvasPlaybackLimits.maxFrameRate = frames }
+
+    TvResting(playerState)
+
+    var introShown by remember { mutableStateOf(true) }
     Box(
         modifier = modifier
             .fillMaxSize()
             .tvCanvas(playerState.song?.thumbnailUrl),
     ) {
+        TvSky(paused = TvRemote.ambient || (isNowPlayingOpen && TvSettings.tvPlayerStyle.collectAsState().value != TvPlayerStyle.PAGES))
         AnimatedContent(
             targetState = isRunningSetup,
             transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(160))) },
@@ -212,6 +252,7 @@ fun TvApp(
                         playerState = playerState,
                         covered = isNowPlayingOpen,
                         onOpenNowPlaying = { isNowPlayingOpen = true },
+                        onCloseNowPlaying = { isNowPlayingOpen = false },
                         onOpenAccount = {
                             sessionAuthenticated = false
                             showAccountDialog = true
@@ -220,8 +261,8 @@ fun TvApp(
                     )
                     AnimatedVisibility(
                         visible = isNowPlayingOpen,
-                        enter = scaleIn(initialScale = 0.94f, animationSpec = tween(260)) + fadeIn(tween(220)),
-                        exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)),
+                        enter = if (TvPerf.lively) scaleIn(initialScale = 0.94f, animationSpec = tween(260)) + fadeIn(tween(220)) else fadeIn(tween(60)),
+                        exit = if (TvPerf.lively) fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)) else fadeOut(tween(60)),
                     ) {
                         // The player places its own focus (scrubber or stage).
                         Box(modifier = Modifier.fillMaxSize().focusGroup()) {
@@ -252,6 +293,8 @@ fun TvApp(
         if (pendingUpdate != null && !updateDismissed && !isRunningSetup && !showAccountDialog) {
             TvUpdateDialog(update = pendingUpdate, onDismiss = { updateDismissed = true })
         }
+        if (introShown) TvIntro(onDone = { introShown = false })
+        if (TvRemote.ambient) TvAmbient(song = playerState.song, style = TvPrefs.ambientStyle.value)
     }
 }
 
@@ -263,19 +306,22 @@ fun TvApp(
 @Composable
 private fun Modifier.tvCanvas(artworkUrl: String?): Modifier {
     val palette = TvThemeColors.current
+    val wanted = palette.tintsCanvas || TvPrefs.accent.value == "cover"
     val tintSource = rememberDominantCardColor(
-        artworkUrl = if (palette.tintsCanvas) artworkUrl else null,
+        artworkUrl = if (wanted) artworkUrl else null,
         defaultColor = palette.canvasTop,
     )
+    LaunchedEffect(tintSource, artworkUrl) { TvLook.cover = tintSource.takeIf { wanted && artworkUrl != null } }
+    val strength = TvPrefs.tint.value / 100f
     val tint = animateColorAsState(tintSource, tween(900), label = "canvasTint")
     val top = palette.canvasTop
     val bottom = palette.canvasBottom
     return drawBehind {
         drawRect(Brush.verticalGradient(listOf(top, bottom)))
-        if (palette.tintsCanvas) {
+        if (palette.tintsCanvas && strength > 0f) {
             drawRect(
                 Brush.radialGradient(
-                    colors = listOf(tint.value.copy(alpha = 0.55f), Color.Transparent),
+                    colors = listOf(tint.value.copy(alpha = strength), Color.Transparent),
                     center = Offset(size.width * 0.5f, -size.height * 0.15f),
                     radius = size.width * 0.75f,
                 ),
@@ -291,6 +337,7 @@ private fun TvMainShell(
     playerState: PlayerState,
     covered: Boolean,
     onOpenNowPlaying: () -> Unit,
+    onCloseNowPlaying: () -> Unit,
     onOpenAccount: () -> Unit,
     onRunSetupAgain: () -> Unit,
 ) {
@@ -302,7 +349,7 @@ private fun TvMainShell(
         onOpenNowPlaying()
     }
     val stateHolder = rememberSaveableStateHolder()
-    var destination by remember { mutableStateOf(TvDestination.HOME) }
+    var destination by remember { mutableStateOf(TvDestination.entries.firstOrNull { it.name == TvPrefs.startPage.value } ?: TvDestination.HOME) }
     val detailStack = remember { mutableStateListOf<TvDetailRoute>() }
     val tabFocus = remember { FocusRequester() }
     var barHasFocus by remember { mutableStateOf(false) }
@@ -319,7 +366,7 @@ private fun TvMainShell(
                 viewModel.clearDetail()
             }
             chrome.contentScrolled = false
-            destination = TvDestination.HOME
+            if (destination == TvDestination.LIBRARY) destination = TvDestination.HOME
         } else if (detailStack.isNotEmpty()) {
             detailStack.clear()
             returnFocus.clear()
@@ -386,6 +433,61 @@ private fun TvMainShell(
         delay(60)
         runCatching { tabFocus.requestFocus() }
     }
+    // From Home's tab Back leaves the app; asked twice where that is wanted.
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    var askedAt by remember { mutableStateOf(0L) }
+    BackHandler(enabled = !covered && TvPrefs.confirmExit.value && activeDetail == null && barHasFocus && destination == TvDestination.HOME) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - askedAt < 2_500) activity?.finish() else {
+            askedAt = now
+            android.widget.Toast.makeText(activity, "Naciśnij Wstecz jeszcze raz, aby wyjść", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    // The remote's spare keys, on any page.
+    val controller by androidx.compose.runtime.rememberUpdatedState(mediaController)
+    val playing by androidx.compose.runtime.rememberUpdatedState(playerState.song)
+    val open by androidx.compose.runtime.rememberUpdatedState(openNowPlaying)
+    // A page opened by a spare key: out of the player, and focus goes to the page's tab.
+    var jumps by remember { mutableStateOf(0) }
+    LaunchedEffect(jumps) {
+        if (jumps == 0) return@LaunchedEffect
+        delay(80)
+        runCatching { tabFocus.requestFocus() }
+    }
+    val go by androidx.compose.runtime.rememberUpdatedState { next: TvDestination ->
+        focusBeforePlayer = null
+        onCloseNowPlaying()
+        select(next)
+        jumps++
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        TvRemote.act = act@{ action ->
+            val player = controller
+            when (action) {
+                TvKeyAction.NONE -> return@act false
+                TvKeyAction.PLAY -> player?.let { if (it.isPlaying) it.pause() else it.play() }
+                TvKeyAction.NEXT -> player?.seekToNextMediaItem()
+                TvKeyAction.PREVIOUS -> player?.seekToPrevious()
+                TvKeyAction.LIKE -> playing?.let { viewModel.toggleLike(it.videoId) }
+                TvKeyAction.SHUFFLE -> player?.toggleShuffle()
+                TvKeyAction.REPEAT -> player?.let {
+                    val next = (it.repeatMode + 2) % 3 // off, all, one
+                    AppSettings.setRepeatMode(next)
+                    it.repeatMode = next
+                }
+                TvKeyAction.PLAYER -> open()
+                TvKeyAction.LYRICS -> TvPrefs.lyricsOpen.set(!TvPrefs.lyricsOpen.value)
+                TvKeyAction.HOME -> go(TvDestination.HOME)
+                TvKeyAction.SEARCH -> go(TvDestination.SEARCH)
+                TvKeyAction.LIBRARY -> go(TvDestination.LIBRARY)
+                TvKeyAction.SETTINGS -> go(TvDestination.SETTINGS)
+                TvKeyAction.SLEEP -> SleepTimer.start(30)
+                TvKeyAction.AMBIENT -> TvRemote.ambient = true
+            }
+            true
+        }
+        onDispose { TvRemote.act = null }
+    }
     // The tab bar only ever sits over a page at its top: taking focus sends the
     // page home, rather than leaving the bar floating over scrolled content.
     LaunchedEffect(barHasFocus) {
@@ -407,8 +509,8 @@ private fun TvMainShell(
     }
 
     // The bar floats over pushed pages too, stepping aside as they scroll.
-    val barVisible = !chrome.contentScrolled || barHasFocus
-    val barProgress by animateFloatAsState(if (barVisible) 1f else 0f, tween(260), label = "barProgress")
+    val barVisible = !chrome.contentScrolled || barHasFocus || TvPrefs.barAlways.value
+    val barProgress by animateFloatAsState(if (barVisible) 1f else 0f, tween(if (TvPerf.lively) 260 else 60), label = "barProgress")
 
     CompositionLocalProvider(LocalTvChrome provides chrome) {
         Box(
@@ -436,6 +538,7 @@ private fun TvMainShell(
                         .focusGroup(),
                 ) {
                     stateHolder.SaveableStateProvider(destination.name) {
+                    TvPageTurn {
                         when (destination) {
                             TvDestination.HOME -> TvHomeScreen(
                                 viewModel = viewModel,
@@ -469,6 +572,7 @@ private fun TvMainShell(
                                 onRunSetupAgain = onRunSetupAgain,
                             )
                         }
+                    }
                     }
                 }
             }
@@ -517,6 +621,40 @@ private fun TvMainShell(
                     .onFocusChanged { barHasFocus = it.hasFocus },
             )
         }
+    }
+}
+
+/** A page on its way in, as Settings has it. One layer, moved in the draw pass. */
+@Composable
+private fun TvPageTurn(content: @Composable () -> Unit) {
+    val kind = TvPrefs.pageTurn.value
+    val shown = remember { androidx.compose.animation.core.Animatable(if (kind == "off" || !TvPerf.lively) 1f else 0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(280)) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            val left = 1f - shown.value
+            alpha = shown.value
+            if (kind == "rise") translationY = 28.dp.toPx() * left
+            if (kind == "slide") translationX = 70.dp.toPx() * left
+        },
+    ) { content() }
+}
+
+/** Counts from the last key to the resting screen, while music plays; and keeps the TV awake where wanted. */
+@Composable
+private fun TvResting(playerState: PlayerState) {
+    val after = TvPrefs.ambientAfter.value
+    val playing = playerState.isPlaying
+    val view = androidx.compose.ui.platform.LocalView.current
+    val awake = playing && (after > 0 || TvPrefs.keepAwake.value)
+    androidx.compose.runtime.DisposableEffect(awake) {
+        if (awake) view.keepScreenOn = true
+        onDispose { if (awake) view.keepScreenOn = false }
+    }
+    LaunchedEffect(after, playing, TvRemote.lastKeyAt) {
+        if (after == 0 || !playing || TvRemote.ambient) return@LaunchedEffect
+        delay(after * 60_000L)
+        TvRemote.ambient = true
     }
 }
 
@@ -573,6 +711,14 @@ private fun TvTopBar(
             onClick = onOpenAccount,
             modifier = Modifier.align(Alignment.CenterEnd).then(downToContent),
         )
+        if (TvPrefs.clock.value != "off") {
+            androidx.compose.material3.Text(
+                text = rememberClock(clockPattern(TvPrefs.clock.value)),
+                style = TvType.Tab,
+                color = TvGlass.TextSecondary,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 46.dp),
+            )
+        }
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -584,11 +730,15 @@ private fun TvTopBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf(TvDestination.HOME, TvDestination.EXPLORE, TvDestination.LIBRARY).forEach { tab ->
+            listOfNotNull(
+                TvDestination.HOME,
+                TvDestination.EXPLORE.takeIf { TvPrefs.showExplore.value || destination == it },
+                TvDestination.LIBRARY.takeIf { TvPrefs.showLibrary.value || destination == it },
+            ).forEach { tab ->
                 val interaction = remember { MutableInteractionSource() }
                 val focused by interaction.collectIsFocusedAsState()
                 LaunchedEffect(focused) {
-                    if (focused && destination != tab) {
+                    if (focused && destination != tab && TvPrefs.switchOnFocus.value) {
                         delay(140)
                         onSelect(tab)
                     }
@@ -601,7 +751,7 @@ private fun TvTopBar(
                     modifier = downToContent.then(if (destination == tab) Modifier.focusRequester(tabFocus) else Modifier),
                 )
             }
-            TvTabPill(
+            if (TvPrefs.showNowPlaying.value) TvTabPill(
                 label = "Teraz odtwarzane",
                 selected = false,
                 modifier = downToContent,

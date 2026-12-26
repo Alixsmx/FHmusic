@@ -221,28 +221,31 @@ object ListenTogether {
         explicitNulls = false
     }
 
-    private val http = HttpClient(OkHttp) {
-        engine {
-            // Derived from the shared client so a party follows the same proxy
-            // route as the rest of the app, with the quiet-socket timeouts a
-            // streaming-tuned client would otherwise impose.
-            preconfigured = Http.transportClient.newBuilder()
-                .readTimeout(0, TimeUnit.MILLISECONDS)
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .pingInterval(20, TimeUnit.SECONDS)
-                .retryOnConnectionFailure(true)
-                .build()
+    // On first use: see InnerTubeXResolver.http.
+    private val http by lazy {
+        HttpClient(OkHttp) {
+            engine {
+                // Derived from the shared client so a party follows the same proxy
+                // route as the rest of the app, with the quiet-socket timeouts a
+                // streaming-tuned client would otherwise impose.
+                preconfigured = Http.transportClient.newBuilder()
+                    .readTimeout(0, TimeUnit.MILLISECONDS)
+                    .connectTimeout(15, TimeUnit.SECONDS)
+                    .pingInterval(20, TimeUnit.SECONDS)
+                    .retryOnConnectionFailure(true)
+                    .build()
+            }
+            install(ContentNegotiation) { json(json) }
+            // Installed with no defaults so it changes nothing on its own — the
+            // socket in particular must stay open indefinitely. It exists so the
+            // health check can set a bound of its own; every other request is
+            // left to OkHttp's connect timeout above.
+            install(HttpTimeout)
+            install(WebSockets)
+            // Off, so a 409 "party full" can be read out of the body and shown as
+            // itself rather than arriving as a transport exception.
+            expectSuccess = false
         }
-        install(ContentNegotiation) { json(json) }
-        // Installed with no defaults so it changes nothing on its own — the
-        // socket in particular must stay open indefinitely. It exists so the
-        // health check can set a bound of its own; every other request is
-        // left to OkHttp's connect timeout above.
-        install(HttpTimeout)
-        install(WebSockets)
-        // Off, so a 409 "party full" can be read out of the body and shown as
-        // itself rather than arriving as a transport exception.
-        expectSuccess = false
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -711,11 +714,15 @@ object ListenTogether {
         }
 
         val code = prefs.getString(KEY_CODE, null)
-        val saved = readStoredToken()
-        prefs.edit().remove(KEY_CODE).apply()
-        writeStoredToken(null)
-        if (!code.isNullOrBlank() && !saved.isNullOrBlank()) {
-            releaseStaleSlot(code, saved)
+        // Without a party left behind there is no token to clear, and opening the
+        // encrypted store for nothing is a Keystore round trip on every launch.
+        if (code != null || prefs.contains(KEY_TOKEN)) {
+            val saved = readStoredToken()
+            prefs.edit().remove(KEY_CODE).apply()
+            writeStoredToken(null)
+            if (!code.isNullOrBlank() && !saved.isNullOrBlank()) {
+                releaseStaleSlot(code, saved)
+            }
         }
 
         val manager = context.getSystemService(ConnectivityManager::class.java)

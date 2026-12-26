@@ -294,6 +294,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
      * Naming a directory alongside it keeps that cache somewhere identifiable
      * rather than in the process's temp dir.
      */
+    private val lowRam: Boolean
+        get() = getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
+
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             // Covers on the WebDAV server need the credential or every one
@@ -316,18 +319,18 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(context, ImageTuning.memoryPercent ?: if (lowRam) 0.12 else 0.20)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(ImageTuning.diskBytes)
                     .build()
             }
             // Covers arriving with a hard cut read as the list flickering as
             // it scrolls; a short fade reads as them developing.
-            .crossfade(200)
+            .crossfade(ImageTuning.crossfadeMs)
             .allowHardware(!emulatedGpu)
             .build()
 

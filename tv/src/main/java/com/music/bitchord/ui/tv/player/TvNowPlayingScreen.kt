@@ -37,7 +37,14 @@ import androidx.media3.session.MediaController
 import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.TvPrefs
 import com.music.bitchord.data.settings.TvSettings
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import com.music.bitchord.ui.tv.components.clockPattern
+import com.music.bitchord.ui.tv.components.rememberClock
+import com.music.bitchord.ui.tv.theme.TvGlass
+import com.music.bitchord.ui.tv.theme.TvType
 import com.music.bitchord.playback.PlayerState
 import com.music.bitchord.playback.toggleAutoplay
 import com.music.bitchord.playback.toggleShuffle
@@ -47,11 +54,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** How long the transport stays up after the last key press. */
-private const val ControlsTimeoutMs = 5_000L
 
-/** One D-pad press on the scrubber. */
-private const val ScrubStepMs = 10_000L
 
 /** How long the scrubber waits for more presses before it actually seeks. */
 private const val ScrubCommitDelayMs = 650L
@@ -115,9 +118,12 @@ fun TvNowPlayingScreen(
         )
     }
 
-    var lyricsHidden by rememberSaveable { mutableStateOf(false) }
+    // Kept: hidden once, the lyrics stay hidden the next time too.
+    val lyricsHidden = !TvPrefs.lyricsOpen.value
     val hasLyrics = !lyrics.isNullOrEmpty()
     val showLyrics = hasLyrics && !lyricsHidden
+    val seekMs = TvPrefs.scrubStep.value * 1000L
+    val hideAfter = TvPrefs.controlsTimeout.value
 
     var controlsVisible by remember { mutableStateOf(true) }
     var upNextOpen by remember { mutableStateOf(false) }
@@ -170,9 +176,9 @@ fun TvNowPlayingScreen(
 
     // The transport steps away after a few idle seconds — never while Up Next
     // or a sheet is open, a scrub is pending, or the music is paused.
-    LaunchedEffect(controlsVisible, lastInput, upNextOpen, sheet, isPlaying, scrubTarget) {
-        if (controlsVisible && !upNextOpen && sheet == null && isPlaying && scrubTarget == null) {
-            delay(ControlsTimeoutMs)
+    LaunchedEffect(controlsVisible, lastInput, upNextOpen, sheet, isPlaying, scrubTarget, hideAfter) {
+        if (hideAfter > 0 && controlsVisible && !upNextOpen && sheet == null && isPlaying && scrubTarget == null) {
+            delay(hideAfter * 1000L)
             hideControls()
         }
     }
@@ -215,8 +221,18 @@ fun TvNowPlayingScreen(
                     KeyEvent.KEYCODE_MEDIA_PAUSE -> { mediaController?.pause(); true }
                     KeyEvent.KEYCODE_MEDIA_NEXT -> { skipNext(); true }
                     KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { skipPrevious(); true }
-                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { revealControls(); scrubBy(ScrubStepMs); true }
-                    KeyEvent.KEYCODE_MEDIA_REWIND -> { revealControls(); scrubBy(-ScrubStepMs); true }
+                    // 0 to 9: that many tenths into the song.
+                    in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
+                        if (TvPrefs.digits.value && durationMs > 0 && !upNextOpen) {
+                            mediaController?.seekTo(durationMs * (event.nativeKeyEvent.keyCode - KeyEvent.KEYCODE_0) / 10)
+                            revealControls()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { revealControls(); scrubBy(seekMs); true }
+                    KeyEvent.KEYCODE_MEDIA_REWIND -> { revealControls(); scrubBy(-seekMs); true }
                     else -> false
                 }
             },
@@ -234,8 +250,8 @@ fun TvNowPlayingScreen(
                     when (event.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
                         KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> { revealControls(); true }
-                        KeyEvent.KEYCODE_DPAD_LEFT -> { skipPrevious(); true }
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> { skipNext(); true }
+                        KeyEvent.KEYCODE_DPAD_LEFT -> { if (TvPrefs.stageArrows.value == "seek") { revealControls(); scrubBy(-seekMs) } else skipPrevious(); true }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> { if (TvPrefs.stageArrows.value == "seek") { revealControls(); scrubBy(seekMs) } else skipNext(); true }
                         else -> false
                     }
                 }
@@ -279,7 +295,7 @@ fun TvNowPlayingScreen(
                 },
                 onOpenUpNext = { upNextOpen = true },
                 onToggleLike = { viewModel.toggleLike(song.videoId) },
-                onToggleLyrics = { lyricsHidden = !lyricsHidden },
+                onToggleLyrics = { TvPrefs.lyricsOpen.set(lyricsHidden) },
                 onToggleUpNext = { upNextOpen = !upNextOpen },
                 onMore = { sheet = PlayerSheet.Menu },
                 upNext = {
@@ -311,6 +327,13 @@ fun TvNowPlayingScreen(
                 },
             )
         }
+
+        if (TvPrefs.playerClock.value) androidx.compose.material3.Text(
+            text = rememberClock(clockPattern(TvPrefs.clock.value)),
+            style = TvType.Headline,
+            color = TvGlass.TextSecondary,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 38.dp),
+        )
 
         TvFlashGlyph(
             flash = flash,

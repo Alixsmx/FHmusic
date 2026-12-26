@@ -60,6 +60,7 @@ const OPCJE = [
     ['powiadom', 'wl', 'Powiadomienie o nowym utworze', 'Tylko gdy okno jest schowane.', false],
   ] },
   { nazwa: 'Komputer', lista: [
+    ['wydajnosc', 'przyciski', 'Wydajność', 'Jednym kliknięciem ustawia szkło, animacje i rozmycie. Najszybsza jest dla słabszych komputerów.', null, { z: [['Pełna', { szklo: true, szkloSoczewka: true, ruch: 'pelne', slowaRozmycie: true }], ['Zrównoważona', { szklo: true, szkloSoczewka: false, ruch: 'lekkie', slowaRozmycie: false }], ['Najszybsza', { szklo: false, szkloSoczewka: false, ruch: 'brak', slowaRozmycie: false }]] }],
     ['zasobnik', 'wl', 'Graj w tle po zamknięciu okna', 'Krzyżyk chowa aplikację do ikony przy zegarze.', true],
     ['autostart', 'wl', 'Uruchamiaj razem z komputerem', 'Startuje schowana przy zegarze.', false],
     ['miniSam', 'wl', 'Mini odtwarzacz po zminimalizowaniu', 'Małe okienko zawsze na wierzchu.', false],

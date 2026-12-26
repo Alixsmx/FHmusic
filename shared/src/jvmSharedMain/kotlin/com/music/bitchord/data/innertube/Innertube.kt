@@ -491,19 +491,22 @@ object Innertube {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val client = HttpClient(OkHttp) {
-        // Same OkHttp instance ExoPlayer streams through — see Http.
-        engine { preconfigured = com.music.bitchord.data.Http.client }
-        install(ContentNegotiation) { json(json) }
-        // Without this the only bound is OkHttp's own read timeout, and the
-        // failure it raises reads as "Socket timeout has expired […]
-        // socket_timeout=unknown" — Ktor reporting a limit it was never told.
-        install(HttpTimeout) {
-            requestTimeoutMillis = 30_000
-            connectTimeoutMillis = 15_000
-            socketTimeoutMillis = 20_000
+    // On first use: see InnerTubeXResolver.http.
+    private val client by lazy {
+        HttpClient(OkHttp) {
+            // Same OkHttp instance ExoPlayer streams through — see Http.
+            engine { preconfigured = com.music.bitchord.data.Http.client }
+            install(ContentNegotiation) { json(json) }
+            // Without this the only bound is OkHttp's own read timeout, and the
+            // failure it raises reads as "Socket timeout has expired […]
+            // socket_timeout=unknown" — Ktor reporting a limit it was never told.
+            install(HttpTimeout) {
+                requestTimeoutMillis = 30_000
+                connectTimeoutMillis = 15_000
+                socketTimeoutMillis = 20_000
+            }
+            expectSuccess = true
         }
-        expectSuccess = true
     }
 
     /**

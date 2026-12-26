@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.tv.theme
 
+import androidx.compose.runtime.derivedStateOf
+import com.music.bitchord.data.settings.TvPrefs
+import com.music.bitchord.ui.tv.personalization.AppThemeOption
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -204,6 +207,24 @@ val TvMidnightPalette = TvColorPalette(
 )
 
 
+
+/** The dark palette on another canvas. */
+private fun canvas(top: Long, bottom: Long, tints: Boolean = true) =
+    TvDarkPalette.copy(background = Color(bottom), canvasTop = Color(top), canvasBottom = Color(bottom), tintsCanvas = tints)
+
+private val palettes = mapOf(
+    AppThemeOption.SAPPHIRE to canvas(0xFF0F2A4A, 0xFF050A14),
+    AppThemeOption.VIOLET to canvas(0xFF2B1840, 0xFF0B0612),
+    AppThemeOption.WINE to canvas(0xFF3A0F1C, 0xFF100408),
+    AppThemeOption.SUNSET to canvas(0xFF43200F, 0xFF100709),
+    AppThemeOption.COFFEE to canvas(0xFF2C2019, 0xFF0D0907),
+    AppThemeOption.STEEL to canvas(0xFF2A323B, 0xFF0B0E12),
+    AppThemeOption.GRAPHITE to canvas(0xFF26272C, 0xFF101012, tints = false),
+    AppThemeOption.MIDNIGHT to TvMidnightPalette,
+    AppThemeOption.PURE_BLACK to TvOledPalette,
+)
+
+fun AppThemeOption.palette(): TvColorPalette = palettes[this] ?: TvDarkPalette
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CompositionLocal & Static Accessors
@@ -466,7 +487,7 @@ fun createTvTypography(palette: TvColorPalette): Typography = Typography(
 object TvDimensions {
     val SafeMarginHorizontal = 38.dp
     val SafeMarginVertical = 22.dp
-    val CardSpacing = 16.dp
+    val CardSpacing get() = TvLook.gap
     val ShelfSpacing = 24.dp
     val TopNavBarHeight = 51.dp
 
@@ -483,21 +504,21 @@ object TvDimensions {
  */
 object TvGlass {
     /** Resting fill for buttons, rows, the tab bar's capsule. */
-    val Fill = Color.White.copy(alpha = 0.10f)
+    val Fill get() = Color.White.copy(alpha = 0.10f * TvPrefs.glass.value)
     /** Resting fill for a primary button, a touch brighter than [Fill]. */
-    val FillStrong = Color.White.copy(alpha = 0.18f)
+    val FillStrong get() = Color.White.copy(alpha = 0.18f * TvPrefs.glass.value)
     /** The selected-but-unfocused tab or segment. */
-    val FillSelected = Color.White.copy(alpha = 0.28f)
+    val FillSelected get() = Color.White.copy(alpha = 0.28f * TvPrefs.glass.value.coerceAtLeast(0.7f))
     /** The tab bar's own capsule. */
-    val Bar = Color.White.copy(alpha = 0.08f)
+    val Bar get() = Color.White.copy(alpha = 0.08f * TvPrefs.glass.value)
     /** Placeholder behind artwork that hasn't loaded. */
     val Placeholder = Color(0xFF2E2F33)
     val Hairline = Color.White.copy(alpha = 0.10f)
 
-    /** The focused platter: tvOS inverts a focused control to white. */
-    val Platter = Color.White
-    val OnPlatter = Color(0xFF0C0C0E)
-    val OnPlatterSecondary = Color(0xFF0C0C0E).copy(alpha = 0.60f)
+    /** The focused platter: white as on tvOS, or the accent picked in Settings. */
+    val Platter get() = TvLook.platter
+    val OnPlatter get() = TvLook.onPlatter
+    val OnPlatterSecondary get() = TvLook.onPlatter.copy(alpha = 0.66f)
 
     val TextPrimary = Color.White
     val TextSecondary = Color.White.copy(alpha = 0.60f)
@@ -510,21 +531,35 @@ object TvGlass {
 
 /** The 10-foot type ramp, in the dp space of a 1080p panel (960 × 540 dp). */
 object TvType {
-    val LargeTitle = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W700, fontSize = 29.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp)
-    val Title = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp)
-    val Headline = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 20.sp)
-    val Body = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W500, fontSize = 14.sp, lineHeight = 18.sp)
-    val Callout = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W400, fontSize = 13.sp, lineHeight = 18.sp)
-    val CardTitle = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W500, fontSize = 12.sp, lineHeight = 15.sp)
-    val Caption = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W400, fontSize = 11.sp, lineHeight = 14.sp)
-    val Tab = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W600, fontSize = 13.sp, lineHeight = 17.sp)
+    private class Ramp(font: FontFamily) {
+        val LargeTitle = TextStyle(fontFamily = font, fontWeight = FontWeight.W700, fontSize = 29.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp)
+        val Title = TextStyle(fontFamily = font, fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp)
+        val Headline = TextStyle(fontFamily = font, fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 20.sp)
+        val Body = TextStyle(fontFamily = font, fontWeight = FontWeight.W500, fontSize = 14.sp, lineHeight = 18.sp)
+        val Callout = TextStyle(fontFamily = font, fontWeight = FontWeight.W400, fontSize = 13.sp, lineHeight = 18.sp)
+        val CardTitle = TextStyle(fontFamily = font, fontWeight = FontWeight.W500, fontSize = 12.sp, lineHeight = 15.sp)
+        val Caption = TextStyle(fontFamily = font, fontWeight = FontWeight.W400, fontSize = 11.sp, lineHeight = 14.sp)
+        val Tab = TextStyle(fontFamily = font, fontWeight = FontWeight.W600, fontSize = 13.sp, lineHeight = 17.sp)
+    }
+
+    /** Made once for a font, so a style is the same object from one read to the next. */
+    private val ramp by derivedStateOf { Ramp(TvLook.font) }
+
+    val LargeTitle: TextStyle get() = ramp.LargeTitle
+    val Title: TextStyle get() = ramp.Title
+    val Headline: TextStyle get() = ramp.Headline
+    val Body: TextStyle get() = ramp.Body
+    val Callout: TextStyle get() = ramp.Callout
+    val CardTitle: TextStyle get() = ramp.CardTitle
+    val Caption: TextStyle get() = ramp.Caption
+    val Tab: TextStyle get() = ramp.Tab
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Font Customization & CompositionLocal — Unified Apple SF Pro Display typography
 // ─────────────────────────────────────────────────────────────────────────────
 
-val LocalTvFontFamily = compositionLocalOf { TvSFProDisplay }
+val LocalTvFontFamily = compositionLocalOf<FontFamily> { TvSFProDisplay }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Theme wrapper — reacts directly to TvSettings.tvTheme
@@ -537,11 +572,7 @@ fun BitChordTvTheme(
     val tvThemeId by TvSettings.tvTheme.collectAsState()
     val tvUiScale by TvSettings.tvUiScale.collectAsState()
 
-    val palette = when (tvThemeId.lowercase()) {
-        "pure_black", "oled", "pure_black_oled" -> TvOledPalette
-        "midnight" -> TvMidnightPalette
-        else -> TvDarkPalette // Dynamic Artwork (default) — light/white mode removed
-    }
+    val palette = AppThemeOption.fromId(tvThemeId).palette()
 
     val colorScheme = darkColorScheme(
         primary = palette.accentRed,
@@ -571,7 +602,7 @@ fun BitChordTvTheme(
 
     CompositionLocalProvider(
         LocalTvColors provides palette,
-        LocalTvFontFamily provides TvSFProDisplay,
+        LocalTvFontFamily provides TvLook.font,
         LocalDensity provides scaledDensity,
     ) {
         MaterialTheme(

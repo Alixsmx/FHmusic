@@ -41,6 +41,9 @@ import com.music.bitchord.ui.tv.components.TvShelf
 import com.music.bitchord.ui.tv.components.TvShelfPlaceholder
 import com.music.bitchord.ui.tv.dialogs.TvSongMenu
 import com.music.bitchord.ui.tv.theme.TvDimensions
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.TvPrefs
+import com.music.bitchord.data.model.withoutVideos
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,7 +67,8 @@ fun TvHomeScreen(
             modifier = modifier,
         )
         is UiState.Success -> {
-            if (state.data.isEmpty()) {
+            val rows = homeRows(viewModel, state.data)
+            if (rows.isEmpty()) {
                 TvEmptyState(
                     title = "Na razie pusto",
                     message = "Zaloguj się w Ustawieniach albo sprawdź internet, aby zobaczyć polecane.",
@@ -72,7 +76,7 @@ fun TvHomeScreen(
                 )
             } else {
                 TvShelfFeed(
-                    shelves = state.data,
+                    shelves = rows,
                     loadingMore = loadingMore,
                     onNearEnd = { viewModel.loadMoreHome() },
                     onPlaySong = { song ->
@@ -81,7 +85,7 @@ fun TvHomeScreen(
                     },
                     onSongMenu = { menuSong = it },
                     onNavigateToDetail = onNavigateToDetail,
-                    picksFirst = true,
+                    picksFirst = TvPrefs.bigFirstRow.value,
                     modifier = modifier,
                 )
             }
@@ -96,6 +100,26 @@ fun TvHomeScreen(
             onNavigateToDetail = onNavigateToDetail,
             onDismiss = { menuSong = null },
         )
+    }
+}
+
+/** Home's rows less the hidden ones, what was played last ahead of them where wanted. */
+@Composable
+private fun homeRows(viewModel: MainViewModel, shelves: List<HomeShelf>): List<HomeShelf> {
+    val hidden = TvPrefs.hiddenRows.value
+    val recent = TvPrefs.recentFirst.value
+    val noVideos by AppSettings.hideHomeVideos.collectAsState()
+    val history by viewModel.history.collectAsState()
+    LaunchedEffect(recent) { if (recent) viewModel.loadHistory() }
+    return remember(shelves, hidden, recent, history, noVideos) {
+        val shown = (if (noVideos) shelves.withoutVideos() else shelves).filterNot { TvPrefs.rowHidden(it.title) }
+        val played = (history as? UiState.Success)?.data.orEmpty().distinctBy { it.videoId }.take(20)
+        if (!recent || played.isEmpty()) shown else listOf(
+            HomeShelf(
+                title = "Ostatnio słuchane",
+                items = played.map { ShelfItem(title = it.title, subtitle = it.artist, thumbnailUrl = it.thumbnailUrl, videoId = it.videoId, browseId = null) },
+            ),
+        ) + shown
     }
 }
 

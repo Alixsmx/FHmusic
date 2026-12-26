@@ -57,11 +57,9 @@ import com.music.bitchord.ui.tv.components.tvInitialFocus
 import com.music.bitchord.ui.tv.components.tvLift
 import com.music.bitchord.ui.tv.dialogs.TvAccountDialog
 import com.music.bitchord.ui.tv.personalization.AppThemeOption
-import com.music.bitchord.ui.tv.theme.TvDarkPalette
 import com.music.bitchord.ui.tv.theme.TvGlass
-import com.music.bitchord.ui.tv.theme.TvMidnightPalette
-import com.music.bitchord.ui.tv.theme.TvOledPalette
 import com.music.bitchord.ui.tv.theme.TvType
+import com.music.bitchord.ui.tv.theme.palette
 
 private enum class SetupStep { Welcome, SignIn, Appearance, Preferences, Done }
 
@@ -120,7 +118,8 @@ fun TvSetupScreen(
                 message = "Zmienisz to później w Ustawieniach.",
                 hero = {
                     Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        AppThemeOption.entries.forEach { option ->
+                        // The rest are in Settings; the first page shows what fits.
+                        AppThemeOption.entries.take(3).forEach { option ->
                             TvThemeSwatch(
                                 option = option,
                                 selected = option == theme,
@@ -255,23 +254,23 @@ private fun TvPreferencesStep(onContinue: () -> Unit) {
             ) {
                 TvListRow(
                     title = "Teksty na żywo",
-                    value = if (lyrics) "On" else "Wył.",
+                    value = if (lyrics) "Wł." else "Wył.",
                     modifier = Modifier.tvInitialFocus(),
                     onClick = { AppSettings.setSyncedLyrics(!lyrics) },
                 )
                 TvListRow(
                     title = "Animowane okładki",
-                    value = if (canvas) "On" else "Wył.",
+                    value = if (canvas) "Wł." else "Wył.",
                     onClick = { AppSettings.setAnimatedCanvas(!canvas) },
                 )
                 TvListRow(
                     title = "Automix",
-                    value = if (automix) "On" else "Wył.",
+                    value = if (automix) "Wł." else "Wył.",
                     onClick = { AppSettings.setSmartFadeEnabled(!automix) },
                 )
                 TvListRow(
                     title = "Dźwięk przestrzenny",
-                    value = if (spatial) "On" else "Wył.",
+                    value = if (spatial) "Wł." else "Wył.",
                     onClick = {
                         TvSettings.setSpatialAudioEnabled(!spatial)
                         TvSpatialAudioEngine.setEnabled(!spatial)
@@ -292,11 +291,7 @@ private fun TvThemeSwatch(
     initialFocus: Boolean,
     onClick: () -> Unit,
 ) {
-    val palette = when (option) {
-        AppThemeOption.MIDNIGHT -> TvMidnightPalette
-        AppThemeOption.PURE_BLACK -> TvOledPalette
-        AppThemeOption.DYNAMIC_ARTWORK -> TvDarkPalette
-    }
+    val palette = option.palette()
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

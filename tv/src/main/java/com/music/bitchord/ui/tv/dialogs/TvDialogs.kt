@@ -687,7 +687,7 @@ private fun TvAccountSettingsDialog(
                     TvListRow(
                         title = "Blokada aplikacji (4-cyfrowy PIN)",
                         subtitle = if (isLocked) "Blokada profilu włączona" else "Blokada profilu wyłączona",
-                        value = if (isLocked) "On" else "Wył.",
+                        value = if (isLocked) "Wł." else "Wył.",
                         leadingIcon = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                         onClick = {
                             pinError = null
@@ -1337,7 +1337,7 @@ fun TvLyricsSourcesDialog(onDismiss: () -> Unit) {
                 TvListRow(
                     title = "Wolę tekst słowo po słowie",
                     subtitle = "Szukaj tekstu słowo po słowie, zanim wybierzesz tekst wers po wersie.",
-                    value = if (wordFirst) "On" else "Wył.",
+                    value = if (wordFirst) "Wł." else "Wył.",
                     onClick = { AppSettings.setPrioritizeSyllableSync(!wordFirst) },
                 )
             }

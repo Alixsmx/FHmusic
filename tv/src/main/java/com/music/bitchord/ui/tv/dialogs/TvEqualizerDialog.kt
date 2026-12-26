@@ -122,7 +122,7 @@ fun TvEqualizerDialog(
     TvDialog(title = "Korektor", width = 512.dp, onDismissRequest = onDismiss) {
         TvListRow(
             title = "Korektor",
-            value = if (enabled) "On" else "Wył.",
+            value = if (enabled) "Wł." else "Wył.",
             modifier = Modifier.tvInitialFocus(),
             onClick = { AppSettings.setEqualizerEnabled(!enabled) },
         )

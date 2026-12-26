@@ -58,6 +58,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.tv.theme.TvGlass
+import com.music.bitchord.ui.tv.theme.TvLook
 import com.music.bitchord.ui.tv.theme.TvType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -179,7 +180,7 @@ fun TvCard(
         label = "cardFooter",
     )
 
-    Column(modifier = modifier.width(cardWidth)) {
+    Column(modifier = modifier.width(TvLook.width(cardWidth))) {
         if (!categoryLabel.isNullOrBlank()) {
             Text(
                 text = categoryLabel,
@@ -193,7 +194,7 @@ fun TvCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .tvLift(interaction, RoundedCornerShape(11.dp), focusedScale = 1.07f, elevation = 18.dp)
+                .tvLift(interaction, TvLook.control(11), focusedScale = 1.07f, elevation = 18.dp, outlined = true)
                 .tvClick(interaction, onLongClick = onLongClick, onClick = onClick)
                 .drawBehind { drawRect(footer.value) },
         ) {
@@ -278,7 +279,7 @@ fun TvButton(
     Row(
         modifier = modifier
             .heightIn(min = 37.dp)
-            .tvLift(interaction, RoundedCornerShape(10.dp), focusedScale = 1.06f, elevation = 11.dp)
+            .tvLift(interaction, TvLook.control(10), focusedScale = 1.06f, elevation = 11.dp)
             .tvPlatter(
                 interaction,
                 resting = when {

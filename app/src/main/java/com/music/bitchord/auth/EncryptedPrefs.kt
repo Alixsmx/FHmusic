@@ -31,6 +31,7 @@ internal object EncryptedPrefs {
 
     /** One store per file per process; every failed open was a Keystore round trip. */
     private val opened = HashMap<String, SharedPreferences>()
+    private val secure = HashMap<String, SharedPreferences>()
 
     @Synchronized
     fun open(context: Context, name: String, plainName: String): SharedPreferences =
@@ -41,8 +42,9 @@ internal object EncryptedPrefs {
      * fallback. Returns null when the Keystore/keyset cannot initialize or
      * read; callers must fail closed rather than write a plaintext copy.
      */
+    @Synchronized
     fun openSecure(context: Context, name: String): SharedPreferences? =
-        runCatching { create(context.applicationContext, name) }.getOrNull()
+        secure[name] ?: runCatching { create(context.applicationContext, name) }.getOrNull()?.also { secure[name] = it }
 
     private fun resolve(context: Context, name: String, plainName: String): SharedPreferences {
         val encrypted = try {

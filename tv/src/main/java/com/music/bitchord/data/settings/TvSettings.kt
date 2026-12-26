@@ -11,10 +11,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** What Now Playing draws behind the song. */
 enum class TvPlayerStyle(val label: String) {
     /** The moving mesh of the artwork's colours. */
-    DEFAULT("Default"),
+    DEFAULT("Kolory okładki"),
+
+    /** The cover itself, out of focus. */
+    COVER("Rozmyta okładka"),
+
+    /** One colour of the cover, down to black. */
+    COLOR("Jeden kolor"),
+
+    /** Nothing of its own: the pages' canvas, with its drifting background. */
+    PAGES("Tło aplikacji"),
 
     /** Pure black, so an OLED panel's pixels stay off around the cover and lyrics. */
-    AMOLED("AMOLED"),
+    AMOLED("Czarne (AMOLED)"),
 }
 
 /**

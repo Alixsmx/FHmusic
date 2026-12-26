@@ -1,3 +1,15 @@
+### FH Music 1.2.0
+- Telewizor: szybszy start i lżejsza praca. Aplikacja sama dobiera tryb do pamięci i procesora telewizora, a tryb Lekki, Zrównoważony lub Pełny wybierzesz też ręcznie
+- Telewizor: nowe ustawienia w 15 kategoriach, ponad 80 opcji, każda z krótkim opisem
+- Telewizor: 10 motywów, kolor fokusu (także z okładki), moc szkła, czcionki, wielkość i rogi okładek, ramka albo poświata zamiast uniesienia
+- Telewizor: animacja startu, przejścia między stronami i ruchome tło: zorza, gwiazdy, śnieg, bąbelki albo fale
+- Telewizor: odtwarzacz z rozmytą okładką, obracającą się płytą, zegarem i większym tekstem piosenki
+- Telewizor: kolorowe przyciski, CH+/CH− i cyfry na pilocie robią to, co wybierzesz
+- Telewizor: wygaszacz z okładką i zegarem, granie po wyjściu z aplikacji i granie od razu po uruchomieniu
+- Telewizor: strona główna z ostatnio słuchanymi, bez teledysków albo bez wybranych rzędów
+- Telefon: szybszy start, a na telefonach z małą pamięcią okładki zajmują jej mniej
+- Komputer: wydajność jednym kliknięciem: Pełna, Zrównoważona albo Najszybsza
+
 ### FH Music 1.1.6
 - Komputer: nowy czarny wygląd z Liquid Glass, z regulacją mocy i kolorem akcentu
 - Komputer: ponad 40 opcji i wyszukiwarka ustawień

@@ -14,7 +14,9 @@ import com.music.bitchord.playback.rememberMediaController
 import com.music.bitchord.playback.rememberPlayerState
 import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.theme.BitChordTheme
+import com.music.bitchord.data.settings.TvPrefs
 import com.music.bitchord.ui.tv.TvApp
+import com.music.bitchord.ui.tv.TvRemote
 import com.music.bitchord.ui.tv.display.TvRefreshRateController
 import com.music.bitchord.ui.tv.theme.BitChordTvTheme
 
@@ -54,6 +56,17 @@ class TvActivity : ComponentActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        TvRemote.onKey(event, android.os.SystemClock.elapsedRealtime()) || super.dispatchKeyEvent(event)
+
+    /** Covers go first when the box runs short; they come back from the disk. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            coil3.SingletonImageLoader.get(this).memoryCache?.clear()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -69,7 +82,7 @@ class TvActivity : ComponentActivity() {
     override fun onDestroy() {
         // Closing the app (back out of Home, or the task being swiped away)
         // pauses the music rather than leaving it playing behind the launcher.
-        if (isFinishing) {
+        if (isFinishing && !TvPrefs.playAfterExit.value) {
             runCatching {
                 val future = androidx.media3.session.MediaController.Builder(
                     applicationContext,

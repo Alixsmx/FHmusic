@@ -154,19 +154,24 @@ object InnerTubeXResolver {
         }
     }
 
-    private val http = HttpClient(OkHttp) {
-        // The shared transport, plus a look at each player answer for YouTube's
-        // own reason when it turns a client away: see [PlayabilityLog].
-        engine { preconfigured = Http.client.newBuilder().addInterceptor(PlayabilityLog.interceptor).build() }
-        install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true })
+    // Made on first use, on whatever thread resolves: the first Ktor client of a
+    // process costs most of a second on a slow box, and startup touches this object
+    // on the main thread.
+    private val http by lazy {
+        HttpClient(OkHttp) {
+            // The shared transport, plus a look at each player answer for YouTube's
+            // own reason when it turns a client away: see [PlayabilityLog].
+            engine { preconfigured = Http.client.newBuilder().addInterceptor(PlayabilityLog.interceptor).build() }
+            install(ContentNegotiation) {
+                json(Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true })
+            }
+            install(HttpTimeout) {
+                requestTimeoutMillis = 30_000
+                connectTimeoutMillis = 15_000
+                socketTimeoutMillis = 20_000
+            }
+            expectSuccess = false
         }
-        install(HttpTimeout) {
-            requestTimeoutMillis = 30_000
-            connectTimeoutMillis = 15_000
-            socketTimeoutMillis = 20_000
-        }
-        expectSuccess = false
     }
 
     private val logger = InnerTubeLogger { event ->
@@ -194,16 +199,24 @@ object InnerTubeXResolver {
             set(value) { prefs?.putString("etag", value) }
     }
 
-    private val innerTube = InnerTube(http, logger = logger)
-    private val remoteStore = RemotePlayerConfigStore(http, repository, logger)
-    private val cipherService = YouTubeCipherService(http, remoteStore, logger)
-    private val extractor = InnerTubeExtractor(
-        configParser = YtConfigParserImpl(http, innerTube, remoteStore, logger),
-        cipherService = cipherService,
-        innerTube = innerTube,
-        tokenProvider = tokenProvider,
-        logger = logger,
-    )
+    private val innerTube by lazy {
+        InnerTube(http, logger = logger)
+    }
+    private val remoteStore by lazy {
+        RemotePlayerConfigStore(http, repository, logger)
+    }
+    private val cipherService by lazy {
+        YouTubeCipherService(http, remoteStore, logger)
+    }
+    private val extractor by lazy {
+        InnerTubeExtractor(
+            configParser = YtConfigParserImpl(http, innerTube, remoteStore, logger),
+            cipherService = cipherService,
+            innerTube = innerTube,
+            tokenProvider = tokenProvider,
+            logger = logger,
+        )
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

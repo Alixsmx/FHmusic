@@ -56,9 +56,12 @@ fun compactCount(raw: String): String {
 
 /** Loaded only when requested. Counts belong to this exact upload, never a search match. */
 object SongInfoRepository {
-    private val client = HttpClient(OkHttp) {
-        engine { preconfigured = Http.client }
-        install(HttpTimeout) { requestTimeoutMillis = 15_000 }
+    // On first use: see InnerTubeXResolver.http.
+    private val client by lazy {
+        HttpClient(OkHttp) {
+            engine { preconfigured = Http.client }
+            install(HttpTimeout) { requestTimeoutMillis = 15_000 }
+        }
     }
 
     suspend fun load(song: Song): SongInfo = withContext(Dispatchers.IO) {

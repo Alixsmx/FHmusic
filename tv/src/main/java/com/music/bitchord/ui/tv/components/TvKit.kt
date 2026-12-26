@@ -90,6 +90,14 @@ import com.music.bitchord.ui.screens.MOOD_CARD_ASPECT
 import com.music.bitchord.ui.screens.MoodGenreSleeve
 import com.music.bitchord.ui.tv.theme.TvDimensions
 import com.music.bitchord.ui.tv.theme.TvGlass
+import com.music.bitchord.ui.tv.theme.TvLook
+import com.music.bitchord.data.settings.TvPerf
+import com.music.bitchord.data.settings.TvPrefs
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import com.music.bitchord.ui.tv.theme.TvType
 import kotlin.math.floor
 
@@ -112,38 +120,60 @@ fun Modifier.tvLift(
     shape: Shape,
     focusedScale: Float = 1.08f,
     elevation: Dp = 14.dp,
+    /** A cover, which takes the frame or glow picked in Settings; the rest turn to the platter. */
+    outlined: Boolean = false,
 ): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
     val chrome = LocalTvChrome.current
     val requester = remember { FocusRequester() }
     LaunchedEffect(focused) { if (focused) chrome.lastFocused = requester }
-    val scale = animateFloatAsState(
-        targetValue = when {
-            pressed -> 1f + (focusedScale - 1f) * 0.35f
-            focused -> focusedScale
-            else -> 1f
-        },
-        animationSpec = LiftSpring,
-        label = "tvLiftScale",
+    val grown = 1f + (focusedScale - 1f) * TvPrefs.focusGrowth.value
+    // One value drives growth, shadow and frame: fewer animations at once on a slow box.
+    val lift = animateFloatAsState(
+        targetValue = if (focused) (if (pressed) 0.35f else 1f) else 0f,
+        animationSpec = if (TvPerf.lively) LiftSpring else tween(70),
+        label = "tvLift",
     )
-    val shadow = animateDpAsState(
-        targetValue = if (focused && !pressed) elevation else 0.dp,
-        animationSpec = LiftDpSpring,
-        label = "tvLiftShadow",
-    )
+    val shadows = TvPerf.shadows && elevation > 0.dp
+    // Rows and pills invert on focus; the frame and the glow are for what doesn't.
+    val style = if (outlined) TvPrefs.focusStyle.value else "lift"
+    val framed = style != "lift"
     return this
         .focusRequester(requester)
         .zIndex(if (focused) 1f else 0f)
+        .then(
+            if (!framed) Modifier else Modifier.graphicsLayer {
+                scaleX = 1f + (grown - 1f) * lift.value
+                scaleY = scaleX
+            }.drawBehind {
+                val t = lift.value.coerceIn(0f, 1f)
+                if (t <= 0.01f) return@drawBehind
+                val color = TvLook.platter
+                if (style == "glow") {
+                    // Thin bands one over another: a glow without a blur, which a slow GPU can't afford.
+                    for (i in 7 downTo 1) (i * 1.6f).dp.toPx().let { frame(shape, it, it * 2f, color.copy(alpha = 0.06f * t)) }
+                }
+                frame(shape, 3.dp.toPx(), 2.5.dp.toPx(), color.copy(alpha = t))
+            },
+        )
         .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-            shadowElevation = shadow.value.toPx()
+            if (!framed) {
+                scaleX = 1f + (grown - 1f) * lift.value
+                scaleY = scaleX
+            }
+            shadowElevation = if (shadows) elevation.toPx() * lift.value.coerceIn(0f, 1f) else 0f
             this.shape = shape
             clip = true
             ambientShadowColor = Color.Black
             spotShadowColor = Color.Black
         }
+}
+
+/** An outline of [shape], [out] pixels outside it and [width] wide. */
+private fun DrawScope.frame(shape: Shape, out: Float, width: Float, color: Color) {
+    val outline = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + 2 * out, size.height + 2 * out), layoutDirection, this)
+    translate(-out, -out) { drawOutline(outline, color, style = Stroke(width)) }
 }
 
 /** Click (and optional long-press) with no ripple; on TV this is also the focus target. */
@@ -174,7 +204,7 @@ fun Modifier.tvPlatter(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val color = animateColorAsState(
         targetValue = if (isFocused) focused else resting,
-        animationSpec = tween(140),
+        animationSpec = tween(if (TvPerf.lively) 140 else 50),
         label = "tvPlatter",
     )
     return drawBehind { drawRect(color.value) }
@@ -223,7 +253,7 @@ fun TvChromeScrollEffect(state: LazyListState) {
     LaunchedEffect(scrolled, chrome.epoch) { chrome.contentScrolled = scrolled }
     val seen = remember { chrome.scrollToTopRequests }
     val requests = chrome.scrollToTopRequests
-    LaunchedEffect(requests) { if (requests != seen) state.animateScrollToItem(0) }
+    LaunchedEffect(requests) { if (requests != seen) { if (TvPerf.lively) state.animateScrollToItem(0) else state.scrollToItem(0) } }
 }
 
 @Composable
@@ -235,7 +265,7 @@ fun TvChromeScrollEffect(state: LazyGridState) {
     LaunchedEffect(scrolled, chrome.epoch) { chrome.contentScrolled = scrolled }
     val seen = remember { chrome.scrollToTopRequests }
     val requests = chrome.scrollToTopRequests
-    LaunchedEffect(requests) { if (requests != seen) state.animateScrollToItem(0) }
+    LaunchedEffect(requests) { if (requests != seen) { if (TvPerf.lively) state.animateScrollToItem(0) else state.scrollToItem(0) } }
 }
 
 /** For screens that never scroll under the bar (two-pane Library, Settings). */
@@ -314,7 +344,7 @@ fun <T> TvRow(
         }
         if (next != first || state.firstVisibleItemIndex != next || state.firstVisibleItemScrollOffset != 0) {
             first = next
-            state.animateScrollToItem(next)
+            if (TvPerf.lively) state.animateScrollToItem(next) else state.scrollToItem(next)
         }
     }
 
@@ -388,28 +418,34 @@ fun ProvideTvFeedScrolling(anchor: Dp, content: @Composable () -> Unit) {
 fun TvArtwork(
     url: String?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(10.dp),
-    px: Int = 544,
+    shape: Shape = TvLook.card,
+    px: Int = TvPerf.coverPx,
     glyph: ImageVector = Icons.Rounded.MusicNote,
 ) {
     val model = remember(url, px) { url.artworkAt(px) ?: url }
     Box(
         modifier = modifier
-            .clip(shape)
+            // A rectangle needs no clip, and most covers sit in a layer that clips already.
+            .then(if (shape === RectangleShape) Modifier else Modifier.clip(shape))
             .background(TvGlass.Placeholder),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = glyph,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.22f),
-            modifier = Modifier.fillMaxSize(0.34f),
-        )
+        // Gone once the cover covers it: nothing is drawn twice.
+        var loaded by remember(model) { mutableStateOf(false) }
+        if (!loaded) {
+            Icon(
+                imageVector = glyph,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.22f),
+                modifier = Modifier.fillMaxSize(0.34f),
+            )
+        }
         if (!model.isNullOrBlank()) {
             AsyncImage(
                 model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                onSuccess = { loaded = true },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -436,29 +472,31 @@ fun TvLockup(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = if (circle) CircleShape else RoundedCornerShape(10.dp)
+    val shape = if (circle) CircleShape else TvLook.card
+    val wide = TvLook.width(width)
+    val captions = TvPrefs.captions.value
     val captionDrop = animateDpAsState(if (focused) 7.dp else 0.dp, LiftDpSpring, label = "captionDrop")
 
     Column(
         // Dp.Unspecified fills the cell it's given — a grid column rather than a shelf slot.
-        modifier = modifier.then(if (width != Dp.Unspecified) Modifier.width(width) else Modifier.fillMaxWidth()),
+        modifier = modifier.then(if (wide != Dp.Unspecified) Modifier.width(wide) else Modifier.fillMaxWidth()),
         horizontalAlignment = if (circle) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
-                .tvLift(interaction, shape)
+                .tvLift(interaction, shape, outlined = true)
                 .tvClick(interaction, onLongClick = onLongClick, onClick = onClick),
         ) {
             TvArtwork(
                 url = artworkUrl,
-                shape = shape,
+                shape = RectangleShape,
                 modifier = Modifier.fillMaxSize(),
             )
             overlay?.invoke(this)
         }
-        Column(
+        if (captions != "none") Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = captionDrop.value.toPx() }
@@ -473,7 +511,7 @@ fun TvLockup(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = if (circle) TextAlign.Center else TextAlign.Start,
             )
-            if (!subtitle.isNullOrBlank()) {
+            if (captions == "full" && !subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = TvType.Caption,
@@ -692,7 +730,7 @@ fun TvListRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 42.dp)
-            .tvLift(interaction, RoundedCornerShape(11.dp), focusedScale = 1.03f, elevation = 11.dp)
+            .tvLift(interaction, TvLook.control(11), focusedScale = 1.03f, elevation = 11.dp)
             .tvPlatter(interaction, resting = resting)
             .tvClick(interaction, enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
@@ -780,7 +818,7 @@ fun TvSongRow(
         modifier = modifier
             .fillMaxWidth()
             .height(if (showArtwork) 48.dp else 42.dp)
-            .tvLift(interaction, RoundedCornerShape(10.dp), focusedScale = 1.025f, elevation = 10.dp)
+            .tvLift(interaction, TvLook.control(10), focusedScale = 1.025f, elevation = 10.dp)
             .tvPlatter(interaction, resting = Color.Transparent)
             .tvClick(interaction, onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 11.dp),
@@ -847,7 +885,7 @@ fun TvMoodCard(
         titleStyle = TvType.Body.copy(fontSize = 14.sp),
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
-            .tvLift(interaction, RoundedCornerShape(13.dp), focusedScale = 1.07f)
+            .tvLift(interaction, TvLook.control(13), focusedScale = 1.07f, outlined = true)
             .tvClick(interaction, onClick = onClick),
     )
 }
@@ -914,7 +952,7 @@ fun TvShelfPlaceholder(
                     modifier = Modifier
                         .width(width)
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(TvLook.card)
                         .background(Color.White.copy(alpha = 0.06f)),
                 )
             }
@@ -979,7 +1017,7 @@ fun TvTextField(
             }
             .fillMaxWidth()
             .height(43.dp)
-            .tvLift(interaction, RoundedCornerShape(10.dp), focusedScale = 1.03f, elevation = 11.dp)
+            .tvLift(interaction, TvLook.control(10), focusedScale = 1.03f, elevation = 11.dp)
             .tvPlatter(interaction, resting = TvGlass.Fill),
         decorationBox = { inner ->
             Row(

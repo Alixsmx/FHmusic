@@ -234,7 +234,7 @@ fun TvSongActionMenuDialog(
             item {
                 TvListRow(
                     title = "Wyłącznik czasowy",
-                    value = if (sleepDeadline != null || sleepAfterTrack) "On" else "Wył.",
+                    value = if (sleepDeadline != null || sleepAfterTrack) "Wł." else "Wył.",
                     trailingIcon = Icons.Rounded.Timer,
                     onClick = { sheet = SongSheet.Sleep },
                 )
@@ -242,7 +242,7 @@ fun TvSongActionMenuDialog(
             item {
                 TvListRow(
                     title = "Szczegóły dźwięku",
-                    value = if (nerdStats) "On" else "Wył.",
+                    value = if (nerdStats) "Wł." else "Wył.",
                     trailingIcon = Icons.Rounded.Info,
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
                 )

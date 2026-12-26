@@ -94,7 +94,12 @@ import com.music.bitchord.sharedui.resources.ic_player_pause
 import com.music.bitchord.sharedui.resources.ic_player_play
 import com.music.bitchord.sharedui.resources.ic_player_previous
 import com.music.bitchord.ui.icons.BitChordIcons
+import coil3.request.transformations
+import com.music.bitchord.data.settings.TvPerf
 import com.music.bitchord.data.settings.TvPlayerStyle
+import com.music.bitchord.data.settings.TvPrefs
+import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.tv.components.rememberDominantCardColor
 import com.music.bitchord.ui.player.ArtworkMeshBackdrop
 import com.music.bitchord.ui.player.CanvasArtworkPlayer
 import com.music.bitchord.ui.player.SyncedLyricsPanel
@@ -132,16 +137,40 @@ fun TvPlayerBackground(
         Box(modifier = modifier.fillMaxSize().background(Color.Black))
         return
     }
-    val mesh = rememberArtworkMesh(imageUrl = artworkUrl)
+    val coverContext = androidx.compose.ui.platform.LocalContext.current
+    val mesh = if (style == TvPlayerStyle.DEFAULT) rememberArtworkMesh(imageUrl = artworkUrl) else null
     Box(modifier = modifier.fillMaxSize()) {
-        ArtworkMeshBackdrop(
-            mesh = mesh,
-            modifier = Modifier.fillMaxSize(),
-        )
+        when (style) {
+            // Blurred once per cover, on a picture this small in no time; drawn as a plain image.
+            TvPlayerStyle.COVER -> coil3.compose.AsyncImage(
+                model = coverContext.let { context ->
+                    remember(artworkUrl) {
+                        coil3.request.ImageRequest.Builder(context)
+                            .data(artworkUrl.artworkAt(120) ?: artworkUrl)
+                            .size(64)
+                            .transformations(SoftCover)
+                            .build()
+                    }
+                },
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                modifier = Modifier.fillMaxSize().background(Color(0xFF101012)),
+            )
+            TvPlayerStyle.COLOR -> {
+                val color by androidx.compose.animation.animateColorAsState(rememberDominantCardColor(artworkUrl), tween(700), label = "playerColor")
+                Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(color, Color(0xFF08080A)))) })
+            }
+            TvPlayerStyle.PAGES -> Unit
+            else -> ArtworkMeshBackdrop(
+                mesh = mesh,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.22f)),
+                .background(Color.Black.copy(alpha = TvPrefs.dim.value / 100f)),
         )
     }
 }
@@ -169,7 +198,8 @@ internal fun TvNowPlayingStage(
 ) {
     // While the transport is up the lyrics fade out above it rather than run under it.
     val underControls by animateFloatAsState(if (controlsVisible) 1f else 0f, tween(320), label = "lyricsFade")
-    val canvasEnabled by AppSettings.animatedCanvas.collectAsState()
+    val canvasWanted by AppSettings.animatedCanvas.collectAsState()
+    val canvasEnabled = canvasWanted && TvPerf.canvas
     val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsState()
     var canvas by remember(song.videoId) { mutableStateOf<CanvasArtwork?>(null) }
     LaunchedEffect(song.videoId, canvasEnabled, disableSpotifyCanvas) {
@@ -179,14 +209,30 @@ internal fun TvNowPlayingStage(
     val side by animateFloatAsState(if (showLyrics) 1f else 0f, tween(520), label = "artToSide")
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val centredSize = (maxHeight * 0.62f).coerceAtMost(320.dp)
-        val sideSize = (maxHeight * 0.54f).coerceAtMost(272.dp)
-        val sideStart = 51.dp
+        val grown = TvPrefs.coverScale.value
+        val centredSize = (maxHeight * 0.62f).coerceAtMost(320.dp) * grown
+        val sideSize = (maxHeight * 0.54f).coerceAtMost(272.dp) * grown
+        // The cover's side: the lyrics take the other one.
+        val right = TvPrefs.coverSide.value == "right"
+        val sideStart = if (right) maxWidth - sideSize - 51.dp else 51.dp
         val lift = 21.dp // sit a little above centre, clear of the transport
         val centredX = (maxWidth - centredSize) / 2
         val centredY = (maxHeight - centredSize) / 2 - lift
         val sideY = (maxHeight - sideSize) / 2 - lift
-        val shape = RoundedCornerShape(11.dp)
+        val disc = TvPrefs.coverShape.value == "disc"
+        val shape = when (TvPrefs.coverShape.value) {
+            "disc" -> CircleShape
+            "square" -> RectangleShape
+            else -> RoundedCornerShape(11.dp)
+        }
+        // A record turns while the music plays; read in the layer alone.
+        val turn = remember { Animatable(0f) }
+        LaunchedEffect(disc, isPlaying) {
+            if (disc && isPlaying && TvPerf.lively) while (true) {
+                turn.animateTo(turn.value + 360f, tween(24_000, easing = androidx.compose.animation.core.LinearEasing))
+                turn.snapTo(turn.value % 360f)
+            }
+        }
 
         Box(
             modifier = Modifier
@@ -199,20 +245,21 @@ internal fun TvNowPlayingStage(
                     scaleY = scale
                     translationX = lerp(0f, (sideStart - centredX).toPx(), side)
                     translationY = lerp(0f, (sideY - centredY).toPx(), side)
-                    shadowElevation = 29.dp.toPx()
+                    shadowElevation = if (TvPerf.shadows) 29.dp.toPx() else 0f
                     this.shape = shape
                     clip = true
                 },
         ) {
-            TvArtwork(url = song.thumbnailUrl, px = 720, shape = RectangleShape, modifier = Modifier.fillMaxSize())
-            canvas?.takeIf { !disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY }?.let {
+            TvArtwork(url = song.thumbnailUrl, px = TvPerf.largeCoverPx, shape = RectangleShape, modifier = Modifier.fillMaxSize().graphicsLayer { rotationZ = if (disc) turn.value else 0f })
+            if (disc) Box(Modifier.align(Alignment.Center).size(centredSize * 0.13f).clip(CircleShape).background(Color.Black))
+            canvas?.takeIf { !disc }?.takeIf { !disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY }?.let {
                 CanvasArtworkPlayer(canvas = it, isPlaying = isPlaying, modifier = Modifier.fillMaxSize())
             }
         }
 
         // With the transport away, the song is named under the cover: the title and
         // artist the transport carries, riding the same glide to the side.
-        val captionShown by animateFloatAsState(if (controlsVisible) 0f else 1f, tween(320), label = "captionFade")
+        val captionShown by animateFloatAsState(if (controlsVisible || !TvPrefs.titleUnderCover.value) 0f else 1f, tween(320), label = "captionFade")
         if (captionShown > 0f) {
             val captionGap = 14.dp
             val sideCaptionY = sideY + sideSize + captionGap
@@ -255,7 +302,7 @@ internal fun TvNowPlayingStage(
         if (showLyrics || side > 0f) {
             Box(
                 modifier = Modifier
-                    .padding(start = sideStart + sideSize + 51.dp, end = 38.dp)
+                    .padding(start = if (right) 38.dp else sideStart + sideSize + 51.dp, end = if (right) sideSize + 102.dp else 38.dp)
                     .fillMaxHeight()
                     .graphicsLayer {
                         alpha = side
@@ -282,8 +329,9 @@ internal fun TvNowPlayingStage(
                 // length. Shrink only the glyphs: density stays whole, so its
                 // dp geometry still lands on pixels.
                 val density = LocalDensity.current
-                val lyricDensity = remember(density) {
-                    Density(density = density.density, fontScale = density.fontScale * LYRIC_FONT_SCALE)
+                val lyricSize = TvPrefs.lyricSize.value
+                val lyricDensity = remember(density, lyricSize) {
+                    Density(density = density.density, fontScale = density.fontScale * LYRIC_FONT_SCALE * lyricSize)
                 }
                 CompositionLocalProvider(LocalDensity provides lyricDensity) {
                     SyncedLyricsPanel(
@@ -482,8 +530,13 @@ private fun TvScrubber(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val frame = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(isPlaying) {
-        if (isPlaying) while (true) withFrameNanos { frame.longValue = it }
+    // On a slow box the bar steps a few times a second: nobody sees it glide a pixel at a time.
+    val everyFrame = TvPerf.tier != TvPerf.Tier.LITE
+    LaunchedEffect(isPlaying, everyFrame) {
+        if (isPlaying) while (true) {
+            withFrameNanos { frame.longValue = it }
+            if (!everyFrame) delay(200)
+        }
     }
     val thickness by animateDpAsState(if (focused) 6.dp else 4.dp, tween(160), label = "scrubThickness")
 
@@ -496,8 +549,8 @@ private fun TvScrubber(
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (event.nativeKeyEvent.keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT -> { onScrub(-10_000L); true }
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> { onScrub(10_000L); true }
+                        KeyEvent.KEYCODE_DPAD_LEFT -> { onScrub(-TvPrefs.scrubStep.value * 1000L); true }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> { onScrub(TvPrefs.scrubStep.value * 1000L); true }
                         KeyEvent.KEYCODE_DPAD_DOWN -> { onDown(); true }
                         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                             onSelect(); true
@@ -568,7 +621,11 @@ private fun TvScrubTimes(
             TvActivityIndicator(size = 13.dp, modifier = Modifier.align(Alignment.Center))
         }
         Text(
-            text = if (durationMs > 0) "-" + formatClock((durationMs - shownMs).coerceAtLeast(0L)) else "",
+            text = when {
+                durationMs <= 0 -> ""
+                TvPrefs.remaining.value -> "-" + formatClock((durationMs - shownMs).coerceAtLeast(0L))
+                else -> formatClock(durationMs)
+            },
             style = TvType.Caption,
             color = TvGlass.TextSecondary,
             modifier = Modifier.align(Alignment.CenterEnd),
@@ -841,4 +898,37 @@ internal fun TvNothingPlaying(onBrowse: () -> Unit, modifier: Modifier = Modifie
         Spacer(modifier = Modifier.height(21.dp))
         TvButton(text = "Przeglądaj muzykę", onClick = onBrowse, modifier = Modifier.width(208.dp).tvInitialFocus())
     }
+}
+
+/** A cover out of focus: brought to 64 pixels and averaged three times each way. */
+private object SoftCover : coil3.transform.Transformation() {
+    override val cacheKey = "tv-soft-cover"
+
+    override suspend fun transform(input: android.graphics.Bitmap, size: coil3.size.Size): android.graphics.Bitmap {
+        val n = 64
+        val small = android.graphics.Bitmap.createScaledBitmap(input, n, n, true)
+        var from = IntArray(n * n).also { small.getPixels(it, 0, n, 0, 0, n, n) }
+        // Each pass writes its rows as columns, so an even number leaves the picture upright.
+        repeat(6) { from = averaged(from, n, 5) }
+        return android.graphics.Bitmap.createBitmap(from, n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    }
+}
+
+/** [pixels] averaged along each row over [reach] either side, turned on its diagonal. */
+internal fun averaged(pixels: IntArray, n: Int, reach: Int): IntArray {
+    val out = IntArray(n * n)
+    val span = 2 * reach + 1
+    for (y in 0 until n) for (x in 0 until n) {
+        var r = 0
+        var g = 0
+        var b = 0
+        for (d in -reach..reach) {
+            val c = pixels[y * n + (x + d).coerceIn(0, n - 1)]
+            r += c shr 16 and 255
+            g += c shr 8 and 255
+            b += c and 255
+        }
+        out[x * n + y] = (255 shl 24) or (r / span shl 16) or (g / span shl 8) or (b / span)
+    }
+    return out
 }
