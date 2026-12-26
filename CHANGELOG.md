@@ -1,3 +1,9 @@
+### FH Music 1.1.5
+- Komputer: nowe logowanie kodem w Twojej przeglądarce, bez błędu „Ta przeglądarka może nie być bezpieczna”
+- Komputer: Twoje playlisty z YouTube, także prywatne, oraz polubione
+- Komputer: na głównej utwory podobne do tych, których słuchasz
+- Telefon i telewizor: bez zmian
+
 ### FH Music 1.1.4
 - Komputer: logowanie jednym przyciskiem, a potem Twoje playlisty, polubione i polecane z YouTube Music
 - Komputer: nowy wygląd, kolory z okładek i pełny ekran z tekstem piosenki

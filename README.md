@@ -68,7 +68,7 @@ Działa na telewizorach i przystawkach z Androidem 8.0 lub nowszym. Telewizory S
 1. Pobierz [instalator na Windows](https://github.com/Alixsmx/FHmusic/releases/latest) i uruchom go. Aplikacja zainstaluje się sama i zrobi skrót na pulpicie.
 2. Jeśli Windows pokaże niebieskie okno, kliknij **Więcej informacji**, a potem **Uruchom mimo to**. Pojawia się, bo instalator nie ma płatnego certyfikatu.
 
-W środku: wyszukiwarka YouTube Music, albumy i playlisty, własne playlisty, teksty piosenek, pliki z komputera i Replay. Muzyka gra dalej po zamknięciu okna (ikona przy zegarze), działają klawisze multimedialne, a nowe wersje pobierają się same. Konto nie jest potrzebne, ale po zalogowaniu przez Google zobaczysz swoje playlisty, polubione i polecane z YouTube Music.
+W środku: wyszukiwarka YouTube Music, albumy i playlisty, własne playlisty, teksty piosenek, pliki z komputera i Replay. Muzyka gra dalej po zamknięciu okna (ikona przy zegarze), działają klawisze multimedialne, a nowe wersje pobierają się same. Konto nie jest potrzebne, ale po zalogowaniu kodem w przeglądarce zobaczysz swoje playlisty i polubione z YouTube.
 
 ### Czym różni się wersja w przeglądarce?
 

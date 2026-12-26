@@ -36,7 +36,7 @@ let podRzad = 0;
 async function nieGra(nr) {
   if (nr !== proba) return; ustawGra(false); document.body.classList.remove('laduje');
   if (!navigator.onLine) return powiedz('Brak internetu');
-  if (silnik === 'zapas' && await fh.wolaj('zapas', 'robot')) { swieze = true; if (KONTO) return powiedz('YouTube chwilowo blokuje odtwarzanie. Spróbuj za kilka minut'); return witaj('YouTube prosi o logowanie', 'Chce sprawdzić, że nie jesteś robotem. Zaloguj się raz, a muzyka ruszy.'); }
+  if (silnik === 'zapas' && await fh.wolaj('zapas', 'robot')) { swieze = true; return powiedz('YouTube chwilowo blokuje granie w tej sieci. Wyłącz VPN albo spróbuj za kilka minut'); }
   if (nr !== proba) return;
   if (++podRzad < 4 && Q.i < Q.lista.length - 1) { powiedz(`„${Q.teraz.tytul}” jest niedostępny, gram następny`); skok(1); } else { podRzad = 0; powiedz('Nie udało się odtworzyć'); }
 }
@@ -156,7 +156,8 @@ function kafel(p, l) {
   return el('button', { className: 'kafel ' + p.typ, onclick: graj, title: p.tytul, oncontextmenu: e => { if (p.typ === 'yt') { e.preventDefault(); menuUtworu(e.clientX, e.clientY, p); } } },
     el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }, p.typ !== 'wykonawca' ? el('i', { innerHTML: '<svg viewBox="0 0 24 24"><path d="M7 4.500v15L20 12z"/></svg>', onclick: e => { e.stopPropagation(); p.typ === 'yt' ? graj() : grajStrone(p.id); } }) : null), el('b', { textContent: p.tytul }), el('small', { textContent: p.autor }));
 }
-async function grajStrone(id) { try { const s = await siec('otworz', id), u = utworyZ(s); u.length ? zagraj(u) : idz('strona', id); } catch { powiedz('Nie udało się wczytać'); } }
+async function grajStrone(id) { try { const s = await wezStrone(id), u = utworyZ(s); u.length ? zagraj(u) : idz('strona', id); } catch { powiedz('Nie udało się wczytać'); } }
+const wezStrone = id => { const m = ZKONTA.find(p => p.id === id); return m ? siec('moja', id, m.tytul) : siec('otworz', id); };
 const utworyZ = s => s.polki.find(p => p.pozycje[0]?.typ === 'yt')?.pozycje.filter(x => x.typ === 'yt') ?? [];
 const STRZALKA = '<svg viewBox="0 0 24 24"><path d="M8.500 4 16.500 12l-8 8-1.900-1.900 6.100-6.100-6.100-6.100z"/></svg>';
 function karuzela(l) { const k = el('div', { className: 'karuzela' }, l.map(x => kafel(x))), s = o => el('button', { innerHTML: STRZALKA, ariaLabel: o < 0 ? 'W lewo' : 'W prawo', onclick: () => k.scrollBy({ left: o * k.clientWidth * .85 }) }); return el('div', { className: 'polka' }, s(-1), k, s(1)); }
@@ -183,7 +184,7 @@ function rysujBok() {
   $$('#bok [data-w]').forEach(b => b.toggleAttribute('aria-current', b.dataset.w === W.co)); $('#cofnij').disabled = !slad.length;
   const poz = (tytul, opis, img, co, x) => { const b = el('button', { className: 'lista', title: tytul, onclick: () => idz(co, x) }, el('div', { className: 'art', css: { backgroundImage: tlo(img) } }), el('div', {}, el('b', { textContent: tytul }), el('small', { textContent: opis }))); b.toggleAttribute('aria-current', W.co === co && W.x === x); return b; };
   const l = [...D.playlisty.map(p => poz(p.tytul, liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), p.utwory[0]?.img, 'playlista', p.id)), ...ZKONTA.map(p => poz(p.tytul, p.autor || 'YouTube Music', p.img, 'strona', p.id))];
-  $('#playlisty').replaceChildren(...(l.length ? l : [el('small', { textContent: KONTO ? 'Kliknij +, żeby zrobić pierwszą playlistę.' : 'Kliknij + albo zaloguj się, żeby zobaczyć playlisty z YouTube Music.', css: { display: 'block', padding: '6px 12px' } })]));
+  $('#playlisty').replaceChildren(...(l.length ? l : [el('small', { textContent: KONTO ? 'Kliknij +, żeby zrobić pierwszą playlistę.' : 'Kliknij + albo zaloguj się, żeby zobaczyć playlisty z YouTube.', css: { display: 'block', padding: '6px 12px' } })]));
 }
 function naglowek(n, podpis, akcje) { ton(n.img); return el('div', { className: 'naglowek' + (/^UC/.test(n.id ?? '') ? ' okragly' : '') }, el('div', { className: 'art', css: { backgroundImage: tlo(n.img) } }), el('div', {}, el('h1', { textContent: n.tytul }), el('p', { textContent: podpis }), el('div', { className: 'rzad' }, akcje))); }
 const doGrania = l => l.length ? [guzik('Odtwórz', () => zagraj(l), true), guzik('Losowo', () => { losowo = true; $('#losowo').ariaPressed = 'true'; zagraj([...l].sort(() => Math.random() - .5)); })] : [];
@@ -192,7 +193,9 @@ const WIDOKI = {
     const o = D.historia.slice(0, 12), g = ['Dobrej nocy', 'Dzień dobry', 'Dzień dobry', 'Dobry wieczór'][Math.floor(new Date().getHours() / 6)];
     ton(o[0]?.img); const start = [el('h1', { textContent: g + (KONTO?.nazwa ? ', ' + KONTO.nazwa.split(' ')[0] : '') }), o.length ? el('div', { className: 'szybkie' }, o.slice(0, 8).map((u, i) => el('button', { className: 'szybki', title: u.tytul, onclick: () => zagraj(o, i) }, el('div', { className: 'art', css: { backgroundImage: tlo(u.img) } }), el('span', { textContent: u.tytul })))) : null];
     try { W.dane ??= await siec('glowna'); } catch (e) { return [...start, brak()]; }
-    return [...start, ...W.dane.flatMap(polka)];
+    // Bez zgadywania: podobne do tego, czego naprawdę słuchasz.
+    const s = o.filter(u => u.typ === 'yt').slice(0, 2); W.podobne ??= await Promise.all(s.map(u => siec('radio', u.id).then(p => ({ tytul: 'Podobne do: ' + u.tytul, kafle: true, pozycje: p.filter(x => x.id !== u.id).slice(0, 16) })).catch(() => null)));
+    return [...start, ...W.podobne.filter(p => p?.pozycje.length).flatMap(polka), ...W.dane.flatMap(polka)];
   },
   async szukaj() {
     ton(); const { x: q, rodzaj = '' } = W; if (!q) { $('#pole').focus(); return [pusto('Czego posłuchamy?', 'Wpisz tytuł, wykonawcę albo wklej link z YouTube.')]; }
@@ -203,11 +206,11 @@ const WIDOKI = {
     return [filtry, ...W.dane.flatMap(p => siatka ? [el('div', { className: 'siatka', css: { marginTop: '18px' } }, p.pozycje.map(x => kafel(x)))] : p.pozycje.some(x => x.typ !== 'yt') && p.pozycje.some(x => x.typ === 'yt') ? [el('h2', { textContent: p.tytul }), karuzela(p.pozycje.filter(x => x.typ !== 'yt')), ...lista(p.pozycje.filter(x => x.typ === 'yt'))] : polka(p))];
   },
   async strona() {
-    try { W.dane ??= await siec('otworz', W.x); } catch { return [brak()]; }
+    try { W.dane ??= await wezStrone(W.x); } catch { return [brak()]; }
     const s = W.dane, u = utworyZ(s), ile = u.length;
     return [naglowek(s, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), ile ? guzik('Zapisz jako playlistę', () => { nowaPlaylista(u, s.tytul); powiedz('Zapisano w playlistach'); }) : null]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
   },
-  async polubione() { let l = D.polubione; if (KONTO) { try { W.dane ??= await siec('otworz', 'VLLM'); } catch {} const z = W.dane ? utworyZ(W.dane) : [], mam = new Set(l.map(u => u.id)); z.forEach(u => mam.has(u.id) || D.polubione.push(czysty(u))); zapisz(); l = D.polubione; } return [naglowek({ tytul: 'Polubione', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), doGrania(l)), ...(l.length ? lista(l) : [pusto('Jeszcze nic tu nie ma', 'Kliknij serce przy utworze, a trafi tutaj.')])]; },
+  polubione() { const l = D.polubione; return [naglowek({ tytul: 'Polubione', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), doGrania(l)), ...(l.length ? lista(l) : [pusto('Jeszcze nic tu nie ma', 'Kliknij serce przy utworze, a trafi tutaj.')])]; },
   historia() { const l = D.historia; return [naglowek({ tytul: 'Ostatnio grane', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), [...doGrania(l), l.length ? guzik('Wyczyść', () => { D.historia = []; zapisz(); rysuj(); }) : null]), ...lista(l)]; },
   playlista() {
     const p = D.playlisty.find(z => z.id === W.x); if (!p) { W = { co: 'glowna' }; return WIDOKI.glowna(); }
@@ -233,13 +236,13 @@ const WIDOKI = {
   ustawienia() {
     ton();
     const u = (t, o, wl, f) => el('label', { className: 'ust' }, el('div', {}, t, el('small', { textContent: o })), el('input', { type: 'checkbox', checked: wl, onchange: e => f(e.target.checked) })), ust = (k, v) => { D.ust[k] = v; zapisz(); };
-    return [el('h1', { textContent: 'Ustawienia', css: { marginBottom: '18px' } }), KONTO ? el('div', { className: 'ust' }, el('div', { className: 'rzad' }, KONTO.zdjecie ? el('img', { src: KONTO.zdjecie, alt: '' }) : null, el('div', {}, KONTO.nazwa, el('small', { textContent: 'Zalogowano przez Google' }))), guzik('Wyloguj', wyloguj)) : el('div', { className: 'ust' }, el('div', {}, 'Konto YouTube', el('small', { textContent: 'Playlisty, polubione i polecane z YouTube Music.' })), guzik('Zaloguj się', zaloguj, true)), u('Graj w tle po zamknięciu okna', 'Krzyżyk chowa aplikację do ikony przy zegarze.', D.ust.zasobnik !== false, v => ust('zasobnik', v)), u('Uruchamiaj razem z komputerem', 'Startuje schowana przy zegarze.', D._autostart, v => { D._autostart = v; fh.wolaj('autostart', v); }), u('Graj podobne utwory', 'Gdy kolejka się skończy, muzyka leci dalej.', D.ust.radio !== false, v => ust('radio', v)),
+    return [el('h1', { textContent: 'Ustawienia', css: { marginBottom: '18px' } }), KONTO ? el('div', { className: 'ust' }, el('div', { className: 'rzad' }, KONTO.zdjecie ? el('img', { src: KONTO.zdjecie, alt: '' }) : null, el('div', {}, KONTO.nazwa, el('small', { textContent: 'Zalogowano przez Google' }))), guzik('Wyloguj', wyloguj)) : el('div', { className: 'ust' }, el('div', {}, 'Konto YouTube', el('small', { textContent: 'Twoje playlisty i polubione z YouTube.' })), guzik('Zaloguj się', zaloguj, true)), u('Graj w tle po zamknięciu okna', 'Krzyżyk chowa aplikację do ikony przy zegarze.', D.ust.zasobnik !== false, v => ust('zasobnik', v)), u('Uruchamiaj razem z komputerem', 'Startuje schowana przy zegarze.', D._autostart, v => { D._autostart = v; fh.wolaj('autostart', v); }), u('Graj podobne utwory', 'Gdy kolejka się skończy, muzyka leci dalej.', D.ust.radio !== false, v => ust('radio', v)),
       el('h2', { textContent: 'O aplikacji' }), el('p', { textContent: 'FH Music ' + D._wersja + '. Biblioteka i statystyki są tylko na tym komputerze.', css: { marginBottom: '14px', color: 'var(--cichy)' } }), el('div', { className: 'rzad' }, guzik('Discord', () => open('https://discord.gg/vkRAj2PfSE')), guzik('Zgłoś problem', () => open('https://github.com/Alixsmx/FHmusic/issues/new')), guzik('Kod źródłowy', () => open('https://github.com/Alixsmx/FHmusic')))];
   },
 };
 const brak = () => pusto(navigator.onLine ? 'Nie udało się wczytać' : 'Brak internetu', navigator.onLine ? 'YouTube Music nie odpowiada.' : 'Twoje pliki z komputera dalej działają.', guzik('Spróbuj ponownie', rysuj, true));
 async function rysuj() {
-  const nr = ++nrWidoku, t = $('#tresc'), w = W; rysujBok(); if (!w.dane && ['glowna', 'strona', 'szukaj', 'polubione'].includes(w.co) && (w.co !== 'polubione' || KONTO) && (w.co !== 'szukaj' || w.x)) t.replaceChildren(czeka());
+  const nr = ++nrWidoku, t = $('#tresc'), w = W; rysujBok(); if (!w.dane && ['glowna', 'strona', 'szukaj'].includes(w.co) && (w.co !== 'szukaj' || w.x)) t.replaceChildren(czeka());
   const tresc = await WIDOKI[w.co](); if (nr !== nrWidoku) return; t.replaceChildren(...tresc.flat().filter(Boolean)); t.scrollTop = w.przewin ?? 0; w.przewin = 0;
 }
 
@@ -273,19 +276,18 @@ fh.na('steruj', co => ({ graj: przelacz, dalej: () => skok(1), wstecz: () => sko
 fh.na('aktualizacja', w => { const b = $('#aktualizacja'); b.textContent = `Jest wersja ${w}. Uruchom ponownie`; b.hidden = false; b.onclick = () => zapiszTeraz().then(() => fh.wolaj('zainstaluj')); });
 
 // ── Konto ──
-function witaj(tytul = 'Witaj w FH Music', opis = 'Zaloguj się, a zobaczysz swoje playlisty, polubione i polecane z YouTube Music.') { const d = $('#witaj'); d.querySelector('h2').textContent = tytul; d.querySelector('p').textContent = opis; if (!d.open) d.showModal(); }
+function witaj(tytul = 'Witaj w FH Music', opis = 'Zaloguj się, a zobaczysz tu swoje playlisty i polubione z YouTube.') { const d = $('#witaj'); d.querySelector('h2').textContent = tytul; d.querySelector('p').textContent = opis; if (!d.open) d.showModal(); }
 $('#witaj .google').onclick = zaloguj; $('#witaj .bez').onclick = () => $('#witaj').close(); $('#witaj').onclose = () => { D.ust.witaj = true; zapisz(); };
 async function zaloguj() {
-  powiedz('Otwieram logowanie Google…'); if (!await fh.wolaj('zaloguj')) return;
-  $('#witaj').close(); if (!await wczytajKonto()) return powiedz('Google nie dokończyło logowania. Spróbuj jeszcze raz'); powiedz('Zalogowano: ' + KONTO.nazwa); if (Q.teraz) { swieze = true; S.pauza(); } W = { co: 'glowna' }; slad.length = 0; rysuj();
+  $('#witaj').close(); const d = $('#kod'); d.classList.remove('jest'); d.showModal();
+  const r = await fh.wolaj('zaloguj'); if (!d.open) return; if (r.blad) { d.close(); return powiedz('Nie udało się połączyć z YouTube. Spróbuj ponownie'); }
+  d.querySelector('output').textContent = r.ok.kod; d.classList.add('jest'); d.querySelector('.glowny').onclick = async () => { await navigator.clipboard.writeText(r.ok.kod).catch(() => {}); open(r.ok.strona); powiedz('Kod skopiowany. Wklej go na stronie Google'); };
 }
+$('#kod').onclose = () => fh.wolaj('przerwij'); $('#kod .bez').onclick = () => $('#kod').close();
+fh.na('zalogowano', async nazwa => { const d = $('#kod'), byl = d.open; if (byl) d.close(); if (!nazwa) return byl && powiedz('Kod wygasł. Spróbuj jeszcze raz'); await wczytajKonto(); powiedz('Zalogowano: ' + nazwa); W = { co: 'glowna' }; slad.length = 0; rysuj(); });
 async function wyloguj() { await fh.wolaj('wyloguj'); KONTO = null; ZKONTA = []; pokazKonto(); W = { co: 'glowna' }; slad.length = 0; rysuj(); powiedz('Wylogowano'); }
 function pokazKonto() { const b = $('#konto'); b.className = KONTO ? 'jest' : ''; b.replaceChildren(...(KONTO ? [el('img', { src: KONTO.zdjecie || 'ikona.png', alt: '' }), KONTO.nazwa.split(' ')[0]] : ['Zaloguj się'])); }
-async function wczytajKonto() {
-  if (!await fh.wolaj('zalogowany')) return false;
-  try { KONTO = await siec('konto'); } catch { return false; }
-  pokazKonto(); if (!KONTO) return false; siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); return true;
-}
+async function wczytajKonto() { KONTO = await fh.wolaj('konto'); pokazKonto(); if (KONTO) siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); }
 $('#konto').onclick = () => KONTO ? idz('ustawienia') : zaloguj();
 
 // ── Pełny widok i kolor z okładki ──
@@ -303,5 +305,5 @@ addEventListener('pagehide', zapiszTeraz); addEventListener('online', () => W.da
 (async () => {
   Object.assign(D, await fh.wolaj('dane')); wczytane = true; glos(D.glos);
   if (D.kolejka?.length) { Q.lista = D.kolejka; Q.i = Math.max(0, Math.min(D.ktory ?? 0, D.kolejka.length - 1)); swieze = true; pokazTeraz(); } else rysujPanel();
-  document.body.classList.add('stoi'); youtube().catch(() => {}); const jest = await wczytajKonto(); rysuj(); if (!jest && !D.ust.witaj && !await fh.wolaj('zalogowany')) witaj();
+  document.body.classList.add('stoi'); youtube().catch(() => {}); await wczytajKonto(); rysuj(); if (!KONTO && !D.ust.witaj) witaj();
 })();

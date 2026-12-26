@@ -27,6 +27,7 @@
       "main.js",
       "preload.js",
       "ytm.js",
+      "konto.js",
       "ui/**"
     ],
     "directories": {

@@ -1,7 +1,7 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell, dialog, globalShortcut, nativeImage, session, Notification, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, dialog, globalShortcut, nativeImage, session, Notification, powerSaveBlocker, safeStorage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ytm = require('./ytm');
+const ytm = require('./ytm'), konto = require('./konto');
 
 const IKONA = path.join(__dirname, 'ui', 'ikona.png'), PLIK = () => path.join(app.getPath('userData'), 'biblioteka.json');
 const TYPY = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png' };
@@ -62,8 +62,7 @@ function dzwiek(q, r, id) { // tylko pliki, które użytkownik sam dodał
 async function start() {
   // Strony widzą zwykłą przeglądarkę, na której ta aplikacja faktycznie stoi.
   app.userAgentFallback = app.userAgentFallback.replace(/ (fhmusic|FH ?Music|Electron)\/\S+/gi, '');
-  ytm.ustawNaglowki(naglowkiKonta);
-  wczytaj(); adres = await serwer();
+  konto.start(schowek); wczytaj(); adres = await serwer();
   Menu.setApplicationMenu(null);
   const w = dane.okno ?? {};
   okno = new BrowserWindow({
@@ -111,34 +110,15 @@ function aktualizacje() {
   sprawdz(); setInterval(sprawdz, 4 * 3600e3);
 }
 
-// ── Konto Google: logowanie na stronie Google, hasła aplikacja nie widzi ──
-const ciastka = () => session.defaultSession.cookies.get({ url: 'https://music.youtube.com' });
-const klucz = c => (c.find(x => x.name === 'SAPISID') ?? c.find(x => x.name === '__Secure-3PAPISID'))?.value;
-async function naglowkiKonta() {
-  const c = await ciastka(), k = klucz(c); if (!k) return {};
-  const t = Math.floor(Date.now() / 1000), h = crypto.createHash('sha1').update(`${t} ${k} https://music.youtube.com`).digest('hex');
-  return { Cookie: c.map(x => `${x.name}=${x.value}`).join('; '), Authorization: `SAPISIDHASH ${t}_${h}`, 'X-Goog-AuthUser': '0' };
-}
-let logowanie = null;
-ipcMain.handle('zaloguj', () => new Promise(ok => {
-  if (logowanie) { logowanie.focus(); return ok(false); }
-  const w = logowanie = new BrowserWindow({ parent: okno, modal: false, width: 480, height: 700, title: 'Logowanie do FH Music', icon: IKONA, backgroundColor: '#ffffff', autoHideMenuBar: true, minimizable: false, webPreferences: { sandbox: true, contextIsolation: true } });
-  let gotowe = false;
-  const sprawdz = async () => { // koniec, gdy Google odda ciasteczka YouTube
-    if (gotowe || w.isDestroyed() || !/^https:\/\/(music|www)\.youtube\.com\//.test(w.webContents.getURL()) || !klucz(await ciastka())) return;
-    gotowe = true; await session.defaultSession.cookies.flushStore(); if (!w.isDestroyed()) w.close(); pokaz();
-  };
-  w.on('page-title-updated', e => e.preventDefault());
-  w.webContents.on('did-navigate', sprawdz); w.webContents.on('did-finish-load', sprawdz);
-  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  w.on('closed', () => { logowanie = null; ok(gotowe); });
-  w.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&hl=pl&continue=' + encodeURIComponent('https://www.youtube.com/signin?action_handle_signin=true&app=desktop&next=https%3A%2F%2Fmusic.youtube.com%2F')).catch(() => {});
-}));
-ipcMain.handle('wyloguj', async () => {
-  zapas?.destroy(); zapas = null;
-  for (const c of await session.defaultSession.cookies.get({})) if (/(youtube|google)\./.test(c.domain) && c.name !== 'SOCS') await session.defaultSession.cookies.remove('https://' + c.domain.replace(/^\./, '') + c.path, c.name);
-});
-ipcMain.handle('zalogowany', async () => !!klucz(await ciastka()));
+// ── Konto: klucz leży na dysku zaszyfrowany kontem Windows ──
+const KLUCZ = () => path.join(app.getPath('userData'), 'konto.bin');
+const schowek = {
+  czytaj: () => safeStorage.decryptString(fs.readFileSync(KLUCZ())),
+  zapisz: t => { try { t === null ? fs.rmSync(KLUCZ(), { force: true }) : safeStorage.isEncryptionAvailable() && fs.writeFileSync(KLUCZ(), safeStorage.encryptString(t)); } catch (e) { console.error('konto', e.message); } },
+};
+ipcMain.handle('zaloguj', async () => { try { return { ok: await konto.zaloguj(nazwa => { doOkna('zalogowano', nazwa); if (nazwa) pokaz(); }) }; } catch (e) { return { blad: e.message }; } });
+ipcMain.handle('przerwij', konto.przerwij); ipcMain.handle('wyloguj', konto.wyloguj); ipcMain.handle('konto', () => konto.konto());
+for (const [co, f] of [['zapisane', konto.zapisane], ['polub', konto.polub], ['moja', konto.otworz]]) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await f(...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
 
 // ── Drugi silnik: utwory, których wydawca nie pozwala osadzać, gra ukryta strona YouTube Music ──
 const naZapasie = kod => zapas && !zapas.isDestroyed() ? zapas.webContents.executeJavaScript(kod).catch(() => null) : null;
@@ -160,7 +140,7 @@ ipcMain.handle('zapas', async (_, co, x) => {
   if (kod) return naZapasie(`(()=>{const v=document.querySelector('video');if(v){${kod}}})()`);
 });
 
-for (const co of ['szukaj', 'podpowiedzi', 'glowna', 'otworz', 'radio', 'slowa', 'konto', 'zapisane', 'polub']) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await ytm[co](...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
+for (const co of ['szukaj', 'podpowiedzi', 'glowna', 'otworz', 'radio', 'slowa']) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await ytm[co](...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
 ipcMain.handle('dane', () => ({ ...dane, _pliki: adres.pliki, _wersja: app.getVersion(), _autostart: app.getLoginItemSettings().openAtLogin }));
 ipcMain.handle('zapisz', (_, d) => zapisz({ ...dane, ...d }));
 ipcMain.handle('autostart', (_, tak) => app.setLoginItemSettings({ openAtLogin: tak, args: ['--ukryte'] }));
