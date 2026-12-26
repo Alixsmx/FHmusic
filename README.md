@@ -72,14 +72,14 @@ W środku: wyszukiwarka YouTube Music, albumy i playlisty, własne playlisty, te
 
 ### Czym różni się wersja w przeglądarce?
 
-| | Android i TV | iPhone, iPad, komputer |
+| | Android i TV | iPhone, iPad i przeglądarka |
 | :-- | :--: | :--: |
 | Granie z YouTube | tak | tak, przez odtwarzacz YouTube |
 | Własne pliki | tak | tak |
 | Playlisty, polubione, statystyki | tak | tak, na tym urządzeniu |
 | Logowanie, polecane i wyszukiwarka | tak | nie, muzykę dodajesz linkiem |
 | Pobieranie utworów | tak | nie |
-| Muzyka z YouTube przy zablokowanym ekranie | tak | na iPhonie nie, na komputerze gra w tle |
+| Muzyka z YouTube przy zablokowanym ekranie | tak | na iPhonie nie, w przeglądarce na komputerze tak |
 | Status na Discordzie | telefon i tablet | nie |
 
 ### Coś nie działa?
