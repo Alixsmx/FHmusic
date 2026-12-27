@@ -126,7 +126,7 @@ private fun DrawScope.sky(kind: String, t: Float, power: Float, tint: Color) {
 }
 
 /** The openings, as Settings names them. */
-val TvIntros = listOf("split" to "Rozsunięcie FH", "gleam" to "Błysk", "rings" to "Kręgi", "zoom" to "Zbliżenie", "off" to "Wyłączona")
+val TvIntros = listOf("split" to "Spadająca kurtyna", "gleam" to "Błysk", "rings" to "Kręgi", "zoom" to "Zbliżenie", "off" to "Wyłączona")
 
 /** The mark over the app while it draws its first page; a key or [IntroMs] ends it. */
 @Composable

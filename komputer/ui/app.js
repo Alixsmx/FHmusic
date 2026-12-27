@@ -315,7 +315,9 @@ function opcja([k, rodzaj, nazwa, opis, , x = {}]) {
 }
 const jasny = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 150; };
 function akcent(h) { const r = document.documentElement.style; r.setProperty('--akcent', h); r.setProperty('--naAkcencie', jasny(h) ? '#000' : '#fff'); }
+let podgladStartu;
 function zastosuj(k) {
+  if (k === 'startCzas') { clearTimeout(podgladStartu); podgladStartu = setTimeout(() => animacjaStartu('#fff', U('startCzas')), 450); }
   const r = document.documentElement, b = document.body, m = MOTYWY[U('motyw')] ?? MOTYWY.grafit; ['--tlo0', '--karta', '--pole', '--jasne'].forEach((n, i) => r.style.setProperty(n, m[i + 1]));
   if (!U('akcentOkladka')) akcent(U('akcent')); else if (k === 'akcentOkladka' || !k) ton(Q.teraz?.img, true); r.style.setProperty('--promien', U('promien') + 'px'); r.style.setProperty('--moc', U('szkloMoc') / 100); for (const [n, w] of [['rozmycie', U('szkloRozmycie') + 'px'], ['blask', U('szkloRamka') / 100], ['ramka', U('szkloGrubosc') + 'px'], ['nasycenie', U('szkloNasycenie') / 100], ['cien', U('szkloCien') / 100], ['szkloKolor', U('szkloKolor')]]) r.style.setProperty('--' + n, w); r.style.setProperty('--slowa', U('slowaRozmiar') + 'px');
   for (const [c, o] of [['szklo', 'szklo'], ['plywa', 'plywa'], ['bezPrawej', !U('prawa')], ['bezNumerow', !U('numery')], ['slowaSrodek', 'slowaSrodek'], ['slowaRozmycie', 'slowaRozmycie']]) b.classList.toggle(c, typeof o === 'string' ? U(o) : o);
@@ -416,7 +418,7 @@ async function ton(img, dlaAkcentu) {
 addEventListener('pagehide', zapiszTeraz); addEventListener('online', () => W.dane || rysuj());
 
 (async () => {
-  Object.assign(D, await fh.wolaj('dane')); wczytane = true; D.ust.autostart = D._autostart; zastosuj(); glos(D.glos); if (U('start') && U('ruch') !== 'brak' && !matchMedia('(prefers-reduced-motion:reduce)').matches) animacjaStartu(); $('#zaslona')?.remove();
+  Object.assign(D, await fh.wolaj('dane')); wczytane = true; D.ust.autostart = D._autostart; zastosuj(); glos(D.glos); if (U('start') && U('ruch') !== 'brak' && !matchMedia('(prefers-reduced-motion:reduce)').matches) animacjaStartu('#fff', U('startCzas')); $('#zaslona')?.remove();
   if (D.kolejka?.length) { Q.lista = D.kolejka; Q.i = Math.max(0, Math.min(D.ktory ?? 0, D.kolejka.length - 1)); swieze = true; pokazTeraz(); } else rysujPanel();
   document.body.classList.add('stoi'); youtube().catch(() => {}); await wczytajKonto(); rysuj(); if (!KONTO && !D.ust.witaj) witaj(); else if (U('naStart') && Q.teraz && swieze) wlacz(); fh.wolaj('akt').then(pokazAkt);
 })();

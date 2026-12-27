@@ -316,7 +316,7 @@ fun TvApp(
             TvUpdateDialog(update = pendingUpdate, onDismiss = { updateDismissed = true })
         }
         if (introShown) {
-            if (split) FhIntro(opened) { introShown = false } else TvIntro(onDone = { introShown = false })
+            if (split) FhIntro(opened, TvPrefs.introTime.value) { introShown = false } else TvIntro(onDone = { introShown = false })
         }
         if (TvRemote.ambient) TvAmbient(song = playerState.song, style = TvPrefs.ambientStyle.value)
     }

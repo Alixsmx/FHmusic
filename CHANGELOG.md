@@ -1,3 +1,8 @@
+### FH Music 1.5.0
+- Nowa animacja startu na telefonie, telewizorze i komputerze: logo FH Music spada z góry i ciągnie za sobą falującą kurtynę. Poprzednia, z literami F i H, została usunięta
+- Czas opadania ustawisz od 0,9 do 2,0 s, co 0,1 s
+- Telefon i komputer: podgląd animacji w ustawieniach
+
 ### FH Music 1.4.0
 
 **Liquid Glass po Twojemu**

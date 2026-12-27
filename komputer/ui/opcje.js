@@ -25,7 +25,8 @@ const OPCJE = [
     ['gestosc', 'wybor', 'Listy', 'Ile utworów mieści się na ekranie.', 'normalne', { z: [['luzne', 'Luźne'], ['normalne', 'Normalne'], ['zwarte', 'Zwarte']] }],
   ] },
   { nazwa: 'Układ i animacje', lista: [
-    ['start', 'wl', 'Animacja startu FH', 'Litery F i H rozsuwają okno przy otwieraniu.', true],
+    ['start', 'wl', 'Animacja startu', 'Kurtyna spada z góry na dół razem z logo.', true],
+    ['startCzas', 'suwak', 'Czas opadania', 'Zmień, a od razu zobaczysz animację.', .9, { min: .9, max: 2, krok: .1, jed: ' s', gdy: 'start' }],
     ['plywa', 'wl', 'Pływający odtwarzacz', 'Pasek unosi się nad stroną, zamiast zajmować dół okna.', true],
     ['chowaj', 'wl', 'Zwijaj odtwarzacz przy przewijaniu', 'Pasek ściąga się w kroplę i wraca, gdy przewiniesz w górę albo najedziesz myszką.', true, { gdy: 'plywa' }],
     ['ruch', 'wybor', 'Animacje', 'Sprężystość przycisków, stron i paneli.', 'pelne', { z: [['pelne', 'Sprężyste'], ['lekkie', 'Spokojne'], ['brak', 'Wyłączone']] }],

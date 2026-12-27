@@ -2,6 +2,7 @@ package com.music.bitchord.data.settings
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -71,8 +72,11 @@ object LookPrefs {
     val foldBar = pref("fold_bar", true)
     /** "smooth", "fast", "none". */
     val pages = pref("pages", "smooth")
-    /** The FH mark parting as the app opens. */
+    /** The curtain that falls with the logo as the app opens, and in how many seconds. */
     val intro = pref("intro", true)
+    val introTime = pref("intro_time", 0.9f)
+    /** Counts the times Settings asks to see it. */
+    var introShown by mutableIntStateOf(0)
     /** "slim", "full", "none". */
     val replayPanel = pref("replay_panel", "slim")
     /** How much of the top song's colour washes the Replay page: "black", "soft", "full". */

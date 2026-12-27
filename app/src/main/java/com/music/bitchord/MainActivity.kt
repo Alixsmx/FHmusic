@@ -538,7 +538,8 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 }
-                if (opening) FhIntro(opened) { opening = false }
+                LaunchedEffect(LookPrefs.introShown) { if (LookPrefs.introShown > 0) opening = true }
+                if (opening) FhIntro(opened, LookPrefs.introTime.value) { opening = false; LookPrefs.introShown = 0 }
                 }
             }
         }

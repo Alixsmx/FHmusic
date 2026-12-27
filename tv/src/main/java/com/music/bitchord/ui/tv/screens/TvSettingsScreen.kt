@@ -391,6 +391,7 @@ private fun Rows.cards() {
 
 private fun Rows.motion() {
     choice("Animacja startu", TvIntros, TvPrefs.intro, "Pokazuje się, zanim wczyta się pierwsza strona.")
+    if (TvPrefs.intro.value == "split") choice("Czas opadania", (9..20).map { it / 10f to "${it / 10},${it % 10} s" }, TvPrefs.introTime, "Jak długo kurtyna spada z logo na dół.")
     choice("Zmiana strony", listOf("fade" to "Przenikanie", "rise" to "Z dołu", "slide" to "Z boku", "off" to "Bez animacji"), TvPrefs.pageTurn, "Jak pojawia się strona wybrana na pasku.")
     header("Ruchome tło")
     choice("Rodzaj", TvSkies, TvPrefs.sky, "Powoli porusza się za stronami. W odtwarzaczu też, gdy jego tło to „Tło aplikacji”.")

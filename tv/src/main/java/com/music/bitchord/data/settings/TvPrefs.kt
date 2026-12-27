@@ -81,6 +81,7 @@ object TvPrefs {
 
     // ── Motion and background ──
     val intro = pref("intro", "split")
+    val introTime = pref("intro_time", 0.9f)
     val pageTurn = pref("page_turn", "fade")
     val sky = pref("sky", "off")
     val skyPower = pref("sky_power", 60)

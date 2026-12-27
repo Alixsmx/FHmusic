@@ -64,6 +64,7 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LookPref
 import com.music.bitchord.data.settings.LookPrefs
+import com.music.bitchord.ui.components.IntroSeconds
 import com.music.bitchord.ui.components.LocalAppBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
@@ -283,7 +284,13 @@ fun LayoutScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
         item { SettingsPageTitle("Układ i animacje") }
         item {
             SettingsGroup(header = "Ruch", topSpacing = 0.dp) {
-                Toggle(SfIcons.AutoAwesome, "Animacja startu FH", "Litery F i H rozsuwają ekran przy otwieraniu", LookPrefs.intro.value, LookPrefs.intro::set)
+                Toggle(SfIcons.AutoAwesome, "Animacja startu", "Kurtyna spada z góry na dół razem z logo", LookPrefs.intro.value, LookPrefs.intro::set)
+                if (LookPrefs.intro.value) {
+                    RowDivider()
+                    Slide(SfIcons.Tune, "Czas opadania", LookPrefs.introTime, IntroSeconds, steps = 10) { "%.1f s".format(it) }
+                    RowDivider()
+                    SettingsRow(icon = SfIcons.Phone, title = "Zobacz animację", onClick = { LookPrefs.introShown++ })
+                }
                 RowDivider()
                 SettingsRow(icon = SfIcons.Animation, title = "Przejścia między stronami", subtitle = if (reduce) "Szybkie, bo włączone jest „Mniej animacji”" else null)
                 Choice(listOf("smooth" to "Płynne", "fast" to "Szybkie", "none" to "Brak"), LookPrefs.pages, enabled = !reduce)
@@ -325,6 +332,7 @@ fun LayoutScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
                     listOf(LookPrefs.intro, LookPrefs.tabLabels, LookPrefs.foldBar, LookPrefs.replayButton).forEach { LookPrefs.reset(it) }
                     LookPrefs.reset(LookPrefs.startTab)
                     LookPrefs.reset(LookPrefs.scale)
+                    LookPrefs.reset(LookPrefs.introTime)
                 }
             }
         }
