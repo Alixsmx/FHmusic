@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.ReplayPeriod
+import com.music.bitchord.data.stats.RankedEntry
 import com.music.bitchord.data.stats.ReplaySummary
 import com.music.bitchord.R
 import kotlinx.coroutines.Dispatchers
@@ -215,7 +216,7 @@ fun ReplayPeriod.localizedTab(context: Context): String = when (this) {
 
 fun ReplaySummary.localizedLabel(context: Context): String = when (period) {
     ReplayPeriod.THIS_WEEK -> "Ten tydzień"
-    ReplayPeriod.THIS_MONTH -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+    ReplayPeriod.THIS_MONTH -> DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())
         .format(LocalDate.now())
         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
     ReplayPeriod.THIS_YEAR -> LocalDate.now().year.toString()
@@ -390,12 +391,13 @@ fun ReplaySummary.albumRows(limit: Int): List<ReplayRow> =
  * mislabelled. [com.music.bitchord.ui.replay.InitialTile] stands in instead.
  */
 fun ReplaySummary.genreRows(limit: Int): List<ReplayRow> =
-    genres.take(limit).mapIndexed { index, entry ->
+    // What isn't filed anywhere has a row too, so the chart adds up to the listening.
+    (genres.take(limit) + listOfNotNull(RankedEntry("Inne", null, null, null, unfiledMs, 0).takeIf { unfiledMs >= 60_000L })).mapIndexed { index, entry ->
         ReplayRow(
             key = entry.title,
             rank = index + 1,
             title = entry.title,
-            subtitle = null,
+            subtitle = entry.subtitle,
             artworkUrl = null,
             ms = entry.ms,
             plays = entry.plays,

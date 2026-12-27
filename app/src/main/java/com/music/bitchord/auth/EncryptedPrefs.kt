@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.music.bitchord.data.DebugLog as Log
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Encrypted preferences that repair themselves when their keyset stops
@@ -30,21 +31,41 @@ internal object EncryptedPrefs {
     private const val KEYSET_ENTRY = "__androidx_security_crypto_encrypted_prefs_key_keyset__"
 
     /** One store per file per process; every failed open was a Keystore round trip. */
-    private val opened = HashMap<String, SharedPreferences>()
-    private val secure = HashMap<String, SharedPreferences>()
+    private val opened = ConcurrentHashMap<String, SharedPreferences>()
+    private val secure = ConcurrentHashMap<String, SharedPreferences>()
+    private val locks = ConcurrentHashMap<String, Any>()
 
-    @Synchronized
+    /** One key wraps every file's keyset: made once, so that two first opens at a time never make two. */
+    private val masterLock = Any()
+    private var master: MasterKey? = null
+
     fun open(context: Context, name: String, plainName: String): SharedPreferences =
-        opened.getOrPut(name) { resolve(context.applicationContext, name, plainName) }
+        opened[name] ?: synchronized(locks.getOrPut(name) { Any() }) {
+            opened[name] ?: resolve(context.applicationContext, name, plainName).also { opened[name] = it }
+        }
+
+    /**
+     * Opens what the start reads, beside the main thread: each is a Keystore
+     * round trip, and one after another they were a third of the app's own
+     * start. Whoever needs one first waits for that one alone.
+     */
+    fun warm(context: Context) {
+        Thread({
+            runCatching { open(context, "bitchord_sources", "bitchord_sources_plain") }
+            runCatching { open(context, "bitchord_tester_secure", "bitchord_tester") }
+            runCatching { open(context, "bitchord_addon_auth_secure", "bitchord_addon_auth") }
+        }, "prefs-warm").start()
+    }
 
     /**
      * Encrypted-only store for secrets that must never have a plaintext
      * fallback. Returns null when the Keystore/keyset cannot initialize or
      * read; callers must fail closed rather than write a plaintext copy.
      */
-    @Synchronized
     fun openSecure(context: Context, name: String): SharedPreferences? =
-        secure[name] ?: runCatching { create(context.applicationContext, name) }.getOrNull()?.also { secure[name] = it }
+        secure[name] ?: synchronized(locks.getOrPut(name) { Any() }) {
+            secure[name] ?: runCatching { create(context.applicationContext, name) }.getOrNull()?.also { secure[name] = it }
+        }
 
     private fun resolve(context: Context, name: String, plainName: String): SharedPreferences {
         val encrypted = try {
@@ -73,7 +94,9 @@ internal object EncryptedPrefs {
         EncryptedSharedPreferences.create(
             context,
             name,
-            MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+            synchronized(masterLock) {
+                master ?: MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build().also { master = it }
+            },
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
         )

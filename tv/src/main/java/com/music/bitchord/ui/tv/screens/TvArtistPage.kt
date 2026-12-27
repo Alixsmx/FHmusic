@@ -333,7 +333,6 @@ private fun TvArtistHero(
                 canPlay = canPlay,
                 onPlay = onPlay,
                 onShuffle = onShuffle,
-                playColor = appleArt?.keyColor?.let { Color(it) },
                 subscribed = subscribed,
                 onToggleSubscription = onToggleSubscription,
                 onFocused = onActionsFocused,

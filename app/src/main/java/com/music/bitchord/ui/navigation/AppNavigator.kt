@@ -29,6 +29,12 @@ sealed interface AppRoute {
     data object Spotify : AppRoute
     data object Downloads : AppRoute
 
+    /** Appearance → the glass, set by looking at it. */
+    data object Glass : AppRoute
+
+    /** Appearance → how the app is laid out and moves. */
+    data object Layout : AppRoute
+
     /** Settings → Backup and Restore → Google Drive backup. */
     data object DriveBackup : AppRoute
 

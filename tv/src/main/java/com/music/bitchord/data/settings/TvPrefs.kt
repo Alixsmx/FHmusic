@@ -73,9 +73,14 @@ object TvPrefs {
     val focusGrowth = pref("focus_growth", 1f)
     val tint = pref("tint", 55)
     val glass = pref("glass", 1f)
+    /** The light along the top edge of a button, 0..2. */
+    val rim = pref("rim", 1f)
+    /** A name under the player's round buttons, icons on the bar. */
+    val buttonNames = pref("button_names", true)
+    val barIcons = pref("bar_icons", true)
 
     // ── Motion and background ──
-    val intro = pref("intro", "gleam")
+    val intro = pref("intro", "split")
     val pageTurn = pref("page_turn", "fade")
     val sky = pref("sky", "off")
     val skyPower = pref("sky_power", 60)

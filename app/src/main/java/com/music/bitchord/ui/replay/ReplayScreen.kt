@@ -58,6 +58,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.settings.LookPrefs
 import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.data.stats.ReplaySummary
@@ -151,11 +152,12 @@ fun ReplayScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        if (dark) listOf(
-                            Color.Black.copy(alpha = 0.30f),
-                            Color.Black.copy(alpha = 0.72f),
-                            Color.Black.copy(alpha = 0.88f),
-                        ) else listOf(
+                        if (dark) when (LookPrefs.replayColor.value) {
+                            "black" -> listOf(Color.Black, Color.Black)
+                            "full" -> listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.88f))
+                            // A breath of the cover at the top, black by the first chart.
+                            else -> listOf(Color.Black.copy(alpha = 0.66f), Color.Black.copy(alpha = 0.93f), Color.Black)
+                        } else listOf(
                             Color.White.copy(alpha = 0.25f),
                             Color.White.copy(alpha = 0.65f),
                             Color.White.copy(alpha = 0.82f),
@@ -186,7 +188,8 @@ fun ReplayScreen(
                 summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
                 else -> {
                     item("cards") {
-                        ReplayPanel(summary.cards(context), onOpenStory, Modifier.padding(horizontal = PAGE_GUTTER))
+                        // The time alone: the charts right under it say what led it.
+                        ReplayPanel(summary.cards(context).take(1), onOpenStory, Modifier.padding(horizontal = PAGE_GUTTER))
                     }
                     item("open") {
                         ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {

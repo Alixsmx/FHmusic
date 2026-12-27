@@ -55,11 +55,14 @@ import java.util.concurrent.TimeUnit
  *
  * The picture and the page come from a YouTube Music artist search, which this
  * app is already talking to constantly and which is therefore not worth a
- * setting. The genre comes from a MusicBrainz artist search, which is a
- * different service and *is* a setting ([AppSettings.replayGenres]): it sends an
- * artist's name and nothing else — no track, no time, no id, no indication that
- * anything was played — and turned off, the genre chart simply isn't drawn while
- * every other chart is unaffected.
+ * setting. The genre comes from an artist search on MusicBrainz, then Apple
+ * Music's catalogue, then Deezer's — MusicBrainz knows few Polish artists' tags,
+ * the two shops file every release under a genre. They are other services and
+ * *are* a setting ([AppSettings.replayGenres]): each is sent an artist's name and
+ * nothing else — no track, no time, no id, no indication that anything was
+ * played — and turned off, the genre chart simply isn't drawn while every other
+ * chart is unaffected. An artist none of them knows is read off the titles that
+ * were played, on this device: see [genreFromTitles].
  *
  * Both are asked once per artist and kept on this device for good, so the cost
  * is a couple of requests the first time somebody new turns up.
@@ -139,9 +142,34 @@ object ArtistFacts {
     // genre this time round. Asking here would put a round trip per artist
     // behind a page that opens with fifty of them on it.
 
-    fun genresFor(artist: String): List<String> {
-        if (!genresAvailable) return emptyList()
-        return known[key(artist)]?.genres.orEmpty()
+    /** The one genre [artist]'s listening counts under, or null while it isn't known. */
+    fun genreFor(artist: String): String? {
+        if (!genresAvailable) return null
+        return known[key(artist)]?.genres?.firstOrNull()?.let(::displayed)
+    }
+
+    /** As it is written on screen, and rap and hip-hop as the one row they are. */
+    internal fun displayed(genre: String): String = when (genre) {
+        "Rap", "Conscious Hip Hop", "West Coast Rap", "East Coast Rap", "Boom Bap", "Cloud Rap" -> "Hip-Hop"
+        "Electronic" -> "Elektroniczna"
+        "EDM", "Dance" -> "Klubowa"
+        "Classical" -> "Klasyczna"
+        "Alternative" -> "Alternatywna"
+        "Soundtrack" -> "Filmowa"
+        "Instrumental" -> "Instrumentalna"
+        "Christian" -> "Chrześcijańska"
+        "World" -> "Muzyka świata"
+        else -> genre
+    }
+
+    /**
+     * A genre from the titles and the name themselves, for an artist nobody has
+     * filed: sets, bootlegs and covers off YouTube are most of those, and they say
+     * what they are. Null when they don't.
+     */
+    internal fun genreFromTitles(artist: String, titles: List<String>): String? {
+        val text = (titles + artist).joinToString(" | ").lowercase(Locale.ROOT)
+        return TITLE_WORDS.firstOrNull { (words, _) -> words.containsMatchIn(text) }?.second
     }
 
     /** A picture of the artist, or null to fall back to whatever the row has. */
@@ -197,6 +225,8 @@ object ArtistFacts {
                     .onFailure { Log.w(TAG, "Artist lookup failed for $name", it) }
             }
             if (genresAvailable && existing?.genres.isNullOrEmpty()) {
+                // Published before the slow part, so the picture doesn't wait for it.
+                _revision.value++
                 runCatching { fetchGenres(name) }
                     .onFailure { Log.w(TAG, "Genre lookup failed for $name", it) }
             }
@@ -235,22 +265,87 @@ object ArtistFacts {
         dirty = true
     }
 
-    private fun fetchGenres(name: String) {
-        val url = "https://musicbrainz.org/ws/2/artist/?fmt=json&limit=$SEARCH_LIMIT" +
-            "&query=${Uri.encode(musicBrainzQuery(name))}"
-        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
-        val body = Http.client.newCall(request).execute().use { response ->
-            // A 503 is MusicBrainz shedding load. Returning without stamping
-            // [StoredArtist.genresAt] leaves the artist to be asked again.
-            if (!response.isSuccessful) return
-            response.body?.string()
-        } ?: return
-
-        val genres = genresFromMusicBrainz(body, name)
+    /** Each service in turn, until one of them files [name] under something. */
+    private suspend fun fetchGenres(name: String) {
+        var answered = false
+        var genres = emptyList<String>()
+        for (source in GENRE_SOURCES) {
+            val found = runCatching { source(name) }
+                .onFailure { Log.w(TAG, "A genre source failed for $name", it) }
+                .getOrNull() ?: continue
+            answered = true
+            genres = found
+            if (genres.isNotEmpty()) break
+        }
+        // Nobody answered: offline, most likely. Not stamping
+        // [StoredArtist.genresAt] leaves the artist to be asked again.
+        if (!answered) return
         val entry = known[key(name)] ?: StoredArtist(key = key(name))
         known[key(name)] = entry.copy(genres = genres, genresAt = System.currentTimeMillis())
         dirty = true
     }
+
+    /** The answer to [url], or null when there wasn't one worth reading. */
+    private fun ask(url: String): String? {
+        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+        return Http.client.newCall(request).execute().use { if (it.isSuccessful) it.body?.string() else null }
+    }
+
+    private val GENRE_SOURCES: List<suspend (String) -> List<String>?> = listOf(
+        { name ->
+            ask("https://musicbrainz.org/ws/2/artist/?fmt=json&limit=$SEARCH_LIMIT&query=${Uri.encode(musicBrainzQuery(name))}")
+                ?.let { genresFromMusicBrainz(it, name) }
+        },
+        { name ->
+            // Apple asks for about twenty searches a minute.
+            delay(APPLE_SPACING_MS)
+            ask("https://itunes.apple.com/search?term=${Uri.encode(name)}&country=PL&entity=song&attribute=artistTerm&limit=25")
+                ?.let { genresFromApple(it, name) }
+        },
+        { name ->
+            ask("https://api.deezer.com/search/album?limit=10&q=${Uri.encode("artist:\"${name.replace("\"", "")}\"")}")
+                ?.let { albumsFromDeezer(it, name) }
+                ?.let { albums ->
+                    albums.take(2).firstNotNullOfOrNull { id ->
+                        ask("https://api.deezer.com/album/$id")?.let(::genresFromDeezer)?.takeIf { it.isNotEmpty() }
+                    }.orEmpty()
+                }
+        },
+    )
+
+    /** Whether one of the artists credited in [credit] is called [name]. */
+    private fun credits(credit: String?, name: String): Boolean {
+        val wanted = key(name)
+        return credit != null && (key(credit) == wanted || credit.split(CREDIT_SEPARATORS).any { key(it) == wanted })
+    }
+
+    /** The genre most of [name]'s songs are filed under in an iTunes Search answer. */
+    internal fun genresFromApple(body: String, name: String): List<String> {
+        val songs = runCatching { Json.parseToJsonElement(body).jsonObject["results"]?.jsonArray }.getOrNull() ?: return emptyList()
+        return songs.map { it.jsonObject }
+            .filter { credits(it["artistName"]?.jsonPrimitive?.content, name) }
+            .mapNotNull { it["primaryGenreName"]?.jsonPrimitive?.content?.let(::shopGenre) }
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
+            .map { it.key }.take(MAX_GENRES_PER_ARTIST)
+    }
+
+    /** The albums that are [name]'s own in a Deezer album search. */
+    internal fun albumsFromDeezer(body: String, name: String): List<Long> {
+        val albums = runCatching { Json.parseToJsonElement(body).jsonObject["data"]?.jsonArray }.getOrNull() ?: return emptyList()
+        return albums.map { it.jsonObject }
+            .filter { credits(it["artist"]?.jsonObject?.get("name")?.jsonPrimitive?.content, name) }
+            .mapNotNull { it["id"]?.jsonPrimitive?.content?.toLongOrNull() }
+    }
+
+    internal fun genresFromDeezer(body: String): List<String> =
+        runCatching {
+            Json.parseToJsonElement(body).jsonObject["genres"]?.jsonObject?.get("data")?.jsonArray.orEmpty()
+                .mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content?.let(::shopGenre) }
+        }.getOrDefault(emptyList()).distinct().take(MAX_GENRES_PER_ARTIST)
+
+    /** A shop's shelf — "Hip-Hop/Rap", "Rap/Hip Hop", "R&B/Soul" — as one of ours. */
+    private fun shopGenre(shelf: String): String? =
+        SHOP_SHELVES[shelf.trim().lowercase(Locale.ROOT)] ?: canonical(shelf) ?: shelf.split('/').firstNotNullOfOrNull(::canonical)
 
     /**
      * A search for exactly this name: a quoted phrase in the `artist` field,
@@ -322,7 +417,8 @@ object ArtistFacts {
         runCatching {
             json.decodeFromString(Stored.serializer(), file.readText())
         }.onSuccess { stored ->
-            stored.artists.forEach { known[it.key] = it }
+            // A miss from before there was more than one place to ask is no answer.
+            stored.artists.forEach { known[it.key] = if (stored.version < VERSION && it.genres.isEmpty()) it.copy(genresAt = 0L) else it }
         }.onFailure {
             Log.w(TAG, "Discarding unreadable artist cache", it)
             file.delete()
@@ -334,6 +430,7 @@ object ArtistFacts {
         dirty = false
         runCatching {
             val stored = Stored(
+                version = VERSION,
                 artists = known.values
                     .sortedByDescending { maxOf(it.cardAt, it.genresAt) }
                     .take(MAX_ARTISTS),
@@ -355,6 +452,9 @@ object ArtistFacts {
         val cardAt: Long = 0L,
     )
 
+    private const val VERSION = 3
+    private const val APPLE_SPACING_MS = 1_700L
+    private val CREDIT_SEPARATORS = Regex("\\s*(?:,|&|\\bfeat\\.?|\\bft\\.?|\\bx\\b)\\s*", RegexOption.IGNORE_CASE)
     private const val TAG = "BitChordArtists"
     private const val FILE_NAME = "artist_facts.json"
     /** MusicBrainz asks for an application name, version and a way to reach its author. */
@@ -389,6 +489,10 @@ object ArtistFacts {
         "post punk" to "Post-Punk",
         "post rock" to "Post-Rock",
         "bossa nova" to "Bossa Nova",
+        "dance" to "Klubowa",
+        "childrens" to "Dla dzieci",
+        "holiday" to "Świąteczna",
+        "disco polo" to "Disco polo",
     )
 
     /**
@@ -401,6 +505,7 @@ object ArtistFacts {
      * wrong. Adding to this list is cheap; letting it grow itself is not.
      */
     private val VOCABULARY: Map<String, String> = listOf(
+        "disco polo", "dance", "childrens", "holiday",
         "pop", "rock", "hip hop", "rap", "randb", "soul", "funk", "jazz", "blues",
         "country", "folk", "indie", "indie pop", "indie rock", "alternative",
         "alternative rock", "metal", "heavy metal", "punk", "punk rock", "hardcore",
@@ -446,7 +551,15 @@ object ArtistFacts {
         "drumandbass" to "drum and bass",
         "electronica" to "electronic",
         "electro" to "electronic",
-        "dance" to "electronic",
+        "eurodance" to "dance",
+        "club" to "dance",
+        "vixa" to "dance",
+        "polish hip hop" to "hip hop",
+        "polski hip hop" to "hip hop",
+        "polish rap" to "rap",
+        "pop rap" to "rap",
+        "christmas" to "holiday",
+        "kids" to "childrens",
         "electropop" to "synthpop",
         "synth pop" to "synthpop",
         "indierock" to "indie rock",
@@ -481,4 +594,42 @@ object ArtistFacts {
         "gangsta rap" to "rap",
         "underground hip hop" to "hip hop",
     )
+
+    /** Shelves the two shops have that no rule above reads. */
+    private val SHOP_SHELVES = mapOf(
+        "hip-hop/rap" to "Hip-Hop",
+        "rap/hip hop" to "Hip-Hop",
+        "r&b/soul" to "R&B",
+        "electro" to "Electronic",
+        "techno/house" to "Techno",
+        "dance" to "Klubowa",
+        "children's music" to "Dla dzieci",
+        "kids" to "Dla dzieci",
+        "christmas" to "Świąteczna",
+        "holiday" to "Świąteczna",
+        "films/games" to "Soundtrack",
+        "singer/songwriter" to "Singer-Songwriter",
+        "worldwide" to "World",
+        "african music" to "World",
+        "latin music" to "Latin",
+        "indian" to "Desi",
+        "polish music" to "Pop",
+    )
+
+    /** What a title says about its music, the surest words first. See [genreFromTitles]. */
+    private val TITLE_WORDS: List<Pair<Regex, String>> = listOf(
+        "disco polo|discopolo" to "Disco polo",
+        "kolęd|pastorał|christmas|świątecz" to "Świąteczna",
+        "lo-?fi" to "Lo-Fi",
+        "phonk" to "Phonk",
+        "techno|hardstyle|hard ?dance" to "Techno",
+        "drum ?(&|and|n) ?bass|\\bdnb\\b" to "Drum & Bass",
+        "\\bhouse\\b|deep ?house|slap ?house" to "House",
+        "\\brap\\b|hip-?hop|\\btrap\\b|\\bdrill\\b|freestyle|cypher|\\bdiss\\b|hot16|bars\\b" to "Hip-Hop",
+        "\\bset\\b|secik|bootleg|\\bremix|\\bmix\\b|club|klubow|\\bvixa|pompa|\\bdj\\b|tractor|oporow|składank" to "Klubowa",
+        "heavy metal|death metal|\\bmetal\\b" to "Metal",
+        "\\brock\\b" to "Rock",
+        "bajk|dla dzieci|piosenki dzieci" to "Dla dzieci",
+        "soundtrack|\\bost\\b|z filmu|main theme" to "Filmowa",
+    ).map { (words, genre) -> Regex(words) to genre }
 }

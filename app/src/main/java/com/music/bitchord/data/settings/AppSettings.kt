@@ -1107,9 +1107,17 @@ object AppSettings {
      * each open of the encrypted store is a keystore round trip, and a second
      * one here was a measurable slice of cold start.
      */
+    /** Little memory, which on Android goes with a slow GPU. */
+    private var weakDevice = false
+    private const val WEAK_MEMORY = 3_400_000_000L
+
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
+        weakDevice = context.getSystemService(android.app.ActivityManager::class.java)?.let {
+            val memory = android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo)
+            it.isLowRamDevice || memory.totalMem < WEAK_MEMORY
+        } == true
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.OfflinePlaylists.init(
@@ -1302,6 +1310,7 @@ object AppSettings {
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
+        LookPrefs.init(prefs)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         cloudMinutes.value = prefs.getBoolean(KEY_CLOUD_MINUTES, true)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
@@ -1320,7 +1329,8 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
-        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
+        // On to begin with where the lens would cost the scrolling.
+        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, weakDevice)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)

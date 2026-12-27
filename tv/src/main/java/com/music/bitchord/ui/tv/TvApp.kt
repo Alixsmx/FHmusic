@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -68,6 +69,10 @@ import com.music.bitchord.playback.SleepTimer
 import com.music.bitchord.playback.toggleShuffle
 import com.music.bitchord.ui.tv.components.TvAmbient
 import com.music.bitchord.ui.tv.components.TvIntro
+import com.music.bitchord.ui.tv.components.tvRim
+import com.music.bitchord.ui.components.FhIntro
+import com.music.bitchord.ui.components.behindIntro
+import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.tv.components.TvSky
 import com.music.bitchord.ui.tv.components.clockPattern
 import com.music.bitchord.ui.tv.components.rememberClock
@@ -103,6 +108,16 @@ enum class TvDestination(val label: String) {
     LIBRARY("Biblioteka"),
     SEARCH("Szukaj"),
     SETTINGS("Ustawienia"),
+    ;
+
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+        get() = when (this) {
+            HOME -> BitChordIcons.Home
+            EXPLORE -> BitChordIcons.TabExplore
+            LIBRARY -> BitChordIcons.TabLibrary
+            SEARCH -> Icons.Rounded.Search
+            SETTINGS -> Icons.Rounded.Settings
+        }
 }
 
 /** A pushed album, playlist or artist page. */
@@ -225,6 +240,8 @@ fun TvApp(
     TvResting(playerState)
 
     var introShown by remember { mutableStateOf(true) }
+    val split = remember { TvPrefs.intro.value == "split" }
+    val opened = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -235,7 +252,12 @@ fun TvApp(
             targetState = isRunningSetup,
             transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(160))) },
             label = "tvAppView",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(
+                if (!introShown || !split || !TvPerf.lively) Modifier else Modifier.graphicsLayer {
+                    scaleX = behindIntro(opened.floatValue)
+                    scaleY = scaleX
+                },
+            ),
         ) { setup ->
             if (setup) {
                 com.music.bitchord.ui.tv.onboarding.TvSetupScreen(
@@ -293,7 +315,9 @@ fun TvApp(
         if (pendingUpdate != null && !updateDismissed && !isRunningSetup && !showAccountDialog) {
             TvUpdateDialog(update = pendingUpdate, onDismiss = { updateDismissed = true })
         }
-        if (introShown) TvIntro(onDone = { introShown = false })
+        if (introShown) {
+            if (split) FhIntro(opened) { introShown = false } else TvIntro(onDone = { introShown = false })
+        }
         if (TvRemote.ambient) TvAmbient(song = playerState.song, style = TvPrefs.ambientStyle.value)
     }
 }
@@ -730,6 +754,7 @@ private fun TvTopBar(
                 .align(Alignment.Center)
                 .clip(CircleShape)
                 .background(TvGlass.Bar)
+                .tvRim(CircleShape)
                 .padding(4.dp)
                 .focusRestorer(tabFocus)
                 .focusGroup(),
@@ -753,13 +778,27 @@ private fun TvTopBar(
                     label = tab.label,
                     selected = destination == tab,
                     interactionSource = interaction,
+                    leading = tab.icon.takeIf { TvPrefs.barIcons.value }?.let { glyph ->
+                        {
+                            Icon(
+                                glyph, contentDescription = null, modifier = Modifier.size(13.dp),
+                                tint = if (focused) TvGlass.OnPlatter else TvGlass.TextPrimary.copy(alpha = if (destination == tab) 1f else 0.66f),
+                            )
+                        }
+                    },
                     onClick = { onSelect(tab) },
                     modifier = downToContent.then(if (destination == tab) Modifier.focusRequester(tabFocus) else Modifier),
                 )
             }
+            val nowPlaying = remember { MutableInteractionSource() }
+            val onNowPlaying by nowPlaying.collectIsFocusedAsState()
             if (TvPrefs.showNowPlaying.value) TvTabPill(
                 label = "Teraz odtwarzane",
+                interactionSource = nowPlaying,
                 selected = false,
+                leading = if (!TvPrefs.barIcons.value) null else {
+                    { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(15.dp), if (onNowPlaying) TvGlass.OnPlatter else TvGlass.TextPrimary.copy(alpha = 0.66f)) }
+                },
                 modifier = downToContent,
                 onClick = onOpenNowPlaying,
             )

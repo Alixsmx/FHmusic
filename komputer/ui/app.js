@@ -85,7 +85,7 @@ function doKolejki(u) { if (!Q.teraz) return zagraj([u]); Q.lista.push(czysty(u)
 
 function ustawGra(x) {
   if (x) { S.efekty(); podRzad = 0; document.body.classList.remove('laduje'); } if (gra === x) return; gra = x;
-  $('#ikonaGraj').setAttribute('d', x ? 'M6.500 4.500h4v15h-4zM13.500 4.500h4v15h-4z' : 'M7 4.500v15L20 12z'); $('#graj').ariaLabel = x ? 'Pauza' : 'Odtwórz';
+  $('#graj path').setAttribute('d', IKONY[x ? 'pause' : 'play'][0]); $('#graj').ariaLabel = x ? 'Pauza' : 'Odtwórz';
   document.body.classList.toggle('stoi', !x); zglos();
 }
 const zglos = () => fh.wolaj('stan', { gra, tytul: Q.teraz ? `${Q.teraz.tytul}${Q.teraz.autor ? ' · ' + Q.teraz.autor : ''}`.slice(0, 100) : '' });
@@ -117,7 +117,7 @@ async function policz(co = 600) {
   } catch (e) { console.warn('licznik', e.message); } finally { liczy = false; }
 }
 setInterval(() => { if (gra || W.co === 'replay' || minuty().all !== wyslano) policz(); }, 60000);
-function serca() { const s = $('#serce'), x = Q.teraz && lubi(Q.teraz.id); s.hidden = !Q.teraz; s.textContent = x ? '♥' : '♡'; s.ariaPressed = String(!!x); }
+function serca() { const s = $('#serce'), x = Q.teraz && lubi(Q.teraz.id); s.hidden = !Q.teraz; s.ariaPressed = String(!!x); }
 function polub(u) { if (KONTO && u.typ === 'yt') siec('polub', u.id, !lubi(u.id)).catch(() => {}); if (lubi(u.id)) D.polubione = D.polubione.filter(x => x.id !== u.id); else { D.polubione.unshift(czysty(u)); powiedz('Dodano do polubionych'); } serca(); zapisz(); if (W.co === 'polubione') rysuj(); }
 
 let ciagnie = false, licznik = 0, linia = -1;
@@ -175,28 +175,28 @@ function slowaTeraz(t) {
 // ── Elementy ──
 const pusto = (a, b, ...d) => el('div', { className: 'pusto' }, el('h2', { textContent: a }), el('p', { textContent: b }), d);
 const czeka = () => el('div', { className: 'czeka' }, [...Array(10)].map(() => el('i')));
-const guzik = (t, f, glowny) => el('button', { className: 'guzik' + (glowny ? ' glowny' : ''), textContent: t, onclick: f });
+const Z_IKONA = { Odtwórz: 'play', Losowo: 'shuffle', 'Zapisz jako playlistę': 'list-plus', 'Dodaj pliki': 'plus', Wyczyść: 'trash', Usuń: 'trash', 'Usuń playlistę': 'trash', 'Zmień nazwę': 'pencil-simple', Zapisz: 'floppy-disk', Wczytaj: 'upload-simple', Wyzeruj: 'trash', Przywróć: 'arrow-counter-clockwise', Wyloguj: 'sign-out', 'Zaloguj się': 'user-circle', Discord: 'discord-logo', 'Zgłoś problem': 'bug', 'Kod źródłowy': 'github-logo', 'Sprawdź aktualizacje': 'arrows-clockwise', 'Uruchom ponownie': 'arrows-clockwise', 'Spróbuj ponownie': 'arrows-clockwise', 'Otwórz stronę': 'arrow-square-out' };
+const guzik = (t, f, glowny) => el('button', { className: 'guzik' + (glowny ? ' glowny' : ''), innerHTML: Z_IKONA[t] ? ikona(Z_IKONA[t]) : '', onclick: f }, el('span', { textContent: t }));
 function znacz(w) { const tu = w.dataset.id === Q.teraz?.id, a = w.querySelector('.art'); w.classList.toggle('gra', tu); a.classList.toggle('fala', tu); a.replaceChildren(...(tu ? [el('i'), el('i'), el('i')] : [])); }
 function wiersz(u, graj, koncowka, zListy) {
   const w = el('div', { className: 'utwor', tabIndex: 0, ondblclick: graj, onkeydown: e => e.key === 'Enter' && e.target === w && graj(), oncontextmenu: e => { e.preventDefault(); menuUtworu(e.clientX, e.clientY, u, zListy); } },
     el('div', { className: 'art', css: { backgroundImage: tlo(u.img) }, onclick: graj }), el('div', { onclick: graj }, el('b', { textContent: u.tytul }), el('small', { textContent: u.autor })));
   w.dataset.id = u.id; znacz(w);
   if (koncowka !== undefined) { if (koncowka) w.append(koncowka); return w; }
-  const s = el('button', { className: 'ikonka', textContent: lubi(u.id) ? '♥' : '♡', ariaLabel: 'Polub', ariaPressed: String(lubi(u.id)), onclick: e => { e.stopPropagation(); polub(u); s.textContent = lubi(u.id) ? '♥' : '♡'; s.ariaPressed = String(lubi(u.id)); } });
-  w.append(el('time', { textContent: u.czas ? mmss(u.czas) : '' }), s, el('button', { className: 'ikonka', textContent: '⋯', ariaLabel: 'Więcej', onclick: e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); menuUtworu(r.right, r.bottom, u, zListy); } }));
+  const s = el('button', { className: 'ikonka', innerHTML: ikona('heart'), ariaLabel: 'Polub', ariaPressed: String(lubi(u.id)), onclick: e => { e.stopPropagation(); polub(u); s.ariaPressed = String(lubi(u.id)); } });
+  w.append(el('time', { textContent: u.czas ? mmss(u.czas) : '' }), s, el('button', { className: 'ikonka', innerHTML: ikona('dots-three'), ariaLabel: 'Więcej', onclick: e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); menuUtworu(r.right, r.bottom, u, zListy); } }));
   return w;
 }
 const lista = (l, zListy) => l.map((u, i) => { const w = wiersz(u, () => zagraj(l, i), undefined, zListy); w.prepend(el('span', { className: 'nr', textContent: i + 1 })); return w; });
 function kafel(p, l) {
   const graj = p.typ === 'yt' ? () => zagraj([p]) : () => idz('strona', p.id);
   return el('button', { className: 'kafel ' + p.typ, onclick: graj, title: p.tytul, oncontextmenu: e => { if (p.typ === 'yt') { e.preventDefault(); menuUtworu(e.clientX, e.clientY, p); } } },
-    el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }, p.typ !== 'wykonawca' ? el('i', { innerHTML: '<svg viewBox="0 0 24 24"><path d="M7 4.500v15L20 12z"/></svg>', onclick: e => { e.stopPropagation(); p.typ === 'yt' ? graj() : grajStrone(p.id); } }) : null), el('b', { textContent: p.tytul }), el('small', { textContent: p.autor }));
+    el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }, p.typ !== 'wykonawca' ? el('i', { innerHTML: ikona('play'), onclick: e => { e.stopPropagation(); p.typ === 'yt' ? graj() : grajStrone(p.id); } }) : null), el('b', { textContent: p.tytul }), el('small', { textContent: p.autor }));
 }
 async function grajStrone(id) { try { const s = await wezStrone(id), u = utworyZ(s); u.length ? zagraj(u) : idz('strona', id); } catch { powiedz('Nie udało się wczytać'); } }
 const wezStrone = id => { const m = ZKONTA.find(p => p.id === id); return m ? siec('moja', id, m.tytul) : siec('otworz', id); };
 const utworyZ = s => s.polki.find(p => p.pozycje[0]?.typ === 'yt')?.pozycje.filter(x => x.typ === 'yt') ?? [];
-const STRZALKA = '<svg viewBox="0 0 24 24"><path d="M8.500 4 16.500 12l-8 8-1.900-1.900 6.100-6.100-6.100-6.100z"/></svg>';
-function karuzela(l) { const k = el('div', { className: 'karuzela' }, l.map(x => kafel(x))), s = o => el('button', { innerHTML: STRZALKA, ariaLabel: o < 0 ? 'W lewo' : 'W prawo', onclick: () => k.scrollBy({ left: o * k.clientWidth * .85 }) }); return el('div', { className: 'polka' }, s(-1), k, s(1)); }
+function karuzela(l) { const k = el('div', { className: 'karuzela' }, l.map(x => kafel(x))), s = o => el('button', { innerHTML: ikona('caret-right'), ariaLabel: o < 0 ? 'W lewo' : 'W prawo', onclick: () => k.scrollBy({ left: o * k.clientWidth * .85 }) }); return el('div', { className: 'polka' }, s(-1), k, s(1)); }
 function polka(p) { const same = p.pozycje.every(x => x.typ === 'yt'); return [p.tytul ? el('h2', { textContent: p.tytul }) : null, same && !p.kafle ? el('div', {}, lista(p.pozycje)) : karuzela(p.pozycje)]; }
 
 function menuUtworu(x, y, u, zListy) {
@@ -273,11 +273,17 @@ const WIDOKI = {
   ustawienia() {
     ton(); const k = W.dzial ?? 0, szukane = el('input', { className: 'szukajUst', type: 'search', placeholder: 'Szukaj w ustawieniach', ariaLabel: 'Szukaj w ustawieniach', value: W.szukane ?? '', oninput: e => { W.szukane = e.target.value; tresc.replaceChildren(...wnetrze()); } });
     const dzialy = [...OPCJE.map(o => o.nazwa), 'Konto i dane'], tresc = el('div', { className: 'dzialUst' });
-    const wnetrze = () => { const q = (W.szukane ?? '').trim().toLowerCase(); if (q) { const l = OPCJE.flatMap(s => s.lista).filter(o => (o[2] + ' ' + o[3]).toLowerCase().includes(q)); return l.length ? l.map(opcja) : [pusto('Nie ma takiej opcji', 'Spróbuj innego słowa.')]; } return W.dzial === OPCJE.length ? konto() : OPCJE[W.dzial ?? 0].lista.map(opcja); };
+    const wnetrze = () => { const q = (W.szukane ?? '').trim().toLowerCase(); if (q) { const l = OPCJE.flatMap(s => s.lista).filter(o => (o[2] + ' ' + o[3]).toLowerCase().includes(q)); return l.length ? l.map(opcja) : [pusto('Nie ma takiej opcji', 'Spróbuj innego słowa.')]; } return W.dzial === OPCJE.length ? konto() : [!W.dzial && U('szklo') ? podgladSzkla() : null, ...OPCJE[W.dzial ?? 0].lista.map(opcja)].filter(Boolean); };
     const karty = el('div', { className: 'rzad kartyUst' }, dzialy.map((n, i) => { const b = guzik(n, () => { W.dzial = i; W.szukane = szukane.value = ''; karty.childNodes.forEach((x, z) => x.ariaPressed = String(z === i)); tresc.replaceChildren(...wnetrze()); }); b.ariaPressed = String(i === k); return b; }));
     tresc.append(...wnetrze()); return [el('div', { className: 'glowaUst' }, el('h1', { textContent: 'Ustawienia' }), szukane), karty, tresc];
   },
 };
+/** Kawałek prawdziwego szkła nad ruchomymi kolorami: zostaje na górze, gdy ruszasz suwakami, i da się go przesuwać. */
+function podgladSzkla() {
+  const u = Q.teraz, p = el('div', { className: 'probka' }, el('img', { src: u?.img || 'ikona.png', alt: '', draggable: false }), el('div', {}, el('b', { textContent: u?.tytul ?? 'Podgląd na żywo' }), el('small', { textContent: u?.autor || 'Przesuń mnie myszką' })), el('span', { innerHTML: ikona('play') }));
+  let x = 0, y = 0; p.onpointerdown = e => { p.setPointerCapture(e.pointerId); const x0 = e.clientX - x, y0 = e.clientY - y; p.onpointermove = r => { x = Math.max(-260, Math.min(260, r.clientX - x0)); y = Math.max(-64, Math.min(64, r.clientY - y0)); p.style.translate = `${x}px ${y}px`; }; p.onpointerup = () => p.onpointermove = null; };
+  setTimeout(soczewki, 60); return el('div', { id: 'podglad' }, el('i'), el('i'), el('i'), el('i'), el('b', { textContent: 'Liquid Glass' }), p);
+}
 const wiersz2 = (t, o, ...k) => el('div', { className: 'ust' }, el('div', {}, t, o ? el('small', { textContent: o }) : null), ...k);
 function konto() {
   const stanAkt = el('div', { className: 'ust', id: 'stanAkt' }); setTimeout(() => fh.wolaj('akt').then(pokazAkt));
@@ -311,7 +317,7 @@ const jasny = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .299
 function akcent(h) { const r = document.documentElement.style; r.setProperty('--akcent', h); r.setProperty('--naAkcencie', jasny(h) ? '#000' : '#fff'); }
 function zastosuj(k) {
   const r = document.documentElement, b = document.body, m = MOTYWY[U('motyw')] ?? MOTYWY.grafit; ['--tlo0', '--karta', '--pole', '--jasne'].forEach((n, i) => r.style.setProperty(n, m[i + 1]));
-  if (!U('akcentOkladka')) akcent(U('akcent')); else if (k === 'akcentOkladka' || !k) ton(Q.teraz?.img, true); r.style.setProperty('--promien', U('promien') + 'px'); r.style.setProperty('--moc', U('szkloMoc') / 100); r.style.setProperty('--slowa', U('slowaRozmiar') + 'px');
+  if (!U('akcentOkladka')) akcent(U('akcent')); else if (k === 'akcentOkladka' || !k) ton(Q.teraz?.img, true); r.style.setProperty('--promien', U('promien') + 'px'); r.style.setProperty('--moc', U('szkloMoc') / 100); for (const [n, w] of [['rozmycie', U('szkloRozmycie') + 'px'], ['blask', U('szkloRamka') / 100], ['ramka', U('szkloGrubosc') + 'px'], ['nasycenie', U('szkloNasycenie') / 100], ['cien', U('szkloCien') / 100], ['szkloKolor', U('szkloKolor')]]) r.style.setProperty('--' + n, w); r.style.setProperty('--slowa', U('slowaRozmiar') + 'px');
   for (const [c, o] of [['szklo', 'szklo'], ['plywa', 'plywa'], ['bezPrawej', !U('prawa')], ['bezNumerow', !U('numery')], ['slowaSrodek', 'slowaSrodek'], ['slowaRozmycie', 'slowaRozmycie']]) b.classList.toggle(c, typeof o === 'string' ? U(o) : o);
   Object.assign(b.dataset, { ruch: U('ruch'), gestosc: U('gestosc'), czcionka: U('czcionka'), tlo: U('tlo') }); if (!k || k === 'skala') fh.wolaj('skala', U('skala') / 100); if (k === 'autostart') fh.wolaj('autostart', U('autostart'));
   if (!k || /^discord/.test(k)) { bylZglos = '-'; fh.wolaj('discord', U('discord') ? U('discordId') : ''); } if (k === 'prywatnie') bylZglos = '-'; if (!k || /^(eq|eqWl|bas|wyrownaj|balans|mono|cisza|tempo|tonacja)$/.test(k)) S.efekty(); if (k === 'przejscie') S.glos(); if (!U('chowaj') || !U('plywa')) zwin(false); setTimeout(soczewki, 50);
@@ -329,10 +335,10 @@ function mapaSzkla(w, h, r, gr) {
   c.putImageData(o, 0, 0); return c.canvas.toDataURL();
 }
 function soczewki() {
-  const wl = U('szklo') && U('szkloSoczewka'); for (const [s, id] of [['footer', 'plynDol'], ['#szukajka', 'plynGora']]) {
-    const e = $(s), w = Math.round(e.offsetWidth), h = Math.round(e.offsetHeight); let f = document.getElementById(id); if (!wl || !w) { e.style.removeProperty('--soczewka'); continue; } if (f?.dataset.r === w + 'x' + h) { e.style.setProperty('--soczewka', `url(#${id})`); continue; }
-    f?.remove(); f = document.createElementNS('http://www.w3.org/2000/svg', 'filter'); f.id = id; f.dataset.r = w + 'x' + h; for (const [a, z] of [['x', 0], ['y', 0], ['width', w], ['height', h], ['filterUnits', 'userSpaceOnUse'], ['color-interpolation-filters', 'sRGB']]) f.setAttribute(a, z);
-    f.innerHTML = `<feImage href="${mapaSzkla(w, h, Math.min(h / 2, 34), 22)}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="46" xChannelSelector="R" yChannelSelector="G"/>`; $('#filtry').append(f); e.style.setProperty('--soczewka', `url(#${id})`);
+  const wl = U('szklo') && U('szkloSoczewka'); for (const [s, id] of [['footer', 'plynDol'], ['#szukajka', 'plynGora'], ['.probka', 'plynProba']]) {
+    const e = $(s); if (!e) continue; const sila = Math.round(U('szkloZalamanie') * .92), w = Math.round(e.offsetWidth), h = Math.round(e.offsetHeight); let f = document.getElementById(id); if (!wl || !w) { e.style.removeProperty('--soczewka'); continue; } if (f?.dataset.r === w + 'x' + h + 'x' + sila) { e.style.setProperty('--soczewka', `url(#${id})`); continue; }
+    f?.remove(); f = document.createElementNS('http://www.w3.org/2000/svg', 'filter'); f.id = id; f.dataset.r = w + 'x' + h + 'x' + sila; for (const [a, z] of [['x', 0], ['y', 0], ['width', w], ['height', h], ['filterUnits', 'userSpaceOnUse'], ['color-interpolation-filters', 'sRGB']]) f.setAttribute(a, z);
+    f.innerHTML = `<feImage href="${mapaSzkla(w, h, Math.min(h / 2, 34), 22)}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${sila}" xChannelSelector="R" yChannelSelector="G"/>`; $('#filtry').append(f); e.style.setProperty('--soczewka', `url(#${id})`);
   }
 }
 let socz; new ResizeObserver(() => { clearTimeout(socz); socz = setTimeout(soczewki, 160); }).observe($('footer'));
@@ -410,7 +416,7 @@ async function ton(img, dlaAkcentu) {
 addEventListener('pagehide', zapiszTeraz); addEventListener('online', () => W.dane || rysuj());
 
 (async () => {
-  Object.assign(D, await fh.wolaj('dane')); wczytane = true; D.ust.autostart = D._autostart; zastosuj(); glos(D.glos);
+  Object.assign(D, await fh.wolaj('dane')); wczytane = true; D.ust.autostart = D._autostart; zastosuj(); glos(D.glos); if (U('start') && U('ruch') !== 'brak' && !matchMedia('(prefers-reduced-motion:reduce)').matches) animacjaStartu(); $('#zaslona')?.remove();
   if (D.kolejka?.length) { Q.lista = D.kolejka; Q.i = Math.max(0, Math.min(D.ktory ?? 0, D.kolejka.length - 1)); swieze = true; pokazTeraz(); } else rysujPanel();
   document.body.classList.add('stoi'); youtube().catch(() => {}); await wczytajKonto(); rysuj(); if (!KONTO && !D.ust.witaj) witaj(); else if (U('naStart') && Q.teraz && swieze) wlacz(); fh.wolaj('akt').then(pokazAkt);
 })();

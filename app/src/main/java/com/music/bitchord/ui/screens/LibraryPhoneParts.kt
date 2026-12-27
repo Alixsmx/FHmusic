@@ -2,6 +2,15 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import com.music.bitchord.ui.replay.ReplayPanelSlim
+import com.music.bitchord.data.settings.LookPrefs
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
@@ -149,9 +158,14 @@ fun LibraryReplayEntry(
     loading: Boolean,
     onOpenReplay: (ReplayStoryPage) -> Unit,
 ) {
-    if (loading) {
-        ReplayPanelSkeleton()
-    } else if (cards.isNotEmpty()) {
-        ReplayPanel(cards, onOpenReplay, Modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp))
+    val style = LookPrefs.replayPanel.value
+    val place = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+    when {
+        style == "none" -> Unit
+        loading -> if (style == "slim") Box(place.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.045f))) else ReplayPanelSkeleton()
+        cards.isEmpty() -> Unit
+        // Always from the top: landing halfway down a page never seen before reads as being lost.
+        style == "slim" -> ReplayPanelSlim(cards, { onOpenReplay(ReplayStoryPage.INTRO) }, place)
+        else -> ReplayPanel(cards, { onOpenReplay(ReplayStoryPage.INTRO) }, place)
     }
 }

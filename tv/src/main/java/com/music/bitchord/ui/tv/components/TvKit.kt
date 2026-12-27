@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -208,6 +210,18 @@ fun Modifier.tvPlatter(
         label = "tvPlatter",
     )
     return drawBehind { drawRect(color.value) }
+}
+
+/**
+ * The edge of glass: light along the top of a control, gone by the bottom. One
+ * stroke, no layer and no blur, so any box can afford it on every button.
+ */
+@Composable
+fun Modifier.tvRim(shape: Shape): Modifier {
+    val rim = TvPrefs.rim.value
+    if (rim <= 0f) return this
+    val light = remember(rim) { Brush.verticalGradient(listOf(Color.White.copy(alpha = (0.34f * rim).coerceAtMost(1f)), Color.White.copy(alpha = (0.05f * rim).coerceAtMost(1f)))) }
+    return border(1.dp, light, shape)
 }
 
 /** Puts focus here once, when this first enters composition. */

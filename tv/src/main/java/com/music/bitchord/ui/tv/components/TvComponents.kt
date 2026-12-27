@@ -288,6 +288,7 @@ fun TvButton(
                     else -> TvGlass.Fill
                 },
             )
+            .tvRim(TvLook.control(10))
             .tvClick(interaction, enabled = enabled, onClick = onClick)
             .padding(horizontal = 21.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,

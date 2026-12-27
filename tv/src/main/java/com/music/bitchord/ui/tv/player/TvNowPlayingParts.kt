@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import com.music.bitchord.ui.tv.components.tvRim
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
@@ -473,17 +475,27 @@ private fun TvTransportButton(
     onClick: () -> Unit,
     active: Boolean = false,
     enabled: Boolean = true,
-    size: androidx.compose.ui.unit.Dp = 37.dp,
+    size: androidx.compose.ui.unit.Dp = 42.dp,
     badge: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    // Its name, under it and out of its box: the row doesn't move for it.
+    val named = focused && TvPrefs.buttonNames.value
+    Box(contentAlignment = Alignment.Center) {
+    if (named) {
+        Text(
+            text = contentDescription, style = TvType.Caption, color = TvGlass.TextPrimary, maxLines = 1,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = -(22.dp)).wrapContentWidth(unbounded = true),
+        )
+    }
     Box(
         modifier = Modifier
             .size(size)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .tvLift(interaction, CircleShape, focusedScale = 1.1f, elevation = 10.dp)
             .tvPlatter(interaction, resting = if (active) TvGlass.FillSelected else TvGlass.Fill)
+            .tvRim(CircleShape)
             .tvClick(interaction, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -502,6 +514,7 @@ private fun TvTransportButton(
                 color = if (focused) TvGlass.OnPlatter else TvGlass.TextPrimary,
             )
         }
+    }
     }
 }
 
@@ -759,7 +772,7 @@ internal fun TvUpNext(
                     icon = BitChordIcons.Shuffle,
                     contentDescription = "Losowo",
                     active = shuffle,
-                    size = 32.dp,
+                    size = 36.dp,
                     onClick = onToggleShuffle,
                 )
                 TvTransportButton(
@@ -771,14 +784,14 @@ internal fun TvUpNext(
                     },
                     active = repeatMode != Player.REPEAT_MODE_OFF,
                     badge = if (repeatMode == Player.REPEAT_MODE_ONE) "1" else null,
-                    size = 32.dp,
+                    size = 36.dp,
                     onClick = onCycleRepeat,
                 )
                 TvTransportButton(
                     icon = BitChordIcons.Infinity,
                     contentDescription = "Autoodtwarzanie",
                     active = autoplay,
-                    size = 32.dp,
+                    size = 36.dp,
                     onClick = onToggleAutoplay,
                 )
             }

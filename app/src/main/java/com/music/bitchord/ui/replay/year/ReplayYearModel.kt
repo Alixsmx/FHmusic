@@ -184,7 +184,7 @@ class ReplayYear(val data: ReplayYearData) {
         fun prefer(song: Song?): Song? = claim(free(song)) ?: next()
 
         val genreArtist = summary.genres.firstOrNull()?.title?.let { genre ->
-            summary.artists.firstOrNull { genre in ArtistFacts.genresFor(it.title) }?.title
+            summary.artists.firstOrNull { ArtistFacts.genreFor(it.title) == genre }?.title
         }
         val topAlbum = summary.albums.firstOrNull()?.title
         fun byOutsideTop(artist: String?): Song? =

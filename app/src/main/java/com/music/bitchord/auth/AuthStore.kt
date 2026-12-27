@@ -48,8 +48,11 @@ class AuthStore(context: Context) {
      */
     var sessions: List<GoogleAccountSession>
         get() {
+            // Read a dozen times on the way to the first page, and every read of
+            // the encrypted store is a decryption and a parse.
+            readSessions?.let { return it }
             val saved = sessionsFromJson(prefs.getString(KEY_SESSIONS, null))
-            if (saved.isNotEmpty()) return saved
+            if (saved.isNotEmpty()) return saved.also { readSessions = it }
             val legacy = cookie ?: return emptyList()
             val profile = YouTubeProfile(
                 profileId = profileId(channelPageId, channelDataSyncId, channelName ?: "Personal"),
@@ -80,6 +83,7 @@ class AuthStore(context: Context) {
 
     fun replaceSessions(value: List<GoogleAccountSession>) {
         prefs.edit().putString(KEY_SESSIONS, value.toJson()).apply()
+        readSessions = value.takeIf { it.isNotEmpty() }
     }
 
     fun upsertSession(session: GoogleAccountSession, activate: Boolean = true) {
@@ -237,6 +241,7 @@ class AuthStore(context: Context) {
     fun pendingTransition(): AccountTransition? = transitionJournal.pending()
 
     fun signOut() {
+        readSessions = null
         prefs.edit().remove(KEY_COOKIE).remove(KEY_SESSIONS)
             .remove(KEY_ACTIVE_ACCOUNT).remove(KEY_ACTIVE_PROFILE).apply()
         clearChannel()
@@ -249,6 +254,9 @@ class AuthStore(context: Context) {
     }
 
     companion object {
+        /** The registry as last read or written, shared by every instance over the one store. */
+        @Volatile private var readSessions: List<GoogleAccountSession>? = null
+
         /**
          * Whether a cookie header carries a secret Innertube requests can be
          * signed with.

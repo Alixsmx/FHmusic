@@ -62,6 +62,7 @@ import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarDefaults
 import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarScrollConnection
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.data.settings.LookPrefs
 import com.music.bitchord.playback.MusicOnlyPlayback
 import com.music.bitchord.ui.player.PlayerDock
 import com.music.bitchord.ui.player.rememberPlayerSkipMotion
@@ -261,7 +262,7 @@ fun GlassNavBar(
                 )
             }
             val title = @Composable {
-                Text(
+                if (LookPrefs.tabLabels.value) Text(
                     text = tab.label,
                     style = tabLabelStyle(),
                     color = tint,

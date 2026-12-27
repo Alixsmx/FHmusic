@@ -1,3 +1,30 @@
+### FH Music 1.4.0
+
+**Liquid Glass po Twojemu**
+- Ustawienia → Wygląd → „Dostosuj Liquid Glass”: podgląd na żywo, próbkę przesuwasz palcem po okładce, kolorach albo tekście
+- przezroczystość, rozmycie, załamanie światła, głębia, nasycenie, ramka (jasność, grubość, światło, styl), tęczowe krawędzie, cień i kolor szkła
+- gotowe zestawy: Zwykłe, Przezroczyste, Mleczne, Grube i inne; zmiana od razu widoczna w całej aplikacji
+- te same suwaki i podgląd na komputerze, na TV ustawienie ramki
+
+**Biblioteka i Replay**
+- panel w Bibliotece jest mniejszy i spokojniejszy (można wrócić do pełnego albo go ukryć)
+- wejście w Replay zawsze zaczyna się od góry, strony płynnie się przesuwają zamiast nakładać
+- gatunki liczą się ze wszystkich odsłuchanych minut: szukane są w trzech katalogach, a reszta trafia do „Inne”
+
+**Telewizor i komputer**
+- TV: przyciski z nazwami zamiast samych kółek, większe sterowanie odtwarzaczem, ikony na pasku, gatunki w Replay
+- komputer: nowy, jednolity zestaw ikon i przycisków
+
+**Animacja startu FH**
+- litery F i H rozsuwają ekran na telefonie, TV i komputerze; można ją wyłączyć
+
+**Nowe opcje**
+- pierwsza strona po starcie, nazwy pod ikonami, zwijanie paska, rodzaj przejść, tło strony Replay, przycisk Replay, wielkość interfejsu
+
+**Szybciej**
+- krótszy start: usunięta zbędna biblioteka, ustawienia otwierane równolegle, porządki w pamięci podręcznej dopiero po starcie
+- na słabszych telefonach szkło od razu działa w trybie wydajnym
+
 ### FH Music 1.3.0
 - Wspólny licznik minut: zaloguj się tym samym kontem na telefonie, telewizorze i komputerze, a wszędzie zobaczysz tę samą liczbę. Minuty z każdego urządzenia się sumują
 - Każde konto ma swoją liczbę i swój Replay. Po zmianie konta zmieniają się też minuty

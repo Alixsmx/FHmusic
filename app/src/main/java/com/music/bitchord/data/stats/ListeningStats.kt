@@ -861,39 +861,34 @@ object ListeningStats {
                     .map { RankedEntry(it.name, it.sub, it.art, it.id, it.ms, it.plays) }
             }
 
-            // Genres are derived rather than stored — see [ArtistFacts]. An
-            // artist with no tag yet simply doesn't vote, which is why this can
-            // be an empty list on a page whose other charts are full.
-            val genreMs = LinkedHashMap<String, Long>()
-            val genrePlays = LinkedHashMap<String, Int>()
-            val genreArt = LinkedHashMap<String, String?>()
-            rankedArtists.forEach { artist ->
-                ArtistFacts.genresFor(artist.title).forEach { genre ->
-                    genreMs[genre] = (genreMs[genre] ?: 0L) + artist.ms
-                    genrePlays[genre] = (genrePlays[genre] ?: 0) + artist.plays
-                    if (genreArt[genre] == null) genreArt[genre] = artist.artworkUrl
-                }
+            // Genres are derived rather than stored — see [ArtistFacts]. Each
+            // artist counts under one, so the rows add up to the listening; what
+            // nobody has filed yet is [ReplaySummary.unfiledMs], not dropped.
+            val titles = tracks.values.groupBy { artistKeyOf(it.artist) }
+            val byGenre = rankedArtists.groupBy { artist ->
+                if (!ArtistFacts.genresAvailable) null
+                else ArtistFacts.genreFor(artist.title) ?: ArtistFacts.genreFromTitles(
+                    artist.title,
+                    titles[artistKeyOf(artist.title)].orEmpty().sortedByDescending { it.ms }.take(TITLES_TO_READ).map { it.title },
+                )
             }
-            // Anything still missing a picture is asked about now, so opening
-            // the page is a second way for these to fill in — the first being
-            // playing the music, which is no help to someone who has just
-            // installed a build that started collecting them.
-            rankedArtists.take(ARTISTS_TO_RESOLVE)
-                .filter { it.artworkUrl == null || it.browseId == null }
-                .forEach { ArtistFacts.noticed(it.title) }
+            // Anything still missing is asked about now, so opening the page is a
+            // second way for these to fill in — the first being playing the music,
+            // which is no help to someone who has just installed a build that
+            // started collecting them.
+            rankedArtists.take(ARTISTS_TO_RESOLVE).forEach { ArtistFacts.noticed(it.title) }
 
-            val rankedGenres = genreMs.entries
-                .sortedByDescending { it.value }
-                .map {
-                    RankedEntry(
-                        title = it.key,
-                        subtitle = null,
-                        artworkUrl = genreArt[it.key],
-                        browseId = null,
-                        ms = it.value,
-                        plays = genrePlays[it.key] ?: 0,
-                    )
-                }
+            val rankedGenres = byGenre.entries.mapNotNull { (genre, artists) ->
+                genre ?: return@mapNotNull null
+                RankedEntry(
+                    title = genre,
+                    subtitle = artists.take(3).joinToString(", ") { it.title },
+                    artworkUrl = artists.firstNotNullOfOrNull { it.artworkUrl },
+                    browseId = null,
+                    ms = artists.sumOf { it.ms },
+                    plays = artists.sumOf { it.plays },
+                )
+            }.sortedByDescending { it.ms }
 
             val busiest = days.entries.maxByOrNull { it.value }
             return ReplaySummary(
@@ -905,6 +900,7 @@ object ListeningStats {
                 artists = rankedArtists,
                 albums = rankedAlbums,
                 genres = rankedGenres,
+                unfiledMs = byGenre[null]?.sumOf { it.ms } ?: 0L,
                 hourOfDay = hours.toList(),
                 busiestDay = busiest?.key,
                 busiestDayMs = busiest?.value ?: 0L,
@@ -1033,8 +1029,10 @@ object ListeningStats {
     private const val TAG = "BitChordListening"
     const val DIRECTORY = "listening"
 
+    private const val TITLES_TO_READ = 6
+
     /** How far down the artist chart a page opening will send lookups for. */
-    private const val ARTISTS_TO_RESOLVE = 15
+    private const val ARTISTS_TO_RESOLVE = 60
 
     /** Three years, which is longer than "all time" means to most people. */
     private const val KEEP_MONTHS = 36
@@ -1314,6 +1312,8 @@ data class ReplaySummary(
     val artists: List<RankedEntry>,
     val albums: List<RankedEntry>,
     val genres: List<RankedEntry>,
+    /** Listening to artists whose genre isn't known, which no row of [genres] counts. */
+    val unfiledMs: Long = 0L,
     val hourOfDay: List<Long>,
     /** `YYYY-MM-DD` of the day with the most listening, or null. */
     val busiestDay: String?,

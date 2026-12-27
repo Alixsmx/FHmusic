@@ -76,6 +76,7 @@ import kotlin.coroutines.coroutineContext
 object AudioCache {
 
     private const val TAG = "BitChord"
+    private const val TRIM_AFTER_START_MS = 6_000L
 
     /**
      * The disk budget, straight from [AppSettings] — 512MB by default, roughly
@@ -260,6 +261,8 @@ object AudioCache {
         // moves by mutating this evictor rather than reopening the cache —
         // see [DynamicLruCacheEvictor].
         scope.launch {
+            // Walks every entry on disk: not while the first page is being drawn.
+            delay(TRIM_AFTER_START_MS)
             AppSettings.audioCacheLimitBytes.collect { maxBytes ->
                 evictor.maxBytes = maxBytes
                 evictor.applyNow(cache)

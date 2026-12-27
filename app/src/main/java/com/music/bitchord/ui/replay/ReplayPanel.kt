@@ -5,15 +5,21 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,9 +33,52 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.model.ROW_ART_PX
+
+/**
+ * [ReplayPanel] at its quietest, for the Library: the time, a hair line for each
+ * hour of the day, and the three covers that led it overlapping at the end. One
+ * thing to tap, which opens Replay from its top.
+ */
+@Composable
+internal fun ReplayPanelSlim(cards: List<ReplayHeroCard>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val time = cards.firstOrNull() ?: return
+    val ink = MaterialTheme.colorScheme.onBackground
+    val covers = cards.drop(1)
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(ink.copy(alpha = 0.045f))
+            .clickable(onClick = onOpen).padding(horizontal = 18.dp, vertical = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row {
+                    Text(
+                        time.value, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.W600, letterSpacing = (-1.1).sp,
+                        color = ink, maxLines = 1, modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("min", style = MaterialTheme.typography.bodyLarge, color = ink.copy(alpha = 0.55f), modifier = Modifier.alignByBaseline())
+                }
+                time.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.5f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            // Each sits on the one after it, with a rim of the page between them.
+            val page = MaterialTheme.colorScheme.background
+            Box(Modifier.width(if (covers.isEmpty()) 0.dp else 40.dp + 24.dp * (covers.size - 1)).height(40.dp)) {
+                covers.indices.reversed().forEach { i ->
+                    Box(Modifier.offset(x = 24.dp * i).size(40.dp).clip(CircleShape).background(page).padding(2.dp)) {
+                        Cover(covers[i].artworkUrl, covers[i].value, 36.dp, CircleShape, ROW_ART_PX)
+                    }
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink.copy(alpha = 0.35f), modifier = Modifier.size(20.dp))
+        }
+        if (time.hours.any { it > 0 }) DayLine(time.hours, Modifier.fillMaxWidth().padding(top = 14.dp).height(18.dp), wide = 2.dp)
+    }
+}
 
 /**
  * How much has been listened to, and what led it: one quiet panel rather than a
@@ -74,7 +123,7 @@ internal fun ReplayPanel(cards: List<ReplayHeroCard>, onOpen: (ReplayStoryPage) 
 
 /** Midnight to midnight in twenty-four strokes, growing once as they arrive. */
 @Composable
-private fun DayLine(hours: List<Long>, modifier: Modifier) {
+private fun DayLine(hours: List<Long>, modifier: Modifier, wide: Dp = 3.dp) {
     val ink = MaterialTheme.colorScheme.onBackground
     val grown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grown.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
@@ -82,7 +131,7 @@ private fun DayLine(hours: List<Long>, modifier: Modifier) {
     val peak = hours.indexOf(hours.max())
     Spacer(
         modifier.drawBehind {
-            val wide = 3.dp.toPx()
+            val wide = wide.toPx()
             val step = (size.width - wide) / (hours.size - 1)
             hours.forEachIndexed { i, ms ->
                 val x = wide / 2f + i * step

@@ -212,6 +212,10 @@ fun SettingsScreen(
     onWearOs: () -> Unit,
     /** Opens [ConnectScreen]: the BitChord desktop app on the same network. */
     onConnect: () -> Unit = {},
+    /** Opens [GlassScreen]. */
+    onGlass: () -> Unit = {},
+    /** Opens [LayoutScreen]. */
+    onLayout: () -> Unit = {},
     onSpotifyCanvasAuth: () -> Unit,
     onEditSignatureApi: () -> Unit,
     /** Opens the app-wide proxy editor, under Network. */
@@ -1247,6 +1251,14 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            if (liquidGlassSupported) {
+                row("Dostosuj Liquid Glass", "szkło", "przezroczystość", "ramka", "rozmycie", "podgląd", "kolor szkła") {
+                    SettingsRow(icon = SfIcons.AutoAwesome, title = "Dostosuj Liquid Glass", subtitle = "Przezroczystość, ramka i kolor z podglądem na żywo", onClick = onGlass, trailing = { Chevron() })
+                }
+            }
+            row("Układ i animacje", "start", "pasek", "przejścia", "replay", "rozmiar", "animacja startu", "nazwy") {
+                SettingsRow(icon = SfIcons.Animation, title = "Układ i animacje", subtitle = "Animacja startu, przejścia, pasek i panel Replay", onClick = onLayout, trailing = { Chevron() })
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)

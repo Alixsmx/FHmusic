@@ -99,6 +99,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -168,6 +169,11 @@ import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.LookPrefs
+import com.music.bitchord.ui.components.FhIntro
+import com.music.bitchord.ui.components.behindIntro
+import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarInlineBehavior
+import com.music.bitchord.ui.navigation.PageTransitions
 import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
@@ -459,7 +465,11 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        // Only as the app is opened, not as it is turned round or restored.
+        val opensFresh = savedInstanceState == null && LookPrefs.intro.value && !AppSettings.reduceAnimation.value
         setContent {
+            var opening by remember { mutableStateOf(opensFresh) }
+            val opened = remember { mutableFloatStateOf(0f) }
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
@@ -509,14 +519,26 @@ class MainActivity : AppCompatActivity() {
                 // longer exists and a page squeezed to a sliver to pay for it.
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    BitChordApp(
-                        darkTheme = darkTheme,
-                        windowWidth = maxWidth,
-                        windowHeight = maxHeight,
-                        appBackdrop = appBackdrop,
-                    )
+                val screen = LocalDensity.current
+                val scale = LookPrefs.scale.value
+                CompositionLocalProvider(LocalDensity provides if (scale == 1f) screen else Density(screen.density * scale, screen.fontScale)) {
+                    BoxWithConstraints(
+                        Modifier.fillMaxSize().then(
+                            if (!opening) Modifier else Modifier.graphicsLayer {
+                                scaleX = behindIntro(opened.floatValue)
+                                scaleY = scaleX
+                            },
+                        ),
+                    ) {
+                        BitChordApp(
+                            darkTheme = darkTheme,
+                            windowWidth = maxWidth,
+                            windowHeight = maxHeight,
+                            appBackdrop = appBackdrop,
+                        )
+                    }
                 }
+                if (opening) FhIntro(opened) { opening = false }
                 }
             }
         }
@@ -605,8 +627,11 @@ private fun BitChordApp(
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
-    val navBarScroll = rememberFloatingTabBarScrollConnection()
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val navBarScroll = rememberFloatingTabBarScrollConnection(
+        inlineBehavior = if (LookPrefs.foldBar.value) FloatingTabBarInlineBehavior.OnScrollDown else FloatingTabBarInlineBehavior.Never,
+    )
+    val pageTransitions = remember { PageTransitions() }
+    var selectedTab by rememberSaveable { mutableIntStateOf(LookPrefs.startTab.value.coerceIn(0, 4)) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
@@ -2617,8 +2642,8 @@ private fun BitChordApp(
     val replayYearDescription = replayYear?.let {
         stringResource(R.string.replay_year_open, it.year.toString())
     }
-    val replayYearBadge = remember(replayYear, replayYearDescription) {
-        replayYear?.let { year ->
+    val replayYearBadge = remember(replayYear, replayYearDescription, LookPrefs.replayButton.value) {
+        replayYear?.takeIf { LookPrefs.replayButton.value }?.let { year ->
             com.music.bitchord.ui.screens.ReplayYearBadge(
                 year = year.year,
                 artworkUrl = year.data.summary.songs.firstOrNull()?.song?.thumbnailUrl,
@@ -3133,11 +3158,8 @@ private fun BitChordApp(
                                 (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                             val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
                                 (target.isShowAll() && initial == libraryTab)
-                            if (tabSwap || libraryShowAllSwap) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
-                            }
+                            val moving = pageTransitions.between(initial, target, navigator.entries.size + detailStack.size)
+                            if (tabSwap || libraryShowAllSwap) EnterTransition.None togetherWith ExitTransition.None else moving
                         },
                         modifier = Modifier
                             .hazeSource(hazeState)
@@ -3319,6 +3341,10 @@ private fun BitChordApp(
                                 )
                             } else if (pageRoute == AppRoute.WearOs) {
                                 WearOsScreen(contentPadding = listPadding)
+                            } else if (pageRoute == AppRoute.Glass) {
+                                com.music.bitchord.ui.screens.GlassScreen(song = player.song, contentPadding = listPadding)
+                            } else if (pageRoute == AppRoute.Layout) {
+                                com.music.bitchord.ui.screens.LayoutScreen(contentPadding = listPadding)
                             } else if (pageRoute == AppRoute.Connect) {
                                 com.music.bitchord.ui.screens.ConnectScreen(contentPadding = listPadding)
                             } else if (pageRoute == AppRoute.DriveBackup) {
@@ -3397,6 +3423,8 @@ private fun BitChordApp(
                                     onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                                     onWearOs = { navigator.push(AppRoute.WearOs) },
                                     onConnect = { navigator.push(AppRoute.Connect) },
+                                    onGlass = { navigator.push(AppRoute.Glass) },
+                                    onLayout = { navigator.push(AppRoute.Layout) },
                                     onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                     onEditSignatureApi = { editingSignatureApi = true },
                                     onEditProxy = { showProxyEditor = true },
@@ -4103,6 +4131,8 @@ private fun BitChordApp(
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                             AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                             AppRoute.Connect -> stringResource(R.string.connect_to_pc)
+                            AppRoute.Glass -> "Liquid Glass"
+                            AppRoute.Layout -> "Układ i animacje"
                             AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                             AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
                             AppRoute.Equalizer -> stringResource(R.string.equalizer)

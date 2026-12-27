@@ -270,7 +270,7 @@ private fun TvReplay(
             }
         }
         Text(
-            text = if (signedIn) ReplayCloudSync.describe(status) else "Zaloguj się, a zobaczysz też minuty z telefonu i komputera",
+            text = all.genres.take(3).joinToString(" · ") { it.title }.let { if (it.isEmpty()) "" else "Najczęściej: $it. " } + if (signedIn) ReplayCloudSync.describe(status) else "Zaloguj się, a zobaczysz też minuty z telefonu i komputera",
             style = TvType.Caption,
             color = TvGlass.TextTertiary,
             modifier = Modifier.padding(start = 27.dp, top = 6.dp, bottom = 10.dp),

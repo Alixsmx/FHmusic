@@ -98,3 +98,7 @@
 -dontwarn org.conscrypt.**
 -dontwarn com.android.org.conscrypt.**
 -dontwarn io.github.muntashirakon.adb.**
+
+# Left out of the build (build.gradle.kts): ktor-server names it for modules loaded by name alone.
+-dontwarn kotlin.reflect.full.**
+-dontwarn kotlin.reflect.jvm.**

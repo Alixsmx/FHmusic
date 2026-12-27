@@ -408,8 +408,10 @@ dependencies {
     implementation("io.ktor:ktor-client-websockets:3.5.2")
 
     // ---- BitChord Connect: the phone is the WebSocket server the desktop app dials ----
-    implementation("io.ktor:ktor-server-cio:3.5.2")
-    implementation("io.ktor:ktor-server-websockets:3.5.2")
+    // Without kotlin-reflect, which the server only loads modules by name with: once it is there, every
+    // typeOf in the app goes through it, and the first one held the start up.
+    implementation("io.ktor:ktor-server-cio:3.5.2") { exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect") }
+    implementation("io.ktor:ktor-server-websockets:3.5.2") { exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect") }
 
     // ---- YouTube stream extraction: live-benchmarked client catalog + cipher tiers ----
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.14.0")
