@@ -101,6 +101,7 @@ fun TvLibraryScreen(
             }
         }
     }
+    var creating by remember { mutableStateOf(false) }
     var selectedKey by rememberSaveable { mutableStateOf(LibraryCategory.Replay.key) }
     val selected = categories.firstOrNull { it.key == selectedKey } ?: categories.first()
 
@@ -128,6 +129,16 @@ fun TvLibraryScreen(
                     onFocused = { selectedKey = category.key },
                     onClick = { selectedKey = category.key },
                 )
+            }
+            if (signedIn) {
+                item(key = "new-playlist") {
+                    TvListRow(
+                        title = "Nowa playlista…",
+                        resting = Color.Transparent,
+                        trailingIcon = com.music.bitchord.ui.icons.BitChordIcons.Plus,
+                        onClick = { creating = true },
+                    )
+                }
             }
             item(key = "downloads") {
                 TvListRow(
@@ -204,6 +215,15 @@ fun TvLibraryScreen(
                 }
             }
         }
+    }
+
+    if (creating) {
+        com.music.bitchord.ui.tv.dialogs.TvNewPlaylistDialog(
+            viewModel = viewModel,
+            song = null,
+            onMade = { creating = false; onNavigateToDetail(it.browseId, it.title, "", null, BrowseType.PLAYLIST) },
+            onDismiss = { creating = false },
+        )
     }
 
     menuSong?.let { song ->

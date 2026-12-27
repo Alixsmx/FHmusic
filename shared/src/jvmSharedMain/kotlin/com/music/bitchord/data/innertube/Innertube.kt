@@ -1204,6 +1204,50 @@ object Innertube {
         }
     }
 
+    /** Changes what is given of a playlist's name, description and visibility, together. */
+    suspend fun editPlaylistInfo(playlistId: String, title: String?, description: String?, privacy: PlaylistPrivacy?) {
+        if (title == null && description == null && privacy == null) return
+        editPlaylist(playlistId) {
+            title?.let { addJsonObject { put("action", "ACTION_SET_PLAYLIST_NAME"); put("playlistName", it) } }
+            description?.let { addJsonObject { put("action", "ACTION_SET_PLAYLIST_DESCRIPTION"); put("playlistDescription", it) } }
+            privacy?.let { addJsonObject { put("action", "ACTION_SET_PLAYLIST_PRIVACY"); put("playlistPrivacy", it.apiValue) } }
+        }
+    }
+
+    /** Gives a playlist a picture of its own: uploaded first, then set by the id the upload is known under. */
+    suspend fun setPlaylistCover(playlistId: String, jpeg: ByteArray) {
+        requireSession()
+        ensureSessionScope()
+        val session = scope
+        val start = client.post("$MUSIC_ORIGIN/playlist_image_upload/playlist_custom_thumbnail") {
+            statsHeaders(session)
+            header("X-Goog-Upload-Command", "start")
+            header("X-Goog-Upload-Protocol", "resumable")
+            header("X-Goog-Upload-Header-Content-Length", jpeg.size.toString())
+        }
+        val address = start.headers["X-Goog-Upload-URL"] ?: error("YouTube nie przyjął okładki (${start.status.value})")
+        val blob = client.post(address) {
+            statsHeaders(session)
+            header("X-Goog-Upload-Command", "upload, finalize")
+            header("X-Goog-Upload-Offset", "0")
+            contentType(ContentType.Image.JPEG)
+            setBody(jpeg)
+        }.bodyAsText().let { Json.parseToJsonElement(it) }.let { findString(it, "encryptedBlobId") }
+            ?: error("YouTube nie zapisał okładki")
+        editPlaylist(playlistId) {
+            addJsonObject {
+                put("action", "ACTION_SET_CUSTOM_THUMBNAIL")
+                putJsonObject("addedCustomThumbnail") {
+                    putJsonObject("imageKey") {
+                        put("type", "PLAYLIST_IMAGE_TYPE_CUSTOM_THUMBNAIL")
+                        put("name", "studio_square_thumbnail")
+                    }
+                    put("playlistScottyEncryptedBlobId", blob)
+                }
+            }
+        }
+    }
+
     /** A fresh client-playback-nonce, identifying one play of one track. */
     fun newCpn(): String = (1..16).map { CPN_ALPHABET.random() }.joinToString("")
 

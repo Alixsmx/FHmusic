@@ -50,7 +50,10 @@ object ReplayCloud {
 
     fun month(year: Int, month: Int): Int = (year - 2020) * 12 + month - 1
 
-    fun isCloud(title: String): Boolean = TITLE.matches(title)
+    /** Whether a playlist is the app's own notebook, of either kind, and so nothing to show in a library. */
+    fun isCloud(title: String): Boolean = isCount(title) || ListeningNow.isNow(title)
+
+    private fun isCount(title: String): Boolean = TITLE.matches(title)
 
     fun newId(): String = (1..ID_LENGTH).map { DIGITS.random() }.joinToString("")
 
@@ -81,7 +84,7 @@ object ReplayCloud {
 
     /** One sync: this device's entry goes up if it has changed, everybody else's come down. */
     suspend fun sync(account: Account, before: State, here: Entry, at: Long): State {
-        val found = account.playlists().filter { isCloud(it.title) }
+        val found = account.playlists().filter { isCount(it.title) }
             .associate { it.playlistId to parse(it.title) }
         // A list answered from before the last edit must not turn a count back.
         val known = before.others.associateBy { it.id }
@@ -128,11 +131,11 @@ object ReplayCloud {
         )
     }
 
-    private fun code(value: Long, length: Int): String {
+    internal fun code(value: Long, length: Int): String {
         var left = value.coerceIn(0L, (1L shl 6 * length) - 1)
         return CharArray(length).also { for (i in length - 1 downTo 0) { it[i] = DIGITS[(left and 63).toInt()]; left = left shr 6 } }.concatToString()
     }
 
-    private fun number(text: String, from: Int, to: Int): Long =
+    internal fun number(text: String, from: Int, to: Int): Long =
         text.substring(from, to).fold(0L) { sum, c -> sum * 64 + DIGITS.indexOf(c) }
 }

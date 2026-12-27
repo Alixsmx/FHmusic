@@ -338,6 +338,9 @@ fun DetailScreen(
      * wouldn't just be refused.
      */
     onToggleLibrary: (() -> Unit)? = null,
+    /** Set on the account's own playlist: finds songs for it, and changes its name, picture and visibility. */
+    onAddSongs: (() -> Unit)? = null,
+    onEditPlaylist: (() -> Unit)? = null,
     /**
      * Subscribes to this artist's channel, or unsubscribes —
      * [DetailPage.subscription] says which way round. The artist page's answer
@@ -611,6 +614,20 @@ fun DetailScreen(
                         onToggleLibrary = onToggleLibrary,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
                     )
+                }
+            }
+
+            if (onAddSongs != null) {
+                item(key = "own-playlist") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = HEADER_GUTTER, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
+                    ) {
+                        ActionPill(icon = BitChordIcons.Plus, label = "Dodaj utwory", onClick = onAddSongs, filled = songs.isEmpty(), size = RELEASE_SIDE_BUTTON, modifier = Modifier.weight(1f))
+                        onEditPlaylist?.let {
+                            ActionPill(icon = com.music.bitchord.ui.icons.SfIcons.Pencil, label = "Edytuj", onClick = it, filled = false, size = RELEASE_SIDE_BUTTON, modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
 

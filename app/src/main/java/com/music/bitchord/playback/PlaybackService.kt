@@ -7394,6 +7394,9 @@ class PlaybackService : MediaLibraryService() {
     /** Persist index and position without touching or serializing queue contents. */
     private fun savePlaybackState(player: ExoPlayer) {
         if (player.mediaItemCount == 0) return
+        player.currentMediaItem?.toSong()?.let {
+            com.music.bitchord.data.stats.ListeningNowSync.played(it, player.currentPosition, player.duration, player.isPlaying)
+        }
         if (boundedContextWindow != null && !ListenTogether.state.value.inParty) {
             BoundedContextPersistence.savePlaybackState(
                 currentEntryId = player.currentMediaItem?.queueEntryId,

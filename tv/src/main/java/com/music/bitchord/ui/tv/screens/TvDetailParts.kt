@@ -50,6 +50,10 @@ internal fun TvActionRow(
     modifier: Modifier = Modifier,
     subscribed: Boolean? = null,
     onToggleSubscription: () -> Unit = {},
+    /** Whether a release is in the library; null where it can't be put there. */
+    saved: Boolean? = null,
+    onToggleSaved: () -> Unit = {},
+    onEdit: (() -> Unit)? = null,
     onFocused: () -> Unit = {},
 ) {
     Row(
@@ -62,6 +66,8 @@ internal fun TvActionRow(
         if (subscribed != null) {
             TvAction(if (subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (subscribed) "Subskrybujesz" else "Subskrybuj", onToggleSubscription)
         }
+        if (saved != null) TvAction(if (saved) BitChordIcons.Check else BitChordIcons.Plus, if (saved) "W bibliotece" else "Do biblioteki", onToggleSaved)
+        onEdit?.let { TvAction(com.music.bitchord.ui.icons.SfIcons.Pencil, "Edytuj", it) }
     }
 }
 

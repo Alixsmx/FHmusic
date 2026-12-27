@@ -325,8 +325,8 @@ private fun Rows.account(viewModel: MainViewModel, onOpenAccount: () -> Unit) {
     val cloud by AppSettings.cloudMinutes.collectAsState()
     val status by com.music.bitchord.data.stats.ReplayCloudSync.status.collectAsState()
     toggle(
-        "Wspólny licznik minut", cloud,
-        if (cloud) com.music.bitchord.data.stats.ReplayCloudSync.describe(status) + ". Licznik jest w nazwie prywatnej playlisty „FH Music Replay”." else "Widać tylko minuty z tego telewizora.",
+        "Połączone urządzenia", cloud,
+        if (cloud) com.music.bitchord.data.stats.ReplayCloudSync.describe(status) + ". Ostatni utwór włączysz dalej na telefonie i komputerze. Zapis jest w nazwach prywatnych playlist „FH Music…” na Twoim koncie." else "Widać tylko minuty z tego telewizora.",
         AppSettings::setCloudMinutes,
     )
 }

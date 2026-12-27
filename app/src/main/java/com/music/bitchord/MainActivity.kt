@@ -171,6 +171,10 @@ import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LookPrefs
 import com.music.bitchord.ui.components.FhIntro
+import com.music.bitchord.ui.components.completed
+import com.music.bitchord.ui.components.continueWith
+import com.music.bitchord.ui.components.createFrom
+import com.music.bitchord.ui.components.ownPlaylist
 import com.music.bitchord.ui.components.behindIntro
 import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarInlineBehavior
 import com.music.bitchord.ui.navigation.PageTransitions
@@ -840,6 +844,7 @@ private fun BitChordApp(
     // The picker opened from the Library tab, where there is no track and
     // creating the playlist is the whole errand.
     var creatingPlaylist by remember { mutableStateOf(false) }
+    val playlistEditing = remember { com.music.bitchord.ui.components.PlaylistEditing() }
     // The same two, over the device's own playlists — for a track that is a
     // file on it, and for "New playlist" on Local Music's Playlists tab.
     var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
@@ -1003,7 +1008,11 @@ private fun BitChordApp(
     val mixesState by viewModel.mixes.collectAsStateWithLifecycle()
     val selectedMoodGenre by viewModel.selectedMoodGenre.collectAsStateWithLifecycle()
     val moodGenreShelves by viewModel.moodGenreShelves.collectAsStateWithLifecycle()
-    val libraryState by viewModel.library.collectAsStateWithLifecycle()
+    val libraryKept by viewModel.library.collectAsStateWithLifecycle()
+    val libraryState = when (val kept = libraryKept) {
+        is UiState.Success -> UiState.Success(kept.data.copy(shelves = kept.data.shelves.map(com.music.bitchord.data.PlaylistCovers::on)))
+        else -> kept
+    }
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
@@ -1111,7 +1120,8 @@ private fun BitChordApp(
     // offers the way back out of a revert rather than the revert again.
     val pinnedToOriginal by OriginalVersion.pinned.collectAsStateWithLifecycle()
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
-    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val playlistsKept by viewModel.playlists.collectAsStateWithLifecycle()
+    val playlists = playlistsKept.map(com.music.bitchord.data.PlaylistCovers::on)
     val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
 
     // The Downloads page is a snapshot of the folder, taken when it was opened.
@@ -3564,8 +3574,11 @@ private fun BitChordApp(
                                 }
                                 // This page's songs being rearranged, drawn in place of its list.
                                 val reordering = reorderTarget?.takeIf { it.browseId == page.browseId }
+                                val ownPlaylist = viewModel.ownPlaylist(page, signedIn)
                                 DetailScreen(
-                                    page = page,
+                                    page = viewModel.completed(page, signedIn),
+                                    onAddSongs = ownPlaylist?.let { { playlistEditing.adding = it } },
+                                    onEditPlaylist = ownPlaylist?.let { { playlistEditing.editing = it } },
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
                                     listState = pageDetailListState,
@@ -5381,6 +5394,8 @@ private fun BitChordApp(
         // One sheet for both, because they are one decision: the list of
         // playlists with a way to make another. `creatingPlaylist` opens it
         // straight onto the form, which is what the Library tile means.
+        com.music.bitchord.ui.components.PlaylistEditHost(playlistEditing, viewModel, showQueueNotice)
+        com.music.bitchord.ui.components.ContinueHere(player.isPlaying) { entry -> controller?.let { c -> scope.launch { c.continueWith(entry) } } }
         if (playlistTarget != null || creatingPlaylist) {
             val target = playlistTarget
             val dismiss = {
@@ -5416,6 +5431,7 @@ private fun BitChordApp(
                 onCreate = { title, privacy ->
                     viewModel.createPlaylist(title, privacy, target)
                 },
+                onCreateDraft = { viewModel.createFrom(it, target, showQueueNotice) },
             )
         }
 
@@ -5701,6 +5717,12 @@ private fun BitChordApp(
                             ).show()
                         }
                         browseActions = null
+                    }
+                },
+                onEdit = playlist?.let { p ->
+                    {
+                        browseActions = null
+                        playlistEditing.editing = p
                     }
                 },
                 onRename = playlist?.let { p ->

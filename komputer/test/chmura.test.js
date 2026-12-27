@@ -6,6 +6,11 @@ test('ten sam zapis co na telefonie', () => { // identyczna linia jest w ReplayC
   const l = [{ id: 'aZ_', m: 83, all: 500, rok: 321, mies: 45 }, { id: '0-9', m: 82, all: 1234567, rok: 200000, mies: 44640 }];
   assert.equal(nazwa(l), 'FH Music Replay 1235067 min ~aZ_1J007q05100j0-91I4jQ7mr0AvW'); assert.deepEqual(czytaj(nazwa(l)), l); assert(!jestem('FH Music Replay')); assert.deepEqual(czytaj('cokolwiek'), []);
 });
+test('ostatni utwór zapisany tak samo co na telefonie', () => { // identyczna linia jest w ListeningNowTest.kt
+  const { nazwaTeraz, czytajTeraz, nowina, odKiedy } = require('../ui/chmura'), w = { id: 'aB3-_567890', tytul: 'NIE MOGĘ SPAĆ', autor: 'SVM!R', t: 34, d: 120, kiedy: 1798365727, kto: 'aZ_', co: 'T' };
+  assert.equal(nazwaTeraz(w), 'FH Music teraz: NIE MOGĘ SPAĆ • SVM!R ~aB3-_56789000Y01u1hCE8VaZ_T'); assert.deepEqual(czytajTeraz(nazwaTeraz(w)), w); assert(jestem(nazwaTeraz(w))); assert.deepEqual(czytaj(nazwaTeraz(w)), []); assert(nazwaTeraz({ ...w, tytul: 'a <b> • '.repeat(30), autor: 'x'.repeat(99) }).length <= 150);
+  assert(nowina(w, 'inn', 0, w.kiedy + 9)); assert(!nowina(w, 'aZ_', 0, w.kiedy)); assert(!nowina(w, 'inn', w.kiedy, w.kiedy)); assert.equal(odKiedy(w), 34); assert.equal(odKiedy({ ...w, t: 115 }), 0);
+});
 test('telefon 200, komputer do 500, TV widzi 500', async () => {
   const k = konto(), tel = await sprzet('pho', 200).sync(k), pc = await sprzet('com').sync(k); assert.equal(pc.widac, 200);
   pc.min = 300; await pc.sync(k); const tv = await sprzet('tvv').sync(k); assert.equal(tv.widac, 500); await tel.sync(k); assert.equal(tel.widac, 500); assert.equal(k.l.size, 2); assert.equal(k.zmian, 2);

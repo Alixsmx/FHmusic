@@ -129,6 +129,8 @@ fun BrowseActionsMenu(
     isPinned: Boolean = false,
     onTogglePin: (() -> Unit)? = null,
     onRename: ((String) -> Unit)? = null,
+    /** The whole form — name, picture, description, visibility — in place of [onRename], where YouTube keeps the playlist. */
+    onEdit: (() -> Unit)? = null,
     /**
      * Opens the reorder page for one of the account's own playlists — set
      * under the same rule as [onRename], since YouTube refuses to rearrange a
@@ -261,7 +263,9 @@ fun BrowseActionsMenu(
                     onClick = it,
                 )
             }
-            if (onRename != null) {
+            if (onEdit != null) {
+                ActionRow(SfIcons.Pencil, "Edytuj playlistę", onClick = onEdit)
+            } else if (onRename != null) {
                 ActionRow(SfIcons.Pencil, stringResource(R.string.rename)) {
                     if (onRenameInSheet != null) {
                         onRenameInSheet()

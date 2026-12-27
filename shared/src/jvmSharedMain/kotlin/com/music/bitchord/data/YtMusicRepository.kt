@@ -1098,8 +1098,9 @@ object YtMusicRepository {
         title: String,
         privacy: PlaylistPrivacy,
         videoIds: List<String> = emptyList(),
+        description: String = "",
     ): Result<String> = call("playlist:create") {
-        Innertube.createPlaylist(title, privacy, videoIds = videoIds)
+        Innertube.createPlaylist(title, privacy, description = description, videoIds = videoIds)
     }
 
     /**
@@ -1171,6 +1172,15 @@ object YtMusicRepository {
 
     suspend fun renamePlaylist(playlistId: String, title: String): Result<Unit> =
         call("playlist:rename") { Innertube.renamePlaylist(playlistId, title) }
+
+    suspend fun playlistInfo(browseId: String): Result<com.music.bitchord.data.model.PlaylistInfo?> =
+        call("playlist:info") { InnertubeParser.parsePlaylistInfo(Innertube.browse(browseId)) }
+
+    suspend fun editPlaylistInfo(playlistId: String, title: String?, description: String?, privacy: PlaylistPrivacy?): Result<Unit> =
+        call("playlist:edit") { Innertube.editPlaylistInfo(playlistId, title, description, privacy) }
+
+    suspend fun setPlaylistCover(playlistId: String, jpeg: ByteArray): Result<Unit> =
+        call("playlist:cover") { Innertube.setPlaylistCover(playlistId, jpeg) }
 
     suspend fun deletePlaylist(playlistId: String): Result<Unit> =
         call("playlist:delete") { Innertube.deletePlaylist(playlistId) }

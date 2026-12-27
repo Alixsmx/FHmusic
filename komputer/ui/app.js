@@ -9,9 +9,9 @@ const liczba = (n, a, b, c) => n + ' ' + (n === 1 ? a : n % 10 > 1 && n % 10 < 5
 // ── Dane ──
 const U = k => D.ust[k] ?? DOMYSLNE[k], bezSladu = () => U('prywatnie');
 let KONTO = null, ZKONTA = [];
-let D = { polubione: [], playlisty: [], historia: [], pliki: [], statystyki: {}, licznik: null, czyje: null, konta: {}, ust: {}, glos: 80 }, zapisCzas, wczytane = false;
+let D = { polubione: [], playlisty: [], zapisane: [], wlasne: {}, okladki: {}, historia: [], pliki: [], statystyki: {}, licznik: null, czyje: null, konta: {}, ust: {}, glos: 80 }, zapisCzas, wczytane = false;
 const zapisz = () => { clearTimeout(zapisCzas); zapisCzas = setTimeout(zapiszTeraz, 400); };
-function zapiszTeraz() { if (!wczytane) return Promise.resolve(); const { polubione, playlisty, historia, pliki, statystyki, ust, glos, licznik, czyje, konta } = D; return fh.wolaj('zapisz', { polubione, playlisty, historia, pliki, statystyki, ust, glos, licznik, czyje, konta, kolejka: Q.lista.slice(0, 300), ktory: Q.i }); }
+function zapiszTeraz() { if (!wczytane) return Promise.resolve(); const { polubione, playlisty, zapisane, wlasne, okladki, historia, pliki, statystyki, ust, glos, licznik, czyje, konta, teraz } = D; return fh.wolaj('zapisz', { polubione, playlisty, zapisane, wlasne, okladki, historia, pliki, statystyki, ust, glos, licznik, czyje, konta, teraz, kolejka: Q.lista.slice(0, 300), ktory: Q.i }); }
 const siec = async (co, ...a) => { const r = await fh.wolaj(co, ...a); if (r.blad) throw new Error(r.blad); return r.ok; };
 const czysty = ({ typ, id, tytul, autor, autorId, img, czas, sciezka }) => ({ typ, id, tytul, autor, autorId, img, czas, sciezka });
 const lubi = id => D.polubione.some(u => u.id === id);
@@ -64,7 +64,7 @@ const Q = { lista: [], i: -1, get teraz() { return this.lista[this.i]; } };
 let gra = false, losowo = false, powtarzaj = false, radioDla = null, swieze = false;
 function zagraj(lista, i = 0) { Q.lista = lista.filter(u => u.typ === 'yt' || u.typ === 'plik').map(czysty); Q.i = Math.max(0, Math.min(i, Q.lista.length - 1)); radioDla = null; if (Q.teraz) wlacz(); }
 function wlacz() {
-  const u = Q.teraz; swieze = false; ustawGra(false); zanik = U('przejscie') ? .02 : 1; dolicz = 0; wstawki = []; if (U('wstawki') && u.typ === 'yt') fh.wolaj('wstawki', u.id).then(w => { if (Q.teraz === u) wstawki = w; }); pokazTeraz(); S.graj(u); if (U('powiadom')) fh.wolaj('powiadom', { tytul: u.tytul, autor: u.autor });
+  const u = Q.teraz; swieze = false; odTad = 0; ustawGra(false); zanik = U('przejscie') ? .02 : 1; dolicz = 0; wstawki = []; if (U('wstawki') && u.typ === 'yt') fh.wolaj('wstawki', u.id).then(w => { if (Q.teraz === u) wstawki = w; }); pokazTeraz(); S.graj(u); if (U('powiadom')) fh.wolaj('powiadom', { tytul: u.tytul, autor: u.autor });
   if (!bezSladu()) D.historia = [czysty(u), ...D.historia.filter(x => x.id !== u.id)].slice(0, 200); zapisz();
   if (Q.i >= Q.lista.length - 2) dobierz();
 }
@@ -89,12 +89,14 @@ function ustawGra(x) {
   document.body.classList.toggle('stoi', !x); zglos();
 }
 const zglos = () => fh.wolaj('stan', { gra, tytul: Q.teraz ? `${Q.teraz.tytul}${Q.teraz.autor ? ' · ' + Q.teraz.autor : ''}`.slice(0, 100) : '' });
+/** Okładka w pełnej ostrości, na duże powierzchnie. */
+const duze = img => (img ?? '').replace(/=w\d+-h\d+/, '=w1200-h1200');
 function pokazTeraz() {
   const u = Q.teraz; if (!u) return;
   $('#tytul').textContent = u.tytul; $('#autor').textContent = u.autor; $('#autor').disabled = !u.autorId; $('#mala').src = u.img || 'ikona.png';
   for (const i of [$('#mala'), $('#pelny .duza')]) { i.classList.remove('nowa'); void i.offsetWidth; i.classList.add('nowa'); }
   $('#okladka').src = u.img || 'ikona.png'; $('#okladka').hidden = u.typ === 'yt'; document.title = u.tytul + ' · FH Music';
-  $('#pelny .duza').src = u.img || 'ikona.png'; $('#pelny').style.setProperty('--tlo', tlo(u.img)); document.body.style.setProperty('--okladka', tlo(u.img)); if (U('akcentOkladka')) ton(u.img, true); bylZglos = '-'; if (!$('#pelny').hidden) rysujSlowa();
+  $('#pelny .duza').src = duze(u.img) || 'ikona.png'; $('#pelnyTytul').textContent = u.tytul; $('#pelnyAutor').textContent = u.autor; $('#pelny').style.setProperty('--tlo', tlo(u.img)); document.body.style.setProperty('--okladka', tlo(u.img)); if (U('akcentOkladka')) ton(u.img, true); bylZglos = '-'; if (!$('#pelny').hidden) rysujSlowa();
   serca(); zglos(); rysujPanel(); $$('#tresc .utwor').forEach(znacz);
 }
 // ── Minuty przypisane do konta: każde konto ma swoje, a urządzenia z tym samym kontem sumują się ──
@@ -116,6 +118,28 @@ async function policz(co = 600) {
     if (KONTO?.kto === kto) { D.licznik = l; wyslano = m.all; zapisz(); if (W.co === 'replay') rysuj(); }
   } catch (e) { console.warn('licznik', e.message); } finally { liczy = false; }
 }
+// ── Graj dalej: ostatni utwór i minuta z telefonu, telewizora albo innego komputera ──
+let ostatni = '', nadano = 0, gralo = false, oferta = null;
+const zeszyt = () => (D.teraz ??= {}, D.teraz.ja ??= CHMURA.nowyId(), D.teraz[KONTO.kto] ??= { playlista: null, widziane: 0 });
+async function nadaj(t, d) { // co minutę, przy nowym utworze i przy pauzie
+  const u = Q.teraz, stop = gralo && !gra; if (!gra && !stop) return; if (!u || u.typ !== 'yt' || t < 8 && u.id !== ostatni) return; gralo = gra;
+  if (!stop && u.id === ostatni && Date.now() - nadano < 60000 || !KONTO?.kto || !U('wspolny') || bezSladu()) return; ostatni = u.id; nadano = Date.now();
+  const kto = KONTO.kto, z = zeszyt(), kiedy = Math.floor(nadano / 1000); z.widziane = kiedy; schowajOferte();
+  try { z.playlista = (await siec('teraz', kto, z.playlista, { id: u.id, tytul: u.tytul, autor: u.autor, t: Math.floor(t), d: Math.floor(d || 0), kiedy, kto: D.teraz.ja, co: 'K' })).playlista; zapisz(); } catch (e) { console.warn('teraz', e.message); }
+}
+async function coGralo() {
+  if (gra || !KONTO?.kto || !U('wspolny') || document.hidden) return; const kto = KONTO.kto, z = zeszyt();
+  try { const { playlista, wpis } = await siec('teraz', kto, z.playlista); if (KONTO?.kto !== kto || gra) return; z.playlista = playlista; if (wpis && CHMURA.nowina(wpis, D.teraz.ja, z.widziane, Date.now() / 1000)) { const u = (await siec('radio', wpis.id).catch(() => [])).find(x => x.id === wpis.id); if (KONTO?.kto === kto && !gra) pokazOferte(wpis, u ?? { typ: 'yt', id: wpis.id, tytul: wpis.tytul, autor: wpis.autor, img: `https://i.ytimg.com/vi/${wpis.id}/mqdefault.jpg` }); } } catch (e) { console.warn('teraz', e.message); }
+}
+function schowajOferte() { oferta = null; $('#oferta').hidden = true; }
+function pokazOferte(w, u) {
+  oferta = w; const od = CHMURA.odKiedy(w), koniecOferty = () => { zeszyt().widziane = w.kiedy; zapisz(); schowajOferte(); };
+  $('#oferta').replaceChildren(el('img', { src: u.img, alt: '', onerror() { this.onerror = null; this.src = 'ikona.png'; } }), el('div', {}, el('small', {}, 'Ostatnio ' + CHMURA.GDZIE[w.co]), el('b', {}, w.tytul), el('small', {}, w.autor)),
+    el('button', { className: 'guzik glowny', onclick: () => { koniecOferty(); zagraj([u]); odTad = od; } }, od ? 'Graj od ' + mmss(od) : 'Graj'), el('button', { className: 'guzik', onclick: koniecOferty }, 'Nie teraz'));
+  $('#oferta').hidden = false;
+}
+let odTad = 0; // miejsce, od którego ma ruszyć utwór z innego urządzenia
+setInterval(coGralo, 60000); addEventListener('focus', () => coGralo());
 setInterval(() => { if (gra || W.co === 'replay' || minuty().all !== wyslano) policz(); }, 60000);
 function serca() { const s = $('#serce'), x = Q.teraz && lubi(Q.teraz.id); s.hidden = !Q.teraz; s.ariaPressed = String(!!x); }
 function polub(u) { if (KONTO && u.typ === 'yt') siec('polub', u.id, !lubi(u.id)).catch(() => {}); if (lubi(u.id)) D.polubione = D.polubione.filter(x => x.id !== u.id); else { D.polubione.unshift(czysty(u)); powiedz('Dodano do polubionych'); } serca(); zapisz(); if (W.co === 'polubione') rysuj(); }
@@ -128,7 +152,8 @@ setInterval(async () => {
   slowaTeraz(t);
   fh.wolaj('mini-stan', { ...teraz(), t, d, gra, akcent: getComputedStyle(document.documentElement).getPropertyValue('--akcent') });
   if (gra) { const w = wstawki.find(w => t >= w[0] && t < w[1] - 1); if (w) { S.przewin(w[1]); powiedz('Pominięto wstawkę bez muzyki'); } }
-  if (!gra || !Q.teraz || ++licznik % 2) return; sluchanie(t, d); if (bezSladu()) return;
+  if (odTad && gra && d > 0) { S.przewin(odTad); odTad = 0; return; }
+  nadaj(t, d); if (!gra || !Q.teraz || ++licznik % 2) return; sluchanie(t, d); if (bezSladu()) return;
   const s = D.statystyki[dzis()] ??= {}, u = Q.teraz, w = s[u.id] ??= { ...czysty(u), s: 0 }; w.s++; if (licznik % 40 === 0) zapisz();
 }, 500);
 let zanik = 1, dolicz = 0, wstawki = [], bylZglos = '';
@@ -175,7 +200,7 @@ function slowaTeraz(t) {
 // ── Elementy ──
 const pusto = (a, b, ...d) => el('div', { className: 'pusto' }, el('h2', { textContent: a }), el('p', { textContent: b }), d);
 const czeka = () => el('div', { className: 'czeka' }, [...Array(10)].map(() => el('i')));
-const Z_IKONA = { Odtwórz: 'play', Losowo: 'shuffle', 'Zapisz jako playlistę': 'list-plus', 'Dodaj pliki': 'plus', Wyczyść: 'trash', Usuń: 'trash', 'Usuń playlistę': 'trash', 'Zmień nazwę': 'pencil-simple', Zapisz: 'floppy-disk', Wczytaj: 'upload-simple', Wyzeruj: 'trash', Przywróć: 'arrow-counter-clockwise', Wyloguj: 'sign-out', 'Zaloguj się': 'user-circle', Discord: 'discord-logo', 'Zgłoś problem': 'bug', 'Kod źródłowy': 'github-logo', 'Sprawdź aktualizacje': 'arrows-clockwise', 'Uruchom ponownie': 'arrows-clockwise', 'Spróbuj ponownie': 'arrows-clockwise', 'Otwórz stronę': 'arrow-square-out' };
+const Z_IKONA = { Odtwórz: 'play', Losowo: 'shuffle', 'Zapisz jako playlistę': 'list-plus', 'Dodaj do biblioteki': 'plus', 'W bibliotece': 'check', 'Edytuj playlistę': 'pencil-simple', 'Dodaj utwory': 'plus', 'Kopiuj link': 'link', 'Dodaj pliki': 'plus', Wyczyść: 'trash', Usuń: 'trash', 'Usuń playlistę': 'trash', 'Zmień nazwę': 'pencil-simple', Zapisz: 'floppy-disk', Wczytaj: 'upload-simple', Wyzeruj: 'trash', Przywróć: 'arrow-counter-clockwise', Wyloguj: 'sign-out', 'Zaloguj się': 'user-circle', Discord: 'discord-logo', 'Zgłoś problem': 'bug', 'Kod źródłowy': 'github-logo', 'Sprawdź aktualizacje': 'arrows-clockwise', 'Uruchom ponownie': 'arrows-clockwise', 'Spróbuj ponownie': 'arrows-clockwise', 'Otwórz stronę': 'arrow-square-out' };
 const guzik = (t, f, glowny) => el('button', { className: 'guzik' + (glowny ? ' glowny' : ''), innerHTML: Z_IKONA[t] ? ikona(Z_IKONA[t]) : '', onclick: f }, el('span', { textContent: t }));
 function znacz(w) { const tu = w.dataset.id === Q.teraz?.id, a = w.querySelector('.art'); w.classList.toggle('gra', tu); a.classList.toggle('fala', tu); a.replaceChildren(...(tu ? [el('i'), el('i'), el('i')] : [])); }
 function wiersz(u, graj, koncowka, zListy) {
@@ -194,14 +219,14 @@ function kafel(p, l) {
     el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }, p.typ !== 'wykonawca' ? el('i', { innerHTML: ikona('play'), onclick: e => { e.stopPropagation(); p.typ === 'yt' ? graj() : grajStrone(p.id); } }) : null), el('b', { textContent: p.tytul }), el('small', { textContent: p.autor }));
 }
 async function grajStrone(id) { try { const s = await wezStrone(id), u = utworyZ(s); u.length ? zagraj(u) : idz('strona', id); } catch { powiedz('Nie udało się wczytać'); } }
-const wezStrone = id => { const m = ZKONTA.find(p => p.id === id); return m ? siec('moja', id, m.tytul) : siec('otworz', id); };
+const wezStrone = async id => { const m = ZKONTA.find(p => p.id === id); if (!m) return siec('otworz', id); const s = await siec('moja', id, m.tytul); return { ...s, autor: moja(id) ? s.autor : m.autor }; };
 const utworyZ = s => s.polki.find(p => p.pozycje[0]?.typ === 'yt')?.pozycje.filter(x => x.typ === 'yt') ?? [];
 function karuzela(l) { const k = el('div', { className: 'karuzela' }, l.map(x => kafel(x))), s = o => el('button', { innerHTML: ikona('caret-right'), ariaLabel: o < 0 ? 'W lewo' : 'W prawo', onclick: () => k.scrollBy({ left: o * k.clientWidth * .85 }) }); return el('div', { className: 'polka' }, s(-1), k, s(1)); }
 function polka(p) { const same = p.pozycje.every(x => x.typ === 'yt'); return [p.tytul ? el('h2', { textContent: p.tytul }) : null, same && !p.kafle ? el('div', {}, lista(p.pozycje)) : karuzela(p.pozycje)]; }
 
 function menuUtworu(x, y, u, zListy) {
   otworzMenu(x, y, [['Zagraj następny', () => dodajNastepny(u)], ['Dodaj do kolejki', () => doKolejki(u)], u.typ === 'yt' && ['Radio z tego utworu', () => zagraj([u])], null,
-    [lubi(u.id) ? 'Usuń z polubionych' : 'Dodaj do polubionych', () => { polub(u); }], ...D.playlisty.map(p => ['Dodaj do: ' + p.tytul, () => { if (p.utwory.some(z => z.id === u.id)) return powiedz('Już tam jest'); p.utwory.push(czysty(u)); zapisz(); powiedz('Dodano do „' + p.tytul + '”'); }]), ['Nowa playlista z tym utworem', () => nowaPlaylista([u])],
+    [lubi(u.id) ? 'Usuń z polubionych' : 'Dodaj do polubionych', () => { polub(u); }], ...dokad(u).map(p => ['Dodaj do: ' + p.tytul, () => dolacz(p, u)]), ['Nowa playlista z tym utworem', () => nowaPlaylista([u])],
     zListy && ['Usuń z tej listy', () => zListy(u)], null, u.autor && ['Nie proponuj tego wykonawcy', () => { const z = u.autor.split(',')[0].trim(); if (!U('zablokowani').includes(z)) ust('zablokowani', [...U('zablokowani'), z]); powiedz('Zablokowano: ' + z); }], u.autorId && ['Przejdź do wykonawcy', () => idz('strona', u.autorId)], u.typ === 'yt' && ['Kopiuj link', () => fh.wolaj('kopiuj', 'https://music.youtube.com/watch?v=' + u.id).then(() => powiedz('Skopiowano link'))]]);
 }
 function otworzMenu(x, y, p) {
@@ -211,7 +236,69 @@ function otworzMenu(x, y, p) {
 addEventListener('pointerdown', e => { if (!e.target.closest('#menu')) $('#menu').hidden = true; if (!e.target.closest('#podpowiedzi,#szukajka')) $('#podpowiedzi').hidden = true; });
 function zapytaj(tytul, wartosc = '') { const d = $('#okienko'), i = d.querySelector('input'); d.querySelector('h2').textContent = tytul; i.value = wartosc; d.returnValue = ''; d.showModal(); i.select(); return new Promise(ok => d.onclose = () => ok(d.returnValue === 'tak' && i.value.trim() || null)); }
 $('#okienko [value=nie]').onclick = () => $('#okienko').close();
-async function nowaPlaylista(utwory = [], nazwa) { const tytul = nazwa ?? await zapytaj('Nazwa playlisty'); if (!tytul) return; const p = { id: crypto.randomUUID(), tytul, utwory: utwory.map(czysty) }; D.playlisty.push(p); zapisz(); rysujBok(); idz('playlista', p.id); }
+// ── Playlisty: na tym komputerze albo na koncie YouTube ──
+// Czy playlista jest Twoja: tak, nie albo undefined, gdy YouTube tego nie podał i okaże się to przy pierwszej zmianie.
+const moja = id => { if (D.wlasne[id] != null) return !!D.wlasne[id]; const p = ZKONTA.find(p => p.id === id); return !p || id === 'VLLL' ? false : !p.autor || p.autor === KONTO?.nazwa || /prywatna|private/i.test(p.autor) || undefined; };
+async function zmienKonto(id, co) { try { return await siec('zmienListe', id, co); } catch (e) { if (/nie pozwala/.test(e.message)) { D.wlasne[id] = false; zapisz(); rysuj(); throw new Error('To cudza playlista. Możesz zapisać jej kopię i zmienić ją u siebie.'); } throw e; } }
+const wBibliotece = id => ZKONTA.some(p => p.id === id) || D.zapisane.some(p => p.id === id);
+const dokad = u => [...D.playlisty, ...(u.typ === 'yt' ? ZKONTA.filter(p => moja(p.id) !== false) : [])];
+/** Okładka z pliku, przycięta do kwadratu i zmniejszona. */
+async function kwadrat(plik) { const b = await createImageBitmap(plik), n = Math.min(b.width, b.height), c = el('canvas', { width: 600, height: 600 }); c.getContext('2d').drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 600, 600); return c.toDataURL('image/jpeg', .86); }
+function formularz({ tytul = '', opis = '', okladka = '', widok = 'PRIVATE', gdzie = KONTO ? 'konto' : 'tu' } = {}, edycja) {
+  const d = $('#lista'), o = d.querySelector('.okl'), plik = d.querySelector('[type=file]'), f = d.querySelector('form'), w = { okladka, widok, gdzie };
+  const pokaz = () => {
+    o.style.backgroundImage = w.okladka ? tlo(w.okladka) : ''; o.classList.toggle('jest', !!w.okladka); d.querySelector('.gdzie').hidden = !KONTO || !!edycja; d.querySelector('.widok').hidden = w.gdzie !== 'konto';
+    d.querySelectorAll('.gdzie button').forEach(b => { b.ariaPressed = String(b.value === w.gdzie); }); d.querySelectorAll('.widok button').forEach(b => { b.ariaPressed = String(b.value === w.widok); });
+    d.querySelector('.uwaga').textContent = w.gdzie !== 'konto' ? 'Playlista będzie tylko na tym komputerze.' + (KONTO ? '' : ' Zaloguj się, żeby mieć ją też na telefonie i telewizorze.') : { PRIVATE: 'Widzisz ją tylko Ty.', UNLISTED: 'Zobaczy ją każdy, komu wyślesz link.', PUBLIC: 'Każdy może ją znaleźć i dodać do siebie.' }[w.widok] ?? 'Widoczność zostaje bez zmian.';
+  };
+  d.querySelector('h2').textContent = edycja ? 'Edytuj playlistę' : 'Nowa playlista'; d.querySelector('[value=tak]').textContent = edycja ? 'Zapisz' : 'Utwórz'; f.tytul.value = tytul; f.opis.value = opis; plik.value = '';
+  o.onclick = () => plik.click(); plik.onchange = async () => { if (!plik.files[0]) return; try { w.okladka = await kwadrat(plik.files[0]); } catch { powiedz('Tego obrazka nie da się otworzyć'); } pokaz(); };
+  d.querySelectorAll('.gdzie button').forEach(b => { b.onclick = () => { w.gdzie = b.value; pokaz(); }; }); d.querySelectorAll('.widok button').forEach(b => { b.onclick = () => { w.widok = b.value; pokaz(); }; });
+  d.querySelector('[value=nie]').onclick = () => d.close(); f.onsubmit = e => { if (!f.tytul.value.trim()) { e.preventDefault(); f.tytul.focus(); } };
+  d.returnValue = ''; pokaz(); d.showModal(); f.tytul.focus();
+  return new Promise(ok => { d.onclose = () => ok(d.returnValue === 'tak' ? { ...w, tytul: f.tytul.value.trim(), opis: f.opis.value.trim() } : null); });
+}
+const okladka = (id, img) => { if (img) D.okladki[id] = img; else delete D.okladki[id]; };
+async function nowaPlaylista(utwory = [], nazwa) {
+  const n = await formularz({ tytul: nazwa, gdzie: KONTO && utwory.every(u => u.typ === 'yt') ? 'konto' : 'tu' }); if (!n) return;
+  let id = crypto.randomUUID();
+  if (n.gdzie === 'konto') {
+    try { id = await siec('nowaLista', { ...n, okladka: undefined, utwory: utwory.filter(u => u.typ === 'yt').map(u => u.id) }); } catch (e) { return powiedz(e.message); }
+    D.wlasne[id] = { opis: n.opis, widok: n.widok }; ZKONTA.splice(1, 0, { typ: 'playlista', id, tytul: n.tytul, autor: '', img: utwory[0]?.img ?? '' });
+  } else D.playlisty.push({ id, tytul: n.tytul, opis: n.opis, utwory: utwory.map(czysty) });
+  okladka(id, n.okladka); zapisz(); rysujBok(); idz(n.gdzie === 'konto' ? 'strona' : 'playlista', id, n.gdzie === 'konto' ? { dane: { id, tytul: n.tytul, autor: '', img: utwory[0]?.img ?? '', polki: [{ tytul: '', pozycje: utwory }] } } : {});
+}
+async function edytuj(p, naKoncie) {
+  const byl = naKoncie ? D.wlasne[p.id] ?? {} : p, n = await formularz({ tytul: p.tytul, opis: byl.opis, okladka: D.okladki[p.id], widok: naKoncie ? byl.widok ?? '' : '', gdzie: naKoncie ? 'konto' : 'tu' }, true); if (!n) return;
+  if (naKoncie) {
+    try { await zmienKonto(p.id, { tytul: n.tytul !== p.tytul ? n.tytul : null, opis: n.opis !== (byl.opis ?? '') ? n.opis : null, widok: n.widok !== byl.widok ? n.widok : '' }); } catch (e) { return powiedz(e.message); }
+    D.wlasne[p.id] = { opis: n.opis, widok: n.widok }; const z = ZKONTA.find(x => x.id === p.id); if (z) z.tytul = n.tytul; if (W.dane) W.dane.tytul = n.tytul;
+  } else Object.assign(p, { tytul: n.tytul, opis: n.opis });
+  okladka(p.id, n.okladka); zapisz(); rysuj(); powiedz('Zapisano');
+}
+/** Utwór do playlisty: lokalnej od razu, a na koncie po potwierdzeniu z YouTube. */
+async function dolacz(p, u) {
+  const naKoncie = !p.utwory, l = naKoncie ? W.x === p.id && W.dane ? W.dane.polki[0].pozycje : [] : p.utwory; if (l.some(z => z.id === u.id)) { powiedz('Już tam jest'); return false; }
+  if (naKoncie) try { await zmienKonto(p.id, { dodaj: [u.id] }); } catch (e) { powiedz(e.message); return false; }
+  l.push(czysty(u)); if (naKoncie && !p.img) p.img = u.img; zapisz(); rysujBok(); powiedz('Dodano do „' + p.tytul + '”'); return true;
+}
+async function doBiblioteki(s) {
+  const tak = !wBibliotece(s.id); if (KONTO) try { await siec('zapiszListe', s.id, tak); } catch (e) { return powiedz(e.message); }
+  if (tak) (KONTO ? ZKONTA : D.zapisane).push({ typ: 'playlista', id: s.id, tytul: s.tytul, autor: s.autor || 'YouTube Music', img: s.img }); else { ZKONTA = ZKONTA.filter(p => p.id !== s.id); D.zapisane = D.zapisane.filter(p => p.id !== s.id); }
+  if (KONTO) D.wlasne[s.id] = false; zapisz(); rysujBok(); rysuj(); powiedz(tak ? 'Dodano do Twoich playlist' : 'Usunięto z Twoich playlist');
+}
+/** Szukanie utworów prosto na stronie playlisty. */
+function dodawanie(p) {
+  const wyniki = el('div', { className: 'wyniki' }), pole = el('input', { type: 'search', placeholder: 'Znajdź utwór do dodania', ariaLabel: 'Znajdź utwór do dodania', autocomplete: 'off' }); let nr = 0, czas;
+  const propozycje = () => wiersze(D.historia.filter(u => u.typ === 'yt' || p.utwory).slice(0, 6), 'Ostatnio grane');
+  const wiersze = (l, t) => wyniki.replaceChildren(...(l.length ? [el('small', { textContent: t }), ...l.map(u => el('div', { className: 'wynik' }, el('div', { className: 'art', css: { backgroundImage: tlo(u.img) } }), el('div', {}, el('b', { textContent: u.tytul }), el('small', { textContent: u.autor })), guzik('Dodaj', async e => { const b = e.currentTarget; b.disabled = true; if (await dolacz(p, u)) { const t = $('#tresc').scrollTop; odswiezListe(p); $('#tresc').scrollTop = t; b.querySelector('span').textContent = 'Dodano'; } else b.disabled = false; })))] : [el('small', { textContent: t })]));
+  pole.oninput = () => { clearTimeout(czas); const q = pole.value.trim(), n = ++nr; if (!q) return propozycje(); czas = setTimeout(async () => { try { const r = (await siec('szukaj', q, 'utwory')).flatMap(x => x.pozycje).filter(u => u.typ === 'yt').slice(0, 12); if (n === nr) wiersze(r, r.length ? 'Wyniki' : 'Nic nie znaleziono'); } catch { if (n === nr) wiersze([], 'Brak połączenia'); } }, 350); };
+  propozycje(); return el('section', { className: 'dodawanie' }, el('h2', { textContent: 'Dodaj utwory' }), pole, wyniki);
+}
+const naLiscie = p => p.utwory ?? W.dane.polki[0].pozycje;
+function usunZListy(p) { return async u => { if (p.utwory) p.utwory = p.utwory.filter(z => z.id !== u.id); else { try { await zmienKonto(p.id, { usun: [u.id] }); } catch (e) { return powiedz(e.message); } W.dane.polki[0].pozycje = naLiscie(p).filter(z => z.id !== u.id); } zapisz(); rysuj(); }; }
+const utworyListy = p => el('div', { id: 'utworyListy' }, naLiscie(p).length ? lista(naLiscie(p), usunZListy(p)) : [pusto('Pusta playlista', 'Znajdź niżej pierwszy utwór albo dodaj go z menu ⋯ przy utworze.')]);
+async function odswiezListe(p) { $('#utworyListy')?.replaceWith(utworyListy(p)); $('#tresc .naglowek')?.replaceWith((await WIDOKI[W.co]())[0]); }
 
 // ── Widoki ──
 let W = { co: 'glowna' }; const slad = []; let nrWidoku = 0;
@@ -219,7 +306,7 @@ function idz(co, x, dodatki = {}) { if (W.co !== co || W.x !== x) { W.przewin = 
 function rysujBok() {
   $$('#bok [data-w]').forEach(b => b.toggleAttribute('aria-current', b.dataset.w === W.co)); $('#cofnij').disabled = !slad.length;
   const poz = (tytul, opis, img, co, x) => { const b = el('button', { className: 'lista', title: tytul, onclick: () => idz(co, x) }, el('div', { className: 'art', css: { backgroundImage: tlo(img) } }), el('div', {}, el('b', { textContent: tytul }), el('small', { textContent: opis }))); b.toggleAttribute('aria-current', W.co === co && W.x === x); return b; };
-  const l = [...D.playlisty.map(p => poz(p.tytul, liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), p.utwory[0]?.img, 'playlista', p.id)), ...ZKONTA.map(p => poz(p.tytul, p.autor || 'YouTube Music', p.img, 'strona', p.id))];
+  const l = [...D.playlisty.map(p => poz(p.tytul, liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), D.okladki[p.id] ?? p.utwory[0]?.img, 'playlista', p.id)), ...[...ZKONTA, ...D.zapisane.filter(p => !ZKONTA.some(z => z.id === p.id))].map(p => poz(p.tytul, moja(p.id) ? 'Twoja playlista' : p.autor || 'YouTube Music', D.okladki[p.id] ?? p.img, 'strona', p.id))];
   $('#playlisty').replaceChildren(...(l.length ? l : [el('small', { textContent: KONTO ? 'Kliknij +, żeby zrobić pierwszą playlistę.' : 'Kliknij + albo zaloguj się, żeby zobaczyć playlisty z YouTube.', css: { display: 'block', padding: '6px 12px' } })]));
 }
 function naglowek(n, podpis, akcje) { ton(n.img); return el('div', { className: 'naglowek' + (/^UC/.test(n.id ?? '') ? ' okragly' : '') }, el('div', { className: 'art', css: { backgroundImage: tlo(n.img) } }), el('div', {}, el('h1', { textContent: n.tytul }), el('p', { textContent: podpis }), el('div', { className: 'rzad' }, akcje))); }
@@ -244,15 +331,21 @@ const WIDOKI = {
   async strona() {
     try { W.dane ??= await wezStrone(W.x); } catch { return [brak()]; }
     const s = W.dane, u = utworyZ(s), ile = u.length;
-    return [naglowek(s, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), ile ? guzik('Zapisz jako playlistę', () => { nowaPlaylista(u, s.tytul); powiedz('Zapisano w playlistach'); }) : null]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
+    if (/^VL/.test(W.x)) {
+      const p = ZKONTA.find(z => z.id === W.x) ?? { id: W.x, tytul: s.tytul, img: s.img }, link = guzik('Kopiuj link', () => fh.wolaj('kopiuj', 'https://music.youtube.com/playlist?list=' + W.x.slice(2)).then(() => powiedz('Skopiowano link'))), n = { ...s, id: '', img: D.okladki[W.x] ?? s.img };
+      if (moja(W.x) !== false) {
+        const widok = { PRIVATE: 'prywatna', UNLISTED: 'z linkiem', PUBLIC: 'publiczna' }[D.wlasne[W.x]?.widok]; s.polki[0] ??= { tytul: '', pozycje: [] };
+        return [naglowek(n, [moja(W.x) ? 'Twoja playlista' : s.autor, widok, liczba(ile, 'utwór', 'utwory', 'utworów'), D.wlasne[W.x]?.opis].filter(Boolean).join(' · '), [...doGrania(u), guzik('Edytuj playlistę', () => edytuj({ ...p, tytul: s.tytul }, true)), link, !moja(W.x) ? guzik('W bibliotece', () => doBiblioteki({ ...s, id: W.x })) : guzik('Usuń playlistę', async () => { if (!confirm(`Usunąć playlistę „${s.tytul}” z konta?`)) return; try { await siec('skasujListe', p.id); } catch (e) { return powiedz(e.message); } ZKONTA = ZKONTA.filter(z => z.id !== p.id); okladka(p.id); delete D.wlasne[p.id]; zapisz(); idz('glowna'); })]), utworyListy(p), dodawanie(p)];
+      }
+      if (W.x !== 'VLLL') return [naglowek(n, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), guzik(wBibliotece(W.x) ? 'W bibliotece' : 'Dodaj do biblioteki', () => doBiblioteki({ ...s, id: W.x })), ile ? guzik('Zapisz jako playlistę', () => nowaPlaylista(u, s.tytul)) : null, link]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
+    }
+    return [naglowek(s, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), ile ? guzik('Zapisz jako playlistę', () => nowaPlaylista(u, s.tytul)) : null]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
   },
   polubione() { const l = D.polubione; return [naglowek({ tytul: 'Polubione', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), doGrania(l)), ...(l.length ? lista(l) : [pusto('Jeszcze nic tu nie ma', 'Kliknij serce przy utworze, a trafi tutaj.')])]; },
   historia() { const l = D.historia; return [naglowek({ tytul: 'Ostatnio grane', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), [...doGrania(l), l.length ? guzik('Wyczyść', () => { D.historia = []; zapisz(); rysuj(); }) : null]), ...lista(l)]; },
   playlista() {
     const p = D.playlisty.find(z => z.id === W.x); if (!p) { W = { co: 'glowna' }; return WIDOKI.glowna(); }
-    const usun = u => { p.utwory = p.utwory.filter(z => z.id !== u.id); zapisz(); rysuj(); };
-    return [naglowek({ tytul: p.tytul, img: p.utwory[0]?.img }, liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), [...doGrania(p.utwory), guzik('Zmień nazwę', async () => { const n = await zapytaj('Nowa nazwa', p.tytul); if (n) { p.tytul = n; zapisz(); rysuj(); } }), guzik('Usuń', () => { if (!confirm(`Usunąć playlistę „${p.tytul}”?`)) return; D.playlisty = D.playlisty.filter(z => z !== p); zapisz(); idz('glowna'); })]),
-      ...(p.utwory.length ? lista(p.utwory, usun) : [pusto('Pusta playlista', 'Kliknij ⋯ przy utworze i wybierz tę playlistę.')])];
+    return [naglowek({ tytul: p.tytul, img: D.okladki[p.id] ?? p.utwory[0]?.img }, [liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), 'na tym komputerze', p.opis].filter(Boolean).join(' · '), [...doGrania(p.utwory), guzik('Edytuj playlistę', () => edytuj(p)), guzik('Usuń playlistę', () => { if (!confirm(`Usunąć playlistę „${p.tytul}”?`)) return; D.playlisty = D.playlisty.filter(z => z !== p); okladka(p.id); zapisz(); idz('glowna'); })]), utworyListy(p), dodawanie(p)];
   },
   pliki() {
     const dodaj = async () => { const n = await fh.wolaj('pliki'), mam = new Set(D.pliki.map(p => p.id)), d = n.filter(p => !mam.has(p.id)); if (!d.length) return; D.pliki.unshift(...d); await zapiszTeraz(); rysuj(); powiedz('Dodano ' + liczba(d.length, 'plik', 'pliki', 'plików')); };
@@ -292,7 +385,7 @@ function konto() {
     wiersz2('Statystyki Replay', 'Licznik minut i najczęściej granych.', guzik('Wyzeruj', () => { if (confirm('Usunąć statystyki z tego komputera? Minuty zapisane na koncie zostaną. Tego nie da się cofnąć.')) { D.statystyki = {}; zapisz(); powiedz('Wyzerowano'); } })), wiersz2('Ustawienia', 'Wróć do tego, co było na początku.', guzik('Przywróć', () => { if (confirm('Przywrócić wszystkie ustawienia domyślne?')) { D.ust = { witaj: true }; zapisz(); zastosuj(); rysuj(); } })),
     wiersz2('Skróty', 'Spacja: pauza. Ctrl + ← →: utwory. Ctrl + K: szukaj. Ctrl + M: mini odtwarzacz. F: tekst na pełnym ekranie.'), el('div', { className: 'rzad', css: { marginTop: '18px' } }, guzik('Discord', () => open('https://discord.gg/vkRAj2PfSE')), guzik('Zgłoś problem', () => open('https://github.com/Alixsmx/FHmusic/issues/new')), guzik('Kod źródłowy', () => open('https://github.com/Alixsmx/FHmusic')))];
 }
-async function wczytajKopie() { const k = await fh.wolaj('import'); if (!k) return; if (k.blad) return powiedz('To nie jest kopia FH Music'); if (!confirm(`Wczytać kopię? Zastąpi obecne playlisty (${D.playlisty.length}) i polubione (${D.polubione.length}).`)) return; for (const x of ['polubione', 'playlisty', 'historia', 'pliki', 'statystyki']) if (k[x]) D[x] = k[x]; if (k.licznik && k.czyje === D.czyje) D.licznik = k.licznik; D.ust = { ...D.ust, ...k.ust }; await zapiszTeraz(); zastosuj(); W = { co: 'glowna' }; rysuj(); powiedz('Wczytano kopię'); }
+async function wczytajKopie() { const k = await fh.wolaj('import'); if (!k) return; if (k.blad) return powiedz('To nie jest kopia FH Music'); if (!confirm(`Wczytać kopię? Zastąpi obecne playlisty (${D.playlisty.length}) i polubione (${D.polubione.length}).`)) return; for (const x of ['polubione', 'playlisty', 'zapisane', 'wlasne', 'okladki', 'historia', 'pliki', 'statystyki']) if (k[x]) D[x] = k[x]; if (k.licznik && k.czyje === D.czyje) D.licznik = k.licznik; D.ust = { ...D.ust, ...k.ust }; await zapiszTeraz(); zastosuj(); W = { co: 'glowna' }; rysuj(); powiedz('Wczytano kopię'); }
 function pokazAkt(a) {
   const b = $('#aktualizacja'), s = $('#stanAkt'), og = { najnowsza: 'Masz najnowszą wersję.', sprawdzam: 'Sprawdzam…', blad: 'Nie udało się sprawdzić. Sprawdź internet.', jest: `Jest wersja ${a.wersja}.`, pobieram: `Pobieram wersję ${a.wersja}: ${a.ile ?? 0}%`, gotowe: `Wersja ${a.wersja} jest gotowa.` }[a.stan] ?? 'Sprawdza się sama co minutę.';
   const zainstaluj = () => zapiszTeraz().then(() => fh.wolaj('zainstaluj')); b.hidden = !['pobieram', 'gotowe'].includes(a.stan); b.textContent = a.stan === 'gotowe' ? `Wersja ${a.wersja} gotowa. Uruchom ponownie` : og; b.style.setProperty('--p', (a.stan === 'gotowe' ? 100 : a.ile ?? 0) + '%'); b.onclick = () => a.stan === 'gotowe' && zainstaluj();
@@ -321,7 +414,7 @@ function zastosuj(k) {
   const r = document.documentElement, b = document.body, m = MOTYWY[U('motyw')] ?? MOTYWY.grafit; ['--tlo0', '--karta', '--pole', '--jasne'].forEach((n, i) => r.style.setProperty(n, m[i + 1]));
   if (!U('akcentOkladka')) akcent(U('akcent')); else if (k === 'akcentOkladka' || !k) ton(Q.teraz?.img, true); r.style.setProperty('--promien', U('promien') + 'px'); r.style.setProperty('--moc', U('szkloMoc') / 100); for (const [n, w] of [['rozmycie', U('szkloRozmycie') + 'px'], ['blask', U('szkloRamka') / 100], ['ramka', U('szkloGrubosc') + 'px'], ['nasycenie', U('szkloNasycenie') / 100], ['cien', U('szkloCien') / 100], ['szkloKolor', U('szkloKolor')]]) r.style.setProperty('--' + n, w); r.style.setProperty('--slowa', U('slowaRozmiar') + 'px');
   for (const [c, o] of [['szklo', 'szklo'], ['plywa', 'plywa'], ['bezPrawej', !U('prawa')], ['bezNumerow', !U('numery')], ['slowaSrodek', 'slowaSrodek'], ['slowaRozmycie', 'slowaRozmycie']]) b.classList.toggle(c, typeof o === 'string' ? U(o) : o);
-  Object.assign(b.dataset, { ruch: U('ruch'), gestosc: U('gestosc'), czcionka: U('czcionka'), tlo: U('tlo') }); if (!k || k === 'skala') fh.wolaj('skala', U('skala') / 100); if (k === 'autostart') fh.wolaj('autostart', U('autostart'));
+  Object.assign(b.dataset, { jakosc: U('jakosc'), ruch: U('ruch'), gestosc: U('gestosc'), czcionka: U('czcionka'), tlo: U('tlo') }); if (!k || k === 'skala') fh.wolaj('skala', U('skala') / 100); if (k === 'autostart') fh.wolaj('autostart', U('autostart'));
   if (!k || /^discord/.test(k)) { bylZglos = '-'; fh.wolaj('discord', U('discord') ? U('discordId') : ''); } if (k === 'prywatnie') bylZglos = '-'; if (!k || /^(eq|eqWl|bas|wyrownaj|balans|mono|cisza|tempo|tonacja)$/.test(k)) S.efekty(); if (k === 'przejscie') S.glos(); if (!U('chowaj') || !U('plywa')) zwin(false); setTimeout(soczewki, 50);
 }
 fh.na('discord', s => { const e = $('#stanDiscord'); if (e) e.textContent = s; });
@@ -400,9 +493,9 @@ async function zaloguj() {
 }
 $('#kod').onclose = () => fh.wolaj('przerwij'); $('#kod .bez').onclick = () => $('#kod').close();
 fh.na('zalogowano', async nazwa => { const d = $('#kod'), byl = d.open; if (byl) d.close(); if (!nazwa) return byl && powiedz('Kod wygasł. Spróbuj jeszcze raz'); await wczytajKonto(); powiedz('Zalogowano: ' + nazwa); W = { co: 'glowna' }; slad.length = 0; rysuj(); });
-async function wyloguj() { await fh.wolaj('wyloguj'); KONTO = null; czyjeMinuty(null); wyslano = -1; ZKONTA = []; pokazKonto(); W = { co: 'glowna' }; slad.length = 0; rysuj(); powiedz('Wylogowano'); }
+async function wyloguj() { await fh.wolaj('wyloguj'); schowajOferte(); KONTO = null; czyjeMinuty(null); wyslano = -1; ZKONTA = []; pokazKonto(); W = { co: 'glowna' }; slad.length = 0; rysuj(); powiedz('Wylogowano'); }
 function pokazKonto() { const b = $('#konto'); b.className = KONTO ? 'jest' : ''; b.replaceChildren(...(KONTO ? [el('img', { src: KONTO.zdjecie || 'ikona.png', alt: '' }), KONTO.nazwa.split(' ')[0]] : ['Zaloguj się'])); }
-async function wczytajKonto() { KONTO = await fh.wolaj('konto'); pokazKonto(); if (KONTO?.kto) { czyjeMinuty(KONTO.kto); policzono = 0; policz(); } if (KONTO) siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); }
+async function wczytajKonto() { KONTO = await fh.wolaj('konto'); pokazKonto(); if (KONTO?.kto) { czyjeMinuty(KONTO.kto); policzono = 0; policz(); coGralo(); } if (KONTO) siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); }
 $('#konto').onclick = () => KONTO ? idz('ustawienia') : zaloguj();
 
 // ── Pełny widok i kolor z okładki ──

@@ -764,10 +764,17 @@ enum class LikeStatus { LIKE, DISLIKE, INDIFFERENT }
 
 /** Who can see a playlist. YouTube's own three values, sent verbatim. */
 enum class PlaylistPrivacy(val label: String, val apiValue: String) {
-    PRIVATE("Private", "PRIVATE"),
-    UNLISTED("Unlisted", "UNLISTED"),
-    PUBLIC("Public", "PUBLIC"),
+    PRIVATE("Prywatna", "PRIVATE"),
+    UNLISTED("Z linkiem", "UNLISTED"),
+    PUBLIC("Publiczna", "PUBLIC"),
 }
+
+/** What the owner can change about a playlist; [privacy] is null where YouTube didn't say. */
+data class PlaylistInfo(
+    val title: String,
+    val description: String,
+    val privacy: PlaylistPrivacy?,
+)
 
 /**
  * One of the account's own playlists, as the picker lists them.

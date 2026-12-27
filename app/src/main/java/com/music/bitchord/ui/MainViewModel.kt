@@ -868,13 +868,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun toggleLibrary(browseId: String) {
         if (!requireSignIn()) return
-        val current = _detailStack.value.firstOrNull { it.browseId == browseId }?.library ?: return
+        val page = _detailStack.value.firstOrNull { it.browseId == browseId } ?: return
+        val current = savedState(page) ?: return
         val target = !current.saved
+        _detailStack.value = _detailStack.value.map { if (it.browseId == browseId) it.copy(library = current) else it }
         setSavedOnPage(browseId, target)
         viewModelScope.launch {
             if (YtMusicRepository.setSaved(current.playlistId, target).isSuccess) {
                 // The Library tab's Albums/Playlists shelf is now out of date.
                 libraryStale = true
+                // Its feed lags behind, so a playlist's card is put in or taken out here.
+                if (browseId.startsWith("VL")) {
+                    val card = ShelfItem(title = page.title, subtitle = page.subtitle, thumbnailUrl = page.thumbnailUrl, videoId = null, browseId = browseId)
+                    editPlaylistShelf { items -> items.filterNot { it.browseId == browseId }.let { if (target) listOf(card) + it else it } }
+                    _playlists.value = _playlists.value.filterNot { it.browseId == browseId }.let {
+                        if (target) listOf(UserPlaylist(browseId.removePrefix("VL"), page.title, page.subtitle, page.thumbnailUrl)) + it else it
+                    }
+                }
             } else {
                 setSavedOnPage(browseId, current.saved)
             }
@@ -1141,7 +1151,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * track's menu — one request, so it can't half-succeed into an empty
      * playlist the user has to add to again.
      */
-    fun createPlaylist(title: String, privacy: PlaylistPrivacy, song: Song? = null) {
+    fun createPlaylist(
+        title: String,
+        privacy: PlaylistPrivacy,
+        song: Song? = null,
+        description: String = "",
+        cover: android.net.Uri? = null,
+        onResult: (UserPlaylist?) -> Unit = {},
+    ) {
         if (!requireSignIn()) return
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
         viewModelScope.launch {
@@ -1149,6 +1166,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 title = name,
                 privacy = privacy,
                 videoIds = listOfNotNull(song?.videoId),
+                description = description.trim(),
             ).fold(
                 onSuccess = { playlistId ->
                     publishCreatedPlaylist(
@@ -1157,10 +1175,73 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         subtitle = if (song != null) "1 song" else "",
                         thumbnailUrl = song?.thumbnailUrl,
                     )
+                    cover?.let { setCover(playlistId, it) }
+                    onResult(_playlists.value.firstOrNull { it.playlistId == playlistId })
                 },
-                onFailure = {},
+                onFailure = { onResult(null) },
             )
         }
+    }
+
+    /** Shown at once from the device, and sent to YouTube for the other ones. */
+    private suspend fun setCover(playlistId: String, picture: android.net.Uri) {
+        val jpeg = withContext(Dispatchers.IO) {
+            com.music.bitchord.data.PlaylistCovers.read(getApplication(), picture)
+        } ?: return
+        withContext(Dispatchers.IO) { com.music.bitchord.data.PlaylistCovers.keep(playlistId, jpeg) }
+        YtMusicRepository.setPlaylistCover(playlistId, jpeg)
+    }
+
+    /** What the edit form starts from. */
+    fun loadPlaylistInfo(playlist: UserPlaylist, onResult: (com.music.bitchord.data.model.PlaylistInfo) -> Unit) {
+        viewModelScope.launch {
+            onResult(
+                YtMusicRepository.playlistInfo(playlist.browseId).getOrNull()?.let { if (it.title.isBlank()) it.copy(title = playlist.title) else it }
+                    ?: com.music.bitchord.data.model.PlaylistInfo(playlist.title, "", null),
+            )
+        }
+    }
+
+    /** Sends what differs from [was]; the picture on its own, as it goes another way. */
+    fun editPlaylist(
+        playlist: UserPlaylist,
+        was: com.music.bitchord.data.model.PlaylistInfo,
+        title: String,
+        description: String,
+        privacy: PlaylistPrivacy?,
+        cover: android.net.Uri?,
+        onResult: (Boolean) -> Unit,
+    ) {
+        if (!requireSignIn()) return onResult(false)
+        val name = title.trim().ifBlank { was.title }
+        viewModelScope.launch {
+            val done = YtMusicRepository.editPlaylistInfo(
+                playlist.playlistId,
+                title = name.takeIf { it != was.title },
+                description = description.trim().takeIf { it != was.description },
+                privacy = privacy?.takeIf { it != was.privacy },
+            ).isSuccess
+            if (done) {
+                setPlaylistTitle(playlist, name)
+                libraryStale = true
+                cover?.let { setCover(playlist.playlistId, it) }
+            }
+            onResult(done)
+        }
+    }
+
+    /**
+     * Whether the playlist page [page] is in the library, for one whose own answer YouTube left out: any
+     * playlist but the account's own can be saved.
+     */
+    fun savedState(page: DetailPage): LibraryState? {
+        page.library?.let { return it }
+        val id = page.browseId
+        if (!id.startsWith("VL") || id == YtMusicRepository.LIKED_MUSIC || page.songs !is UiState.Success) return null
+        val listed = _playlists.value.any { it.browseId == id }
+        // Not said whose it is: one already in the list may be the account's own, which there is no taking out.
+        val owned = _playlistOwned.value[id] ?: listed
+        return if (owned) null else LibraryState(id.removePrefix("VL"), listed)
     }
 
     /** Account-only batch create; never falls back to a different destination. */
@@ -1504,6 +1585,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 onSuccess = {
                     _playlists.value = _playlists.value
                         .filterNot { it.playlistId == playlist.playlistId }
+                    com.music.bitchord.data.PlaylistCovers.forget(playlist.playlistId)
                     // The card in the library tab, which is the surface the
                     // deletion was almost certainly ordered from — and which the
                     // re-fetch that used to stand in for this left in place; see

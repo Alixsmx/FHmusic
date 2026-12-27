@@ -58,6 +58,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.session.MediaController
+import com.music.bitchord.ui.components.continueWith
 import com.music.bitchord.R
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.settings.AppSettings
@@ -100,6 +101,7 @@ import com.music.bitchord.ui.tv.screens.TvSettingsScreen
 import com.music.bitchord.ui.tv.theme.TvGlass
 import com.music.bitchord.ui.tv.theme.TvThemeColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The tabs of the top bar. Now Playing is a tab too, but it opens the player rather than a page. */
 enum class TvDestination(val label: String) {
@@ -239,6 +241,7 @@ fun TvApp(
 
     TvResting(playerState)
 
+    val continuing = androidx.compose.runtime.rememberCoroutineScope()
     var introShown by remember { mutableStateOf(true) }
     val split = remember { TvPrefs.intro.value == "split" }
     val opened = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -314,6 +317,18 @@ fun TvApp(
         val pendingUpdate = update
         if (pendingUpdate != null && !updateDismissed && !isRunningSetup && !showAccountDialog) {
             TvUpdateDialog(update = pendingUpdate, onDismiss = { updateDismissed = true })
+        }
+        // Once as the app comes up, not while somebody is looking through it.
+        val elsewhere = com.music.bitchord.ui.components.rememberContinue(playerState.isPlaying, everyMs = null)
+        if (elsewhere != null && !isRunningSetup && !showAccountDialog && !introShown && (pendingUpdate == null || updateDismissed)) {
+            com.music.bitchord.ui.tv.dialogs.TvContinueDialog(
+                entry = elsewhere.entry,
+                onPlay = {
+                    continuing.launch { mediaController?.continueWith(elsewhere) }
+                    isNowPlayingOpen = true
+                },
+                onDismiss = com.music.bitchord.data.stats.ListeningNowSync::answered,
+            )
         }
         if (introShown) {
             if (split) FhIntro(opened, TvPrefs.introTime.value) { introShown = false } else TvIntro(onDone = { introShown = false })

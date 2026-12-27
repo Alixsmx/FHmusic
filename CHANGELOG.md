@@ -1,3 +1,22 @@
+### FH Music 1.6.0
+
+**Graj dalej na innym urządzeniu**
+- utwór zaczęty na telefonie włączysz na komputerze i telewizorze od tej samej minuty, i odwrotnie
+- wystarczy to samo konto na każdym urządzeniu, a po otwarciu aplikacji pojawi się propozycja
+- wyłączysz to w ustawieniach w „Połączone urządzenia”
+
+**Playlisty**
+- cudze i publiczne playlisty dodasz do biblioteki jednym przyciskiem, a od razu widać je obok Twoich
+- nowa playlista na telefonie i komputerze: okładka, nazwa, opis i widoczność (prywatna, z linkiem, publiczna)
+- po utworzeniu playlista się otwiera, a przycisk „Dodaj utwory” od razu szuka muzyki i dodaje ją jednym dotknięciem
+- w każdej chwili zmienisz nazwę, okładkę, opis i widoczność albo usuniesz playlistę
+- telewizor: „Nowa playlista” w Bibliotece, zapisywanie playlist, zmiana nazwy i widoczności
+- komputer: playlisty na koncie YouTube albo tylko na tym komputerze, kopiowanie linku
+
+**Odtwarzacz na komputerze**
+- wyższa jakość dźwięku i obrazu z YouTube, do wyboru w ustawieniach: Oszczędna, Wysoka, Najwyższa
+- pełny ekran z ostrą okładką, tytułem, wykonawcą i tłem w kolorach okładki
+
 ### FH Music 1.5.0
 - Nowa animacja startu na telefonie, telewizorze i komputerze: logo FH Music spada z góry i ciągnie za sobą falującą kurtynę. Poprzednia, z literami F i H, została usunięta
 - Czas opadania ustawisz od 0,9 do 2,0 s, co 0,1 s

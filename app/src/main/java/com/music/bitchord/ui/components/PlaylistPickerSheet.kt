@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -118,6 +120,8 @@ fun PlaylistPickerSheet(
     offline: Boolean = false,
     headerTitle: String? = null,
     songs: List<Song> = emptyList(),
+    /** Where a new playlist can have a picture and a description too; it gets the whole form's answer. */
+    onCreateDraft: ((PlaylistDraft) -> Unit)? = null,
 ) {
     var creating by remember { mutableStateOf(startCreating) }
     // By id rather than by value: the list is re-fetched under an open sheet,
@@ -173,8 +177,9 @@ fun PlaylistPickerSheet(
                     // the form, so that bar closes it instead.
                     onBack = if (startCreating) null else ({ creating = false }),
                     onClose = { closeAfter {} },
-                    onCreate = { name, privacy -> closeAfter { onCreate(name, privacy) } },
+                    onCreate = { draft -> closeAfter { onCreateDraft?.invoke(draft) ?: onCreate(draft.title, draft.privacy ?: PlaylistPrivacy.PRIVATE) } },
                     offline = offline,
+                    whole = onCreateDraft != null,
                 )
             } else {
                 SheetTopBar(
@@ -408,30 +413,46 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
     }
 }
 
+/** What the form was filled in with; [cover] is a picture just picked, and [privacy] null where it isn't known. */
+data class PlaylistDraft(
+    val title: String,
+    val description: String = "",
+    val privacy: PlaylistPrivacy? = PlaylistPrivacy.PRIVATE,
+    val cover: android.net.Uri? = null,
+)
+
 /**
- * Name and visibility, and nothing else. YouTube also takes a description,
- * which nobody fills in from a phone at the moment of saving a song.
+ * Name and visibility, and with [whole] a picture and a description. The same form edits a playlist, from
+ * [initial] and with [coverUrl] the picture it has.
  */
 @Composable
-private fun NewPlaylistForm(
+internal fun NewPlaylistForm(
     onBack: (() -> Unit)?,
     onClose: () -> Unit,
-    onCreate: (String, PlaylistPrivacy) -> Unit,
+    onCreate: (PlaylistDraft) -> Unit,
     offline: Boolean,
+    whole: Boolean = false,
+    initial: PlaylistDraft? = null,
+    coverUrl: String? = null,
 ) {
-    var name by remember { mutableStateOf("") }
-    var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
+    var name by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var about by remember { mutableStateOf(initial?.description.orEmpty()) }
+    var cover by remember { mutableStateOf<android.net.Uri?>(null) }
+    var privacy by remember { mutableStateOf(if (initial != null) initial.privacy else PlaylistPrivacy.PRIVATE) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { picked -> if (picked != null) cover = picked }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
     // The form exists to be typed into; opening it with the keyboard already
     // up saves the tap that would otherwise always follow.
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { if (initial == null) focusRequester.requestFocus() }
 
     val submit: () -> Unit = {
         if (name.isNotBlank()) {
             focusManager.clearFocus()
-            onCreate(name, privacy)
+            onCreate(PlaylistDraft(name, about, privacy, cover))
         }
     }
 
@@ -443,13 +464,13 @@ private fun NewPlaylistForm(
                 focusManager.clearFocus()
                 (onBack ?: onClose)()
             },
-            confirmDescription = stringResource(R.string.create_playlist),
+            confirmDescription = stringResource(if (initial == null) R.string.create_playlist else R.string.save_name),
             confirmEnabled = name.isNotBlank(),
             onConfirm = submit,
             title = {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.new_playlist),
+                        text = if (initial == null) stringResource(R.string.new_playlist) else "Edytuj playlistę",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -464,6 +485,44 @@ private fun NewPlaylistForm(
             },
         )
         HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+
+        // Scrolls under the bar, which keeps its tick in reach above the keyboard.
+        Column(if (whole) Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
+        if (whole) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 20.dp)
+                    .size(148.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable {
+                        focusManager.clearFocus()
+                        pick.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                val shown = cover ?: coverUrl
+                if (shown != null) {
+                    AsyncImage(
+                        model = shown,
+                        contentDescription = "Okładka",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(BitChordIcons.Plus, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Dodaj okładkę", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
 
         Row(
             modifier = Modifier
@@ -514,14 +573,38 @@ private fun NewPlaylistForm(
             }
         }
 
+        if (whole) {
+            BasicTextField(
+                value = about,
+                onValueChange = { about = it.take(1000) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 22.dp, end = 22.dp, bottom = 14.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                decorationBox = { field ->
+                    if (about.isEmpty()) {
+                        Text("Opis (nieobowiązkowy)", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    field()
+                },
+            )
+        }
+
         // A playlist on the device is seen by whoever holds the device.
         if (!offline) {
             SheetHeading(stringResource(R.string.who_can_see_it).uppercase(Locale.getDefault()))
-            Row(
+            // On to the next line rather than a name broken over three.
+            androidx.compose.foundation.layout.FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PlaylistPrivacy.entries.forEach { option ->
                     PrivacyPill(
@@ -532,8 +615,20 @@ private fun NewPlaylistForm(
                     )
                 }
             }
+            Text(
+                text = when (privacy) {
+                    PlaylistPrivacy.PRIVATE -> "Widzisz ją tylko Ty."
+                    PlaylistPrivacy.UNLISTED -> "Zobaczy ją każdy, komu wyślesz link."
+                    PlaylistPrivacy.PUBLIC -> "Każdy może ją znaleźć i dodać do siebie."
+                    null -> "Widoczność zostaje bez zmian."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+            )
         }
 
+        }
     }
 }
 

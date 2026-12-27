@@ -284,7 +284,6 @@ fun TvAddToPlaylistDialog(
     val playlists by viewModel.playlists.collectAsState()
     val loading by viewModel.playlistsLoading.collectAsState()
     var creating by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { if (playlists.isEmpty()) viewModel.loadPlaylists() }
 
@@ -293,31 +292,12 @@ fun TvAddToPlaylistDialog(
         done != null -> TvDialog(title = done, onDismissRequest = onDismiss) {
             TvDialogButton(text = "OK", onClick = onDismiss, initialFocus = true)
         }
-        creating -> TvDialog(
-            title = "Nowa playlista",
-            message = "Będzie prywatna i będzie w niej ten utwór.",
-            onDismissRequest = { creating = false },
-        ) {
-            val create = {
-                if (name.isNotBlank()) {
-                    viewModel.createPlaylist(name.trim(), PlaylistPrivacy.PRIVATE, song)
-                    result = "Dodano do „${name.trim()}”"
-                }
-            }
-            TvTextField(
-                value = name,
-                onValueChange = { name = it },
-                placeholder = "Nazwa playlisty",
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Done,
-                onImeAction = create,
-                modifier = Modifier.tvInitialFocus(),
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-            TvDialogButton(text = "Utwórz", enabled = name.isNotBlank(), onClick = create)
-            Spacer(modifier = Modifier.size(6.dp))
-            TvDialogButton(text = "Anuluj", onClick = { creating = false })
-        }
+        creating -> TvNewPlaylistDialog(
+            viewModel = viewModel,
+            song = song,
+            onMade = { result = "Dodano do „${it.title}”" },
+            onDismiss = { creating = false },
+        )
         else -> TvDialog(title = "Dodaj do playlisty", message = song.title, onDismissRequest = onDismiss) {
             LazyColumn(
                 modifier = Modifier

@@ -62,6 +62,9 @@ import com.music.bitchord.ui.tv.components.TvShelf
 import com.music.bitchord.ui.tv.components.TvShelfTitle
 import com.music.bitchord.ui.tv.components.TvSongRow
 import com.music.bitchord.ui.tv.components.rememberDominantCardColor
+import com.music.bitchord.ui.components.completed
+import com.music.bitchord.ui.components.ownPlaylist
+import com.music.bitchord.ui.tv.dialogs.TvEditPlaylistDialog
 import com.music.bitchord.ui.tv.dialogs.TvSongMenu
 import com.music.bitchord.ui.tv.theme.TvDimensions
 import com.music.bitchord.ui.tv.theme.TvGlass
@@ -87,6 +90,9 @@ fun TvDetailScreen(
     val page = detailStack.lastOrNull { it.browseId == browseId }
     val scope = rememberCoroutineScope()
     var menuSong by remember { mutableStateOf<Song?>(null) }
+    val signedIn by viewModel.signedIn.collectAsState()
+    val own = viewModel.ownPlaylist(page, signedIn)
+    var editing by remember { mutableStateOf(false) }
 
     val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
@@ -123,7 +129,7 @@ fun TvDetailScreen(
         )
     } else {
         TvReleaseContent(
-            page = page,
+            page = page?.let { viewModel.completed(it, signedIn) },
             title = page?.title ?: initialTitle,
             subtitle = page?.subtitle ?: initialSubtitle,
             artworkUrl = page?.thumbnailUrl ?: initialThumbnailUrl,
@@ -135,9 +141,15 @@ fun TvDetailScreen(
             onSongMenu = { menuSong = it },
             onRetry = reopen,
             onRequestPermission = { permissionLauncher.launch(permissions) },
+            onToggleSaved = { viewModel.toggleLibrary(browseId) },
+            onEdit = own?.let { { editing = true } },
             onNavigateToDetail = onNavigateToDetail,
             modifier = modifier,
         )
+    }
+
+    if (editing && own != null) {
+        TvEditPlaylistDialog(own, viewModel, onDeleted = { editing = false; onBack() }, onDismiss = { editing = false })
     }
 
     menuSong?.let { song ->
@@ -172,6 +184,8 @@ private fun TvReleaseContent(
     onSongMenu: (Song) -> Unit,
     onRetry: () -> Unit,
     onRequestPermission: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onEdit: (() -> Unit)?,
     onNavigateToDetail: (browseId: String, title: String, subtitle: String, thumbnailUrl: String?, type: BrowseType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -216,6 +230,9 @@ private fun TvReleaseContent(
                     onPlay = { onPlay(songs, 0) },
                     onShuffle = { onShuffle(songs) },
                     onActionsFocused = { scope.launch { listState.animateScrollToItem(0) } },
+                    saved = page?.library?.saved,
+                    onToggleSaved = onToggleSaved,
+                    onEdit = onEdit,
                 )
             }
 
@@ -241,7 +258,7 @@ private fun TvReleaseContent(
                     item(key = "empty") {
                         TvEmptyState(
                             title = "Brak utworów",
-                            message = "Nie ma tu jeszcze nic do odtworzenia.",
+                            message = if (onEdit != null) "Znajdź utwór w wyszukiwarce, przytrzymaj na nim OK i wybierz „Dodaj do playlisty”." else "Nie ma tu jeszcze nic do odtworzenia.",
                             modifier = Modifier.height(208.dp),
                         )
                     }
@@ -315,6 +332,9 @@ private fun TvReleaseHeader(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onActionsFocused: () -> Unit,
+    saved: Boolean?,
+    onToggleSaved: () -> Unit,
+    onEdit: (() -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -372,6 +392,9 @@ private fun TvReleaseHeader(
                 onPlay = onPlay,
                 onShuffle = onShuffle,
                 onFocused = onActionsFocused,
+                saved = saved,
+                onToggleSaved = onToggleSaved,
+                onEdit = onEdit,
             )
         }
     }

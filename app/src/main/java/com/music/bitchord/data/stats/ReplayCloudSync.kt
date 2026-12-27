@@ -83,6 +83,7 @@ object ReplayCloudSync {
         prefs.edit().putString(CURRENT, folder).apply()
         ListeningStats.account(folder)
         if (session == null) _status.value = Status.Off else if (changed || lastAt == 0L) now()
+        ListeningNowSync.onAccount(folder)
     }
 
     /**
@@ -136,6 +137,16 @@ object ReplayCloudSync {
         if (SystemClock.elapsedRealtime() - lastAt >= 60_000L) now()
     }
 
+    /** Says whether the account in use now is still the one in use, or null where nobody is or it isn't wanted. */
+    internal fun guard(): (() -> Boolean)? {
+        val session = owner?.takeIf { AppSettings.cloudMinutes.value } ?: return null
+        val folder = ListeningStats.folder
+        return {
+            Innertube.cookie == session.cookie && ListeningStats.folder == folder &&
+                owner?.cookie == session.cookie && owner?.activeProfileId == session.activeProfileId
+        }
+    }
+
     /** Syncs straight away; also how the switch in Settings takes effect. */
     fun now() {
         val session = owner
@@ -150,10 +161,7 @@ object ReplayCloudSync {
             val folder = ListeningStats.folder
             // An account switch sets the session's cookie and channel a moment
             // after it names the account. Nothing is asked under the wrong one.
-            val still = {
-                Innertube.cookie == session.cookie && ListeningStats.folder == folder &&
-                    owner?.cookie == session.cookie && owner?.activeProfileId == session.activeProfileId
-            }
+            val still = guard() ?: { false }
             _status.value = Status.Working
             try {
                 delay(SETTLE_MS)

@@ -1,6 +1,8 @@
 package com.music.bitchord.data.innertube
 
 import com.music.bitchord.auth.normalizeDataSyncId
+import com.music.bitchord.data.model.PlaylistInfo
+import com.music.bitchord.data.model.PlaylistPrivacy
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.model.AccountChannel
 import com.music.bitchord.data.model.ArtistNameIndex
@@ -1724,6 +1726,17 @@ object InnertubeParser {
             return true
         }
         return header.a("buttons").orEmpty().none { it.o("toggleButtonRenderer").isSaveToggle }
+    }
+
+    /** The name, description and visibility an owner's page offers to change; null on anybody else's. */
+    fun parsePlaylistInfo(root: JsonElement): PlaylistInfo? {
+        val edit = collectRenderers(root, "musicPlaylistEditHeaderRenderer").firstOrNull() ?: return null
+        val privacy = edit.s("privacy")
+        return PlaylistInfo(
+            title = edit.o("title").runs().ifBlank { edit.o("editTitle").runs() },
+            description = edit.o("description").runs().ifBlank { edit.o("editDescription").runs() },
+            privacy = PlaylistPrivacy.entries.firstOrNull { it.apiValue == privacy },
+        )
     }
 
     /** Header menu icons only the playlist's owner is offered. */

@@ -45,6 +45,7 @@ const OPCJE = [
     ['cisza', 'wl', 'Pomijaj ciszę', 'Przyspiesza przerwy dłuższe niż sekunda.', false],
   ] },
   { nazwa: 'Granie', lista: [
+    ['jakosc', 'wybor', 'Jakość z YouTube', 'Wyższa daje lepszy dźwięk i ostrzejszy obraz, ale zużywa więcej internetu.', 'wysoka', { z: [['oszczedna', 'Oszczędna'], ['wysoka', 'Wysoka'], ['najwyzsza', 'Najwyższa']] }],
     ['radio', 'wl', 'Graj podobne utwory', 'Gdy kolejka się skończy, muzyka leci dalej.', true],
     ['przejscie', 'suwak', 'Łagodne przejścia', 'Utwór cichnie na końcu, a następny łagodnie wchodzi.', 0, { min: 0, max: 12, jed: ' s', zero: 'wyłączone' }],
     ['tempo', 'suwak', 'Prędkość', '', 1, { min: .5, max: 2, krok: .05, jed: '×' }],
@@ -66,7 +67,7 @@ const OPCJE = [
     ['discordId', 'tekst', 'Numer aplikacji Discord', 'Na discord.com/developers kliknij New Application, nazwij ją „FH Music” i skopiuj Application ID.', '', { gdy: 'discord', wzor: '123456789012345678', link: 'https://discord.com/developers/applications' }],
     ['lb', 'wl', 'ListenBrainz', 'Zapisuje, czego słuchasz, na Twoim profilu.', false],
     ['lbKlucz', 'haslo', 'Token ListenBrainz', 'Znajdziesz go na listenbrainz.org/settings.', '', { gdy: 'lb', link: 'https://listenbrainz.org/settings/' }],
-    ['wspolny', 'wl', 'Wspólny licznik minut', 'Jedna liczba minut na telefonie, telewizorze i komputerze z tym samym kontem. Jest zapisana w nazwie prywatnej playlisty „FH Music Replay” na Twoim koncie YouTube, więc jej nie usuwaj.', true],
+    ['wspolny', 'wl', 'Połączone urządzenia', 'Wspólna liczba minut i „Graj dalej”: utwór zaczęty na telefonie lub telewizorze włączysz tu od tej samej minuty, i odwrotnie. Zapis jest w nazwach prywatnych playlist „FH Music…” na Twoim koncie YouTube, więc ich nie usuwaj.', true],
     ['prywatnie', 'wl', 'Tryb prywatny', 'Nic nie trafia do historii, Replay, Discorda ani ListenBrainz.', false],
     ['powiadom', 'wl', 'Powiadomienie o nowym utworze', 'Tylko gdy okno jest schowane.', false],
   ] },

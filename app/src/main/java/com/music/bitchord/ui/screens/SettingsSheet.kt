@@ -532,14 +532,14 @@ fun SettingsScreen(
                         onClick = onListenTogether,
                     )
                 }
-                row("Wspólny licznik minut", "replay", "minuty", "chmura", "synchronizacja", "konto") {
+                row("Połączone urządzenia", "wspólny licznik", "graj dalej", "replay", "minuty", "chmura", "synchronizacja", "konto") {
                     val cloudMinutes by AppSettings.cloudMinutes.collectAsStateWithLifecycle()
                     val cloudStatus by com.music.bitchord.data.stats.ReplayCloudSync.status.collectAsStateWithLifecycle()
                     SettingsRow(
                         icon = SfIcons.Cloud,
-                        title = "Wspólny licznik minut",
+                        title = "Połączone urządzenia",
                         subtitle = if (cloudMinutes) com.music.bitchord.data.stats.ReplayCloudSync.describe(cloudStatus)
-                        else "Wyłączony. Widać tylko minuty z tego urządzenia",
+                        else "Wyłączone. Minuty i ostatni utwór zostają na tym urządzeniu",
                         trailing = { IosSwitch(checked = cloudMinutes, onCheckedChange = AppSettings::setCloudMinutes) },
                         onClick = { AppSettings.setCloudMinutes(!cloudMinutes) },
                     )

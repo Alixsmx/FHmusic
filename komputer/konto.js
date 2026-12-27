@@ -75,15 +75,35 @@ async function zapisane() { const l = (await kafle({ browseId: 'FEplaylist_aggre
 /** Zawartość własnej playlisty, także prywatnej. */
 async function otworz(id, tytul) { const pozycje = (await kafle({ browseId: id }, 40)).filter(x => x.typ === 'yt'); return { id, tytul, autor: 'Z Twojego konta', img: pozycje[0]?.img ?? '', polki: [{ tytul: '', pozycje }] }; }
 const polub = (videoId, tak) => pytaj(tak ? 'like/like' : 'like/removelike', { target: { videoId } }).then(() => true);
+// Playlisty na koncie: tworzenie, edycja i zapisywanie cudzych. `id` to numer strony (VL…) albo samej playlisty.
+const goly = id => id.replace(/^VL/, ''), udane = o => { if (o.status && o.status !== 'STATUS_SUCCEEDED') throw new Error('YouTube nie pozwala zmienić tej playlisty'); return true; };
+async function nowaLista({ tytul, opis = '', widok = 'PRIVATE', utwory = [] }) {
+  const id = znajdz(await pytaj('playlist/create', { title: tytul, description: opis, privacyStatus: widok, videoIds: utwory.slice(0, 50) }), 'playlistId'); if (!id) throw new Error('YouTube nie utworzył playlisty');
+  for (let i = 50; i < utwory.length; i += 50) await zmienListe(id, { dodaj: utwory.slice(i, i + 50) }); return 'VL' + goly(id);
+}
+async function zmienListe(id, { tytul, opis, widok, dodaj = [], usun = [] }) {
+  const actions = [tytul != null && { action: 'ACTION_SET_PLAYLIST_NAME', playlistName: tytul }, opis != null && { action: 'ACTION_SET_PLAYLIST_DESCRIPTION', playlistDescription: opis }, widok && { action: 'ACTION_SET_PLAYLIST_PRIVACY', playlistPrivacy: widok },
+    ...dodaj.map(v => ({ action: 'ACTION_ADD_VIDEO', addedVideoId: v })), ...usun.map(v => ({ action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID', removedVideoId: v }))].filter(Boolean);
+  return !actions.length || udane(await pytaj('browse/edit_playlist', { playlistId: goly(id), actions }));
+}
+const skasujListe = async id => udane(await pytaj('playlist/delete', { playlistId: goly(id) }));
+const zapiszListe = (id, tak) => pytaj(tak ? 'like/like' : 'like/removelike', { target: { playlistId: goly(id) } }).then(() => true);
 /** Wspólny licznik minut na koncie; `utwor` trafia do nowej playlisty, żeby nie była pusta. */
 const licznik = (ten, stanLicznika, tu, utwor) => chmura.synchronizuj({
   lista: async () => { const l = (await kafle({ browseId: 'FEplaylist_aggregation' }, 6)).filter(x => x.typ === 'playlista').map(x => ({ id: x.id.replace(/^VL/, ''), tytul: x.tytul })); pilnuj(ten); return l; },
   zmien: async (id, tytul) => { const o = await pytaj('browse/edit_playlist', { playlistId: id, actions: [{ action: 'ACTION_SET_PLAYLIST_NAME', playlistName: tytul }] }); if (o.status && o.status !== 'STATUS_SUCCEEDED') throw new Error('YouTube nie zapisał licznika'); },
   utworz: async tytul => { const id = znajdz(await pytaj('playlist/create', { title: tytul, privacyStatus: 'PRIVATE', videoIds: utwor ? [utwor] : [] }), 'playlistId'); if (!id) throw new Error('YouTube nie utworzył licznika'); return id.replace(/^VL/, ''); },
 }, stanLicznika, tu);
+const zeszyty = async ten => { const l = (await kafle({ browseId: 'FEplaylist_aggregation' }, 6)).filter(x => x.typ === 'playlista').map(x => [goly(x.id), chmura.czytajTeraz(x.tytul)]).filter(x => x[1]); pilnuj(ten); return l; };
+/** Co gra konto: bez `wpis` oddaje najnowszy zapis, z nim zapisuje to, co gra tutaj. Zwraca { playlista, wpis }. */
+async function teraz(ten, playlista, wpis) {
+  pilnuj(ten); if (wpis && playlista) try { await zmienListe(playlista, { tytul: chmura.nazwaTeraz(wpis) }); return { playlista }; } catch { return { playlista: null }; } // usunięta albo brak sieci: następnym razem szuka od nowa
+  const l = await zeszyty(ten), id = l.map(x => x[0]).sort()[0] ?? null; if (!wpis) return { playlista: id, wpis: l.map(x => x[1]).sort((a, b) => b.kiedy - a.kiedy)[0] ?? null };
+  if (id) await zmienListe(id, { tytul: chmura.nazwaTeraz(wpis) }); return { playlista: id ?? goly(await nowaLista({ tytul: chmura.nazwaTeraz(wpis), utwory: [wpis.id] })) };
+}
 const pilnuj = ten => { if (stan?.kto !== ten) throw new Error('Konto się zmieniło'); };
 /** Konto razem z jego stałym numerem; starsze logowania go nie mają, więc jest dopytywany. */
 async function konto() { if (stan && !stan.kto) try { Object.assign(stan, await kto()); zapisz(); } catch {} return stan && { kto: stan.kto, nazwa: stan.nazwa, zdjecie: stan.zdjecie }; }
 const wyloguj = () => { const t = stan?.odnow; stan = null; proba++; zapisz(); if (t && !process.env.FH_YT) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST' }).catch(() => {}); };
 
-module.exports = { start, zaloguj, przerwij, wyloguj, konto, licznik, zapisane, otworz, polub, _: { ident, kafel } };
+module.exports = { start, zaloguj, przerwij, wyloguj, konto, licznik, teraz, zapisane, otworz, polub, nowaLista, zmienListe, skasujListe, zapiszListe, _: { ident, kafel } };

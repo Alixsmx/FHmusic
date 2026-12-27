@@ -117,6 +117,7 @@ object ListeningStats {
     fun init(context: Context) {
         home = context.filesDir
         ReplayCloudSync.init(context)
+        ListeningNowSync.init(context)
         directory = File(home, ReplayCloudSync.folder())
         // Other devices' months, added in by [summary]; see PeerListening.
         PeerListening.init(context)
