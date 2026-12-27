@@ -1,3 +1,34 @@
+### FH Music 1.7.0
+
+**Ekran blokady (telefon)**
+- grany utwór wypełnia ekran blokady: okładka (też ruchoma), pasek, przyciski, tekst i duży szklany zegar
+- przesuń w górę, żeby odblokować; PIN, wzór i odcisk palca działają jak dotąd
+- włączysz to w Ustawienia > Ekran blokady
+
+**Granie**
+- „Pobieranie całego utworu z góry”: przewijanie i krótkie zaniki sieci nie przerywają muzyki (telefon i telewizor, domyślnie wyłączone)
+- Automix planuje przejścia od nowa: dziesięć stylów dobieranych do tempa, tonacji i wokalu
+- Karaoke działa też na słabszych telefonach, wtedy zmienia tylko głośność wokalu
+- przeciążona wtyczka nie wstrzymuje już startu utworu
+
+**Biblioteka**
+- wyszukiwarka, widok listy lub siatki i sortowanie na stronach playlist i albumów, także na komputerze
+- skróty Playlisty, Albumy i Wykonawcy pod tytułem
+
+**Wygląd**
+- okładka na pełnym ekranie na tabletach i po obróceniu telefonu
+- ruchome okładki na żywo zmieniają tło odtwarzacza, bez migotania
+- do 6 stycznia dotknij czapki Mikołaja na logo: śnieg i świąteczne hity (telefon i komputer); wyłączysz ją w ustawieniach
+- telefon: większe logo na równi z Twoim profilem
+- komputer: w tekście piosenki dolny pasek znika, a sterowanie jest pod okładką
+- komputer: kliknięcie logo wraca na stronę główną
+
+**Poprawki**
+- Discord: status nie znika po ponownym uruchomieniu; jeśli logowałeś się w starszej wersji, zaloguj się jeszcze raz
+- tekst: symbol „♪” to teraz przerwa instrumentalna
+
+Zawiera zmiany z BitChord 1.12.
+
 ### FH Music 1.6.0
 
 **Graj dalej na innym urządzeniu**

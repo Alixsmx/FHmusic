@@ -303,10 +303,12 @@ async function odswiezListe(p) { $('#utworyListy')?.replaceWith(utworyListy(p));
 // ── Widoki ──
 let W = { co: 'glowna' }; const slad = []; let nrWidoku = 0;
 function idz(co, x, dodatki = {}) { if (W.co !== co || W.x !== x) { W.przewin = $('#tresc').scrollTop; slad.push(W); } W = { co, x, ...dodatki }; rysuj(); }
+/** Wszystkie playlisty: z tego komputera, z konta i zapisane. */
+const zbior = () => [...D.playlisty.map(p => ({ tytul: p.tytul, opis: liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), img: D.okladki[p.id] ?? p.utwory[0]?.img, co: 'playlista', x: p.id })), ...[...ZKONTA, ...D.zapisane.filter(p => !ZKONTA.some(z => z.id === p.id))].map(p => ({ tytul: p.tytul, opis: moja(p.id) ? 'Twoja playlista' : p.autor || 'YouTube Music', img: D.okladki[p.id] ?? p.img, co: 'strona', x: p.id }))];
+const pozycja = p => { const b = el('button', { className: 'lista', title: p.tytul, onclick: () => idz(p.co, p.x) }, el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }), el('div', {}, el('b', { textContent: p.tytul }), el('small', { textContent: p.opis }))); b.toggleAttribute('aria-current', W.co === p.co && W.x === p.x); return b; };
 function rysujBok() {
-  $$('#bok [data-w]').forEach(b => b.toggleAttribute('aria-current', b.dataset.w === W.co)); $('#cofnij').disabled = !slad.length;
-  const poz = (tytul, opis, img, co, x) => { const b = el('button', { className: 'lista', title: tytul, onclick: () => idz(co, x) }, el('div', { className: 'art', css: { backgroundImage: tlo(img) } }), el('div', {}, el('b', { textContent: tytul }), el('small', { textContent: opis }))); b.toggleAttribute('aria-current', W.co === co && W.x === x); return b; };
-  const l = [...D.playlisty.map(p => poz(p.tytul, liczba(p.utwory.length, 'utwór', 'utwory', 'utworów'), D.okladki[p.id] ?? p.utwory[0]?.img, 'playlista', p.id)), ...[...ZKONTA, ...D.zapisane.filter(p => !ZKONTA.some(z => z.id === p.id))].map(p => poz(p.tytul, moja(p.id) ? 'Twoja playlista' : p.autor || 'YouTube Music', D.okladki[p.id] ?? p.img, 'strona', p.id))];
+  $$('#bok [data-w]').forEach(b => b.toggleAttribute('aria-current', b.dataset.w === W.co)); $('#cofnij').disabled = !slad.length && $('#pelny').hidden;
+  const l = zbior().map(pozycja);
   $('#playlisty').replaceChildren(...(l.length ? l : [el('small', { textContent: KONTO ? 'Kliknij +, żeby zrobić pierwszą playlistę.' : 'Kliknij + albo zaloguj się, żeby zobaczyć playlisty z YouTube.', css: { display: 'block', padding: '6px 12px' } })]));
 }
 function naglowek(n, podpis, akcje) { ton(n.img); return el('div', { className: 'naglowek' + (/^UC/.test(n.id ?? '') ? ' okragly' : '') }, el('div', { className: 'art', css: { backgroundImage: tlo(n.img) } }), el('div', {}, el('h1', { textContent: n.tytul }), el('p', { textContent: podpis }), el('div', { className: 'rzad' }, akcje))); }
@@ -340,6 +342,16 @@ const WIDOKI = {
       if (W.x !== 'VLLL') return [naglowek(n, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), guzik(wBibliotece(W.x) ? 'W bibliotece' : 'Dodaj do biblioteki', () => doBiblioteki({ ...s, id: W.x })), ile ? guzik('Zapisz jako playlistę', () => nowaPlaylista(u, s.tytul)) : null, link]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
     }
     return [naglowek(s, [s.autor, ile ? liczba(ile, 'utwór', 'utwory', 'utworów') : ''].filter(Boolean).join(' · '), [...doGrania(u), ile ? guzik('Zapisz jako playlistę', () => nowaPlaylista(u, s.tytul)) : null]), ...s.polki.flatMap((p, i) => polka(i ? p : { ...p, tytul: p.pozycje[0]?.typ === 'yt' ? '' : p.tytul }))];
+  },
+  biblioteka() {
+    ton(); const bez = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'), dol = el('div', {}), ile = el('small', {}), pole = el('input', { type: 'search', placeholder: 'Szukaj w playlistach', ariaLabel: 'Szukaj w playlistach', value: W.fraza ?? '' });
+    const SORT = [['ostatnie', 'Ostatnie'], ['az', 'A–Z'], ['za', 'Z–A']], sort = guzik('', () => { D.ust.sortBib = SORT[(SORT.findIndex(s => s[0] === (D.ust.sortBib ?? 'ostatnie')) + 1) % 3][0]; zapisz(); pokaz(); }), widok = guzik('', () => { D.ust.kafleBib = !D.ust.kafleBib; zapisz(); pokaz(); });
+    const pokaz = () => {
+      const s = D.ust.sortBib ?? 'ostatnie', l = zbior().filter(p => bez(p.tytul).includes(bez(pole.value.trim()))); if (s !== 'ostatnie') l.sort((a, b) => a.tytul.localeCompare(b.tytul, 'pl') * (s === 'az' ? 1 : -1));
+      W.fraza = pole.value; sort.lastChild.textContent = SORT.find(x => x[0] === s)[1]; widok.lastChild.textContent = D.ust.kafleBib ? 'Widok listy' : 'Widok siatki'; ile.textContent = liczba(l.length, 'playlista', 'playlisty', 'playlist');
+      dol.replaceChildren(l.length ? el('div', { className: D.ust.kafleBib ? 'siatka' : 'wykaz' }, l.map(p => D.ust.kafleBib ? el('button', { className: 'kafel', title: p.tytul, onclick: () => idz(p.co, p.x) }, el('div', { className: 'art', css: { backgroundImage: tlo(p.img) } }), el('b', { textContent: p.tytul }), el('small', { textContent: p.opis })) : pozycja(p))) : pusto(pole.value ? 'Brak wyników dla „' + pole.value + '”' : 'Nie masz jeszcze playlist', pole.value ? 'Spróbuj innej pisowni.' : 'Kliknij + obok „Twoje playlisty”.'));
+    };
+    pole.oninput = pokaz; pokaz(); return [el('h1', { textContent: 'Biblioteka' }), el('div', { className: 'rzad pasekBib' }, pole, sort, widok, ile), dol];
   },
   polubione() { const l = D.polubione; return [naglowek({ tytul: 'Polubione', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), doGrania(l)), ...(l.length ? lista(l) : [pusto('Jeszcze nic tu nie ma', 'Kliknij serce przy utworze, a trafi tutaj.')])]; },
   historia() { const l = D.historia; return [naglowek({ tytul: 'Ostatnio grane', img: l[0]?.img }, liczba(l.length, 'utwór', 'utwory', 'utworów'), [...doGrania(l), l.length ? guzik('Wyczyść', () => { D.historia = []; zapisz(); rysuj(); }) : null]), ...lista(l)]; },
@@ -414,7 +426,7 @@ function zastosuj(k) {
   const r = document.documentElement, b = document.body, m = MOTYWY[U('motyw')] ?? MOTYWY.grafit; ['--tlo0', '--karta', '--pole', '--jasne'].forEach((n, i) => r.style.setProperty(n, m[i + 1]));
   if (!U('akcentOkladka')) akcent(U('akcent')); else if (k === 'akcentOkladka' || !k) ton(Q.teraz?.img, true); r.style.setProperty('--promien', U('promien') + 'px'); r.style.setProperty('--moc', U('szkloMoc') / 100); for (const [n, w] of [['rozmycie', U('szkloRozmycie') + 'px'], ['blask', U('szkloRamka') / 100], ['ramka', U('szkloGrubosc') + 'px'], ['nasycenie', U('szkloNasycenie') / 100], ['cien', U('szkloCien') / 100], ['szkloKolor', U('szkloKolor')]]) r.style.setProperty('--' + n, w); r.style.setProperty('--slowa', U('slowaRozmiar') + 'px');
   for (const [c, o] of [['szklo', 'szklo'], ['plywa', 'plywa'], ['bezPrawej', !U('prawa')], ['bezNumerow', !U('numery')], ['slowaSrodek', 'slowaSrodek'], ['slowaRozmycie', 'slowaRozmycie']]) b.classList.toggle(c, typeof o === 'string' ? U(o) : o);
-  Object.assign(b.dataset, { jakosc: U('jakosc'), ruch: U('ruch'), gestosc: U('gestosc'), czcionka: U('czcionka'), tlo: U('tlo') }); if (!k || k === 'skala') fh.wolaj('skala', U('skala') / 100); if (k === 'autostart') fh.wolaj('autostart', U('autostart'));
+  $('#czapka').hidden = !sezon() || !U('czapka'); Object.assign(b.dataset, { jakosc: U('jakosc'), ruch: U('ruch'), gestosc: U('gestosc'), czcionka: U('czcionka'), tlo: U('tlo') }); if (!k || k === 'skala') fh.wolaj('skala', U('skala') / 100); if (k === 'autostart') fh.wolaj('autostart', U('autostart'));
   if (!k || /^discord/.test(k)) { bylZglos = '-'; fh.wolaj('discord', U('discord') ? U('discordId') : ''); } if (k === 'prywatnie') bylZglos = '-'; if (!k || /^(eq|eqWl|bas|wyrownaj|balans|mono|cisza|tempo|tonacja)$/.test(k)) S.efekty(); if (k === 'przejscie') S.glos(); if (!U('chowaj') || !U('plywa')) zwin(false); setTimeout(soczewki, 50);
 }
 fh.na('discord', s => { const e = $('#stanDiscord'); if (e) e.textContent = s; });
@@ -468,7 +480,8 @@ $('#pole').onkeydown = e => { if (e.key === 'Escape') return $('#podpowiedzi').h
 
 // ── Podpięcia ──
 $$('#bok [data-w]').forEach(b => b.onclick = () => { $('#pole').value = ''; pelny(false); idz(b.dataset.w); });
-$('#nowa').onclick = () => nowaPlaylista(); $('#cofnij').onclick = () => { if (slad.length) { W = slad.pop(); rysuj(); } };
+$('#biblioteka').onclick = () => idz('biblioteka'); $('#czapka').onclick = swieta;
+$('#nowa').onclick = () => nowaPlaylista(); $('#znak').setAttribute('d', ZNAK); $('#domek').onclick = () => { $('#pole').value = ''; pelny(false); idz('glowna'); }; $('#cofnij').onclick = () => { if (!$('#pelny').hidden) return pelny(false); if (slad.length) { W = slad.pop(); rysuj(); } };
 $$('.karty button').forEach(b => b.onclick = () => { panel = b.dataset.p; rysujPanel(); });
 $('#graj').onclick = przelacz; $('#dalej').onclick = () => skok(1); $('#wstecz').onclick = () => skok(-1); $('#serce').onclick = () => polub(Q.teraz); $('#autor').onclick = () => Q.teraz?.autorId && idz('strona', Q.teraz.autorId);
 $('#losowo').onclick = e => e.currentTarget.ariaPressed = String(losowo = !losowo); $('#powtarzaj').onclick = e => e.currentTarget.ariaPressed = String(powtarzaj = !powtarzaj);
@@ -499,7 +512,10 @@ async function wczytajKonto() { KONTO = await fh.wolaj('konto'); pokazKonto(); i
 $('#konto').onclick = () => KONTO ? idz('ustawienia') : zaloguj();
 
 // ── Pełny widok i kolor z okładki ──
-function pelny(tak) { $('#pelny').hidden = !tak; $('#mikrofon').ariaPressed = String(tak); if (tak) rysujSlowa(); }
+function pelny(tak) { // w tekście sterowanie przechodzi z dolnego paska pod okładkę i wraca po zamknięciu
+  if ($('#pelny').hidden === !tak) return; $('#pelny').hidden = !tak; $('#mikrofon').ariaPressed = String(tak); document.body.classList.toggle('wTekscie', tak); zwin(false);
+  $(tak ? '#pelny .lewa' : 'footer').append($('.srodek'), $('.glosnosc')); $(tak ? '#pelny .opis' : 'footer .gra').append($('#serce')); $('#cofnij').disabled = !tak && !slad.length; if (tak) rysujSlowa();
+}
 $('#mikrofon').onclick = $('#otworzPelny').onclick = () => Q.teraz ? pelny($('#pelny').hidden) : powiedz('Najpierw włącz utwór');
 const kolory = new Map();
 async function ton(img, dlaAkcentu) {

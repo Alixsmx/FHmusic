@@ -321,6 +321,11 @@ fun LayoutScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
             }
         }
         item {
+            SettingsGroup(header = "Święta") {
+                Toggle(SfIcons.AutoAwesome, "Czapka Mikołaja na logo", "Od 1 grudnia do 6 stycznia. Dotknięta sypie śniegiem i włącza świąteczne hity", LookPrefs.santa.value, LookPrefs.santa::set)
+            }
+        }
+        item {
             SettingsGroup(header = "Rozmiar") {
                 Slide(SfIcons.Fullscreen, "Wielkość interfejsu", LookPrefs.scale, 0.85f..1.2f, steps = 6) { "${(it * 100).roundToInt()}%" }
             }
@@ -329,7 +334,7 @@ fun LayoutScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
             SettingsGroup {
                 DestructiveRow("Przywróć domyślny układ") {
                     listOf(LookPrefs.pages, LookPrefs.replayPanel, LookPrefs.replayColor).forEach { LookPrefs.reset(it) }
-                    listOf(LookPrefs.intro, LookPrefs.tabLabels, LookPrefs.foldBar, LookPrefs.replayButton).forEach { LookPrefs.reset(it) }
+                    listOf(LookPrefs.intro, LookPrefs.tabLabels, LookPrefs.foldBar, LookPrefs.replayButton, LookPrefs.santa).forEach { LookPrefs.reset(it) }
                     LookPrefs.reset(LookPrefs.startTab)
                     LookPrefs.reset(LookPrefs.scale)
                     LookPrefs.reset(LookPrefs.introTime)

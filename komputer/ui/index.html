@@ -9,7 +9,7 @@
 <div id="zaslona" style="position:fixed;inset:0;z-index:9998;background:#000"></div>
 <div id="tloSzkla" aria-hidden="true"><i></i><i></i></div>
 <div id="belka">
-  <div class="logo"><img src="ikona.png" alt=""><b>FH Music</b></div>
+  <div class="logo"><button id="domek" aria-label="Strona główna" title="Strona główna"><svg viewBox="0 0 730 484"><path id="znak" transform="translate(-125.5428 -246.9071) scale(9.08413)" fill="#fff" fill-rule="evenodd"/></svg><b>FH Music</b></button><button id="czapka" hidden aria-label="Włącz świąteczną muzykę" title="Włącz świąteczną muzykę"><img src="czapka.png" alt=""></button></div>
   <div id="gora">
     <button id="cofnij" aria-label="Wróć" title="Wróć"><svg data-i="caret-left"></svg></button>
     <form id="szukajka"><svg data-i="magnifying-glass"></svg><input id="pole" type="search" autocomplete="off" spellcheck="false" placeholder="Czego chcesz posłuchać?" aria-label="Szukaj"></form>
@@ -20,7 +20,7 @@
 <nav id="bok">
   <div class="blok"><button class="poz" data-w="glowna"><svg data-i="house"></svg>Główna</button><button class="poz" data-w="polubione"><svg data-i="heart"></svg>Polubione</button><button class="poz" data-w="historia"><svg data-i="clock-counter-clockwise"></svg>Ostatnio grane</button><button class="poz" data-w="pliki"><svg data-i="folder-simple"></svg>Pliki z komputera</button><button class="poz" data-w="replay"><svg data-i="chart-bar"></svg>Replay</button></div>
   <div class="blok rosnie">
-    <div class="dzial"><span>Twoje playlisty</span><button id="nowa" aria-label="Nowa playlista" title="Nowa playlista"><svg data-i="plus"></svg></button></div>
+    <div class="dzial"><button id="biblioteka" title="Pokaż wszystkie">Twoje playlisty</button><button id="nowa" aria-label="Nowa playlista" title="Nowa playlista"><svg data-i="plus"></svg></button></div>
     <div id="playlisty"></div>
   </div>
   <button id="aktualizacja" hidden></button>
@@ -46,7 +46,7 @@
   </div>
   <div class="glosnosc"><button id="sen" aria-pressed="false" aria-label="Wyłącznik czasowy" title="Wyłącznik czasowy"><svg data-i="timer"></svg></button><button id="mini" aria-pressed="false" aria-label="Mini odtwarzacz" title="Mini odtwarzacz"><svg data-i="picture-in-picture"></svg></button><button id="mikrofon" aria-pressed="false" aria-label="Tekst na pełnym ekranie" title="Tekst na pełnym ekranie"><svg data-i="microphone-stage"></svg></button><button id="cisza" aria-label="Wycisz" title="Wycisz"><svg data-i="speaker-high"></svg></button><input id="glos" type="range" min="0" max="100" aria-label="Głośność"></div>
 </footer>
-<div id="pelny" hidden><div class="lewa"><img class="duza" alt=""><h2 id="pelnyTytul"></h2><p id="pelnyAutor"></p></div><div id="pelnyTekst"></div></div>
+<div id="pelny" hidden><div class="lewa"><img class="duza" alt=""><div class="opis"><div><h2 id="pelnyTytul"></h2><p id="pelnyAutor"></p></div></div></div><div id="pelnyTekst"></div></div>
 <div id="menu" role="menu" hidden></div>
 <div id="oferta" role="status" hidden></div>
 <div id="dymek" role="status" hidden></div>
@@ -62,6 +62,6 @@
   <button class="bez">Na razie bez konta</button><small>Logujesz się w swojej przeglądarce. FH Music nie widzi hasła.</small></dialog>
 <dialog id="kod"><h2>Logowanie kodem</h2><p>Kliknij przycisk. Kod się skopiuje, a w przeglądarce otworzy się strona Google.</p><output></output><button class="glowny">Skopiuj kod i otwórz Google</button><button class="bez">Anuluj</button><small class="czekam">Wklej kod, wybierz konto i kliknij „Zezwól”. To okno samo się zamknie.</small><small>Google nazwie urządzenie „YouTube na telewizorze”, bo to ten sam sposób logowania.</small></dialog>
 <svg width="0" height="0" aria-hidden="true"><defs id="filtry"></defs></svg>
-<script src="ikony.js"></script><script src="start.js"></script><script src="dzwiek.js"></script><script src="chmura.js"></script><script src="opcje.js"></script><script src="app.js"></script>
+<script src="ikony.js"></script><script src="start.js"></script><script src="dzwiek.js"></script><script src="chmura.js"></script><script src="opcje.js"></script><script src="swieta.js"></script><script src="app.js"></script>
 </body>
 </html>

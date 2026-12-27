@@ -468,6 +468,8 @@ private fun Rows.playback(open: (Sheet) -> Unit) {
     }
     val speed by AppSettings.playbackSpeed.collectAsState()
     choice("Szybkość", listOf(0.5f, 0.75f, 0.85f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 2f).map { it to if (it == 1f) "Zwykła" else "${it}×".replace('.', ',') }, speed, "Wolniej albo szybciej dla każdego utworu.", AppSettings::setPlaybackSpeed)
+    val buffering by AppSettings.smartTrackBuffering.collectAsState()
+    toggle("Pobieranie całego utworu z góry", buffering, "Trzyma cały grany utwór w pamięci, więc przewijanie i zaniki sieci nie przerywają muzyki. Potrzebuje wolnego miejsca.", AppSettings::setSmartTrackBuffering)
     header("Przejścia")
     val automix by AppSettings.smartFadeEnabled.collectAsState()
     val models by AutomixModels.state.collectAsState()
@@ -483,6 +485,8 @@ private fun Rows.playback(open: (Sheet) -> Unit) {
     if (automix) {
         val mode by AppSettings.automixPerformanceMode.collectAsState()
         choice("Praca Automixu", listOf(AutomixPerformanceMode.EFFICIENT to "Oszczędna", AutomixPerformanceMode.BALANCED to "Zrównoważona", AutomixPerformanceMode.PERFORMANCE to "Szybka"), mode, "Ile rdzeni bierze analiza utworów.", AppSettings::setAutomixPerformanceMode)
+        val sameAlbum by AppSettings.automixSameAlbum.collectAsState()
+        toggle("Miksuj utwory z albumu", sameAlbum, "Miksuje też kolejne utwory z tego samego albumu, zamiast grać je bez przerw.", AppSettings::setAutomixSameAlbum)
     }
     val crossfade by AppSettings.crossfadeSeconds.collectAsState()
     choice("Płynne przejścia", listOf(0, 1, 2, 3, 4, 6, 8, 10, 12).map { it to if (it == 0) "Wyłączone" else "$it s" }, crossfade, "Jeden utwór cichnie, gdy drugi się zaczyna.", AppSettings::setCrossfadeSeconds)

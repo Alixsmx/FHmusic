@@ -29,6 +29,7 @@ const OPCJE = [
     ['startCzas', 'suwak', 'Czas opadania', 'Zmień, a od razu zobaczysz animację.', .9, { min: .9, max: 2, krok: .1, jed: ' s', gdy: 'start' }],
     ['plywa', 'wl', 'Pływający odtwarzacz', 'Pasek unosi się nad stroną, zamiast zajmować dół okna.', true],
     ['chowaj', 'wl', 'Zwijaj odtwarzacz przy przewijaniu', 'Pasek ściąga się w kroplę i wraca, gdy przewiniesz w górę albo najedziesz myszką.', true, { gdy: 'plywa' }],
+    ['czapka', 'wl', 'Czapka Mikołaja na logo', 'Od 1 grudnia do 6 stycznia. Kliknięta sypie śniegiem i włącza świąteczne hity.', true],
     ['ruch', 'wybor', 'Animacje', 'Sprężystość przycisków, stron i paneli.', 'pelne', { z: [['pelne', 'Sprężyste'], ['lekkie', 'Spokojne'], ['brak', 'Wyłączone']] }],
     ['prawa', 'wl', 'Panel z prawej', 'Obraz z YouTube, kolejka i tekst.', true],
     ['numery', 'wl', 'Numery utworów', '', true],

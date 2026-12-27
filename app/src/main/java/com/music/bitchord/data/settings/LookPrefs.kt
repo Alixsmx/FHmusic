@@ -83,6 +83,8 @@ object LookPrefs {
     val replayColor = pref("replay_color", "soft")
     /** The year's Replay button beside the mark on Home, in its season. */
     val replayButton = pref("replay_button", true)
+    /** The Santa cap on the mark on Home, over the holidays. */
+    val santa = pref("santa", true)
     val scale = pref("scale", 1f)
 
     fun init(prefs: SharedPreferences) {
