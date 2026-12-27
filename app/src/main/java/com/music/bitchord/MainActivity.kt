@@ -2631,7 +2631,7 @@ private fun BitChordApp(
     // stays stopped after, rather than coming back in under the last card.
     LaunchedEffect(yearStoryOpen, replayStory != null) { if (yearStoryOpen || replayStory != null) controller?.pause() }
     val replayCards = remember(replay.summary) {
-        replay.summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty()
+        replay.summary?.takeUnless { it.isEmpty && !it.onlyMinutes }?.cards(context).orEmpty()
     }
 
     // ---- The track in the player ----

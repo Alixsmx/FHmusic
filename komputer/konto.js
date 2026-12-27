@@ -1,6 +1,6 @@
 // Konto YouTube przez kod, tak jak na telewizorze: logujesz się w swojej przeglądarce, a aplikacja
 // dostaje klucz, który możesz w każdej chwili cofnąć na myaccount.google.com. Hasła nigdy nie widzi.
-const { znajdz, wszystkie, tekst, czas } = require('./ytm')._;
+const { znajdz, wszystkie, tekst, czas } = require('./ytm')._, chmura = require('./ui/chmura');
 const Y = process.env.FH_YT || 'https://www.youtube.com', UA = 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)';
 let schowek, stan = null, klient = null, proba = 0; // stan: { odnow, dostep, do, nazwa, zdjecie }
 const spij = ms => new Promise(r => setTimeout(r, ms));
@@ -53,7 +53,7 @@ async function klucz() {
 const pytaj = async (gdzie, dane) => { const o = await wyslij(`/youtubei/v1/${gdzie}?prettyPrint=false`, { context: { client: { clientName: 'TVHTML5', clientVersion: '7.20260707.07.00', hl: 'pl', gl: 'PL', tvAppInfo: { appQuality: 'TV_APP_QUALITY_FULL_ANIMATION', zylonLeftNav: true }, webpSupport: false } }, ...dane }, { Authorization: 'Bearer ' + await klucz() }); if (o.error) throw new Error('YouTube odpowiada: ' + (o.error.code ?? o.error)); return o; };
 async function kto() {
   const l = wszystkie(await pytaj('account/accounts_list', { accountReadMask: { returnOwner: true, returnBrandAccounts: true, returnPersonaAccounts: false } }), ['accountItem', 'accountItemRenderer']).map(x => x[1]), a = l.find(x => x.isSelected) ?? l[0];
-  return { nazwa: tekst(a?.accountName) || 'YouTube', zdjecie: znajdz(a?.accountPhoto, 'thumbnails')?.at(-1)?.url ?? '' };
+  return { kto: znajdz(a, 'pageId') || znajdz(a, 'obfuscatedGaiaId') || tekst(a?.accountByline) || tekst(a?.accountName) || 'YouTube', nazwa: tekst(a?.accountName) || 'YouTube', zdjecie: znajdz(a?.accountPhoto, 'thumbnails')?.at(-1)?.url ?? '' };
 }
 function kafel([, r]) {
   const m = r.metadata?.tileMetadataRenderer, tytul = tekst(m?.title), film = znajdz(r.onSelectCommand, 'watchEndpoint'), strona = znajdz(r.onSelectCommand, 'browseEndpoint')?.browseId, id = r.contentId ?? film?.videoId;
@@ -71,10 +71,19 @@ async function kafle(dane, ile) {
   return l;
 }
 /** Playlisty z konta, z polubionymi filmami na początku. */
-async function zapisane() { const l = (await kafle({ browseId: 'FEplaylist_aggregation' }, 4)).filter(x => x.typ === 'playlista' && !/^VL(WL|LL|LM)$/.test(x.id)); return [{ typ: 'playlista', id: 'VLLL', tytul: 'Polubione na YouTube', autor: 'Z Twojego konta', img: '' }, ...l]; }
+async function zapisane() { const l = (await kafle({ browseId: 'FEplaylist_aggregation' }, 4)).filter(x => x.typ === 'playlista' && !/^VL(WL|LL|LM)$/.test(x.id) && !chmura.jestem(x.tytul)); return [{ typ: 'playlista', id: 'VLLL', tytul: 'Polubione na YouTube', autor: 'Z Twojego konta', img: '' }, ...l]; }
 /** Zawartość własnej playlisty, także prywatnej. */
 async function otworz(id, tytul) { const pozycje = (await kafle({ browseId: id }, 40)).filter(x => x.typ === 'yt'); return { id, tytul, autor: 'Z Twojego konta', img: pozycje[0]?.img ?? '', polki: [{ tytul: '', pozycje }] }; }
 const polub = (videoId, tak) => pytaj(tak ? 'like/like' : 'like/removelike', { target: { videoId } }).then(() => true);
+/** Wspólny licznik minut na koncie; `utwor` trafia do nowej playlisty, żeby nie była pusta. */
+const licznik = (ten, stanLicznika, tu, utwor) => chmura.synchronizuj({
+  lista: async () => { const l = (await kafle({ browseId: 'FEplaylist_aggregation' }, 6)).filter(x => x.typ === 'playlista').map(x => ({ id: x.id.replace(/^VL/, ''), tytul: x.tytul })); pilnuj(ten); return l; },
+  zmien: async (id, tytul) => { const o = await pytaj('browse/edit_playlist', { playlistId: id, actions: [{ action: 'ACTION_SET_PLAYLIST_NAME', playlistName: tytul }] }); if (o.status && o.status !== 'STATUS_SUCCEEDED') throw new Error('YouTube nie zapisał licznika'); },
+  utworz: async tytul => { const id = znajdz(await pytaj('playlist/create', { title: tytul, privacyStatus: 'PRIVATE', videoIds: utwor ? [utwor] : [] }), 'playlistId'); if (!id) throw new Error('YouTube nie utworzył licznika'); return id.replace(/^VL/, ''); },
+}, stanLicznika, tu);
+const pilnuj = ten => { if (stan?.kto !== ten) throw new Error('Konto się zmieniło'); };
+/** Konto razem z jego stałym numerem; starsze logowania go nie mają, więc jest dopytywany. */
+async function konto() { if (stan && !stan.kto) try { Object.assign(stan, await kto()); zapisz(); } catch {} return stan && { kto: stan.kto, nazwa: stan.nazwa, zdjecie: stan.zdjecie }; }
 const wyloguj = () => { const t = stan?.odnow; stan = null; proba++; zapisz(); if (t && !process.env.FH_YT) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST' }).catch(() => {}); };
 
-module.exports = { start, zaloguj, przerwij, wyloguj, konto: () => stan && { nazwa: stan.nazwa, zdjecie: stan.zdjecie }, zapisane, otworz, polub, _: { ident, kafel } };
+module.exports = { start, zaloguj, przerwij, wyloguj, konto, licznik, zapisane, otworz, polub, _: { ident, kafel } };

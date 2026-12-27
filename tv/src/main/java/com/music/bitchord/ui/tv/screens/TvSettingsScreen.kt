@@ -322,6 +322,13 @@ private fun Rows.account(viewModel: MainViewModel, onOpenAccount: () -> Unit) {
     val signedIn by viewModel.signedIn.collectAsState()
     val account by viewModel.account.collectAsState()
     action("YouTube Music", if (signedIn) account?.name ?: "Zalogowano" else "Zaloguj się", "Zmień konto, profil albo ustaw PIN.", onClick = onOpenAccount)
+    val cloud by AppSettings.cloudMinutes.collectAsState()
+    val status by com.music.bitchord.data.stats.ReplayCloudSync.status.collectAsState()
+    toggle(
+        "Wspólny licznik minut", cloud,
+        if (cloud) com.music.bitchord.data.stats.ReplayCloudSync.describe(status) + ". Licznik jest w nazwie prywatnej playlisty „FH Music Replay”." else "Widać tylko minuty z tego telewizora.",
+        AppSettings::setCloudMinutes,
+    )
 }
 
 @Composable

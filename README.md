@@ -114,6 +114,8 @@ Przycisk Replay jest na stronie głównej trzy razy w roku:
 
 Tydzień, miesiąc i całą historię obejrzysz w każdej chwili z Biblioteki.
 
+**Jeden licznik na konto.** Po zalogowaniu tym samym kontem telefon, telewizor i komputer pokazują tę samą liczbę minut, a każde urządzenie dokłada swoje. Licznik jest zapisany na Twoim koncie YouTube, w nazwie prywatnej playlisty „FH Music Replay”, więc nie widzi go nikt inny. Wyłączysz go w ustawieniach. Listy najczęściej granych utworów są osobne na każdym urządzeniu.
+
 ## Funkcje
 
 <table>

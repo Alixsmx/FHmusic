@@ -586,6 +586,9 @@ object AppSettings {
     /** Music videos come off the Home feed, along with any shelf left with nothing else on it. */
     val hideHomeVideos = MutableStateFlow(false)
 
+    /** One listening count per account on all its devices; see ReplayCloud. */
+    val cloudMinutes = MutableStateFlow(true)
+
     /** Home's Top Picks for You shelf. */
     val hideTopPicks = MutableStateFlow(false)
 
@@ -1300,6 +1303,7 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
+        cloudMinutes.value = prefs.getBoolean(KEY_CLOUD_MINUTES, true)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, false)
         karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, false)
@@ -1842,6 +1846,13 @@ object AppSettings {
     fun setHideRecents(value: Boolean) {
         hideRecents.value = value
         prefs.edit().putBoolean(KEY_HIDE_RECENTS, value).apply()
+    }
+
+    fun setCloudMinutes(value: Boolean) {
+        cloudMinutes.value = value
+        prefs.edit().putBoolean(KEY_CLOUD_MINUTES, value).apply()
+        com.music.bitchord.data.stats.ListeningStats.peersChanged()
+        com.music.bitchord.data.stats.ReplayCloudSync.now()
     }
 
     fun setHideHomeVideos(value: Boolean) {
@@ -2796,6 +2807,7 @@ object AppSettings {
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
+    private const val KEY_CLOUD_MINUTES = "cloud_minutes"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
     private const val KEY_KARAOKE_FEATURE = "karaoke_feature"

@@ -137,7 +137,7 @@ const schowek = {
 };
 ipcMain.handle('zaloguj', async () => { try { return { ok: await konto.zaloguj(nazwa => { doOkna('zalogowano', nazwa); if (nazwa) pokaz(); }) }; } catch (e) { return { blad: e.message }; } });
 ipcMain.handle('przerwij', konto.przerwij); ipcMain.handle('wyloguj', konto.wyloguj); ipcMain.handle('konto', () => konto.konto());
-for (const [co, f] of [['zapisane', konto.zapisane], ['polub', konto.polub], ['moja', konto.otworz]]) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await f(...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
+for (const [co, f] of [['zapisane', konto.zapisane], ['polub', konto.polub], ['moja', konto.otworz], ['licznik', konto.licznik]]) ipcMain.handle(co, async (_, ...a) => { try { return { ok: await f(...a) }; } catch (e) { console.error(co, e.message); return { blad: e.message }; } });
 
 // ── Drugi silnik: utwory, których wydawca nie pozwala osadzać, gra ukryta strona YouTube Music ──
 const naZapasie = kod => zapas && !zapas.isDestroyed() ? zapas.webContents.executeJavaScript(kod).catch(() => null) : null;

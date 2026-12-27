@@ -51,15 +51,19 @@ import java.util.Locale
  * question. Days are still counted, as a total per day inside the bucket, which
  * is enough for "your biggest day" without a file per day to get there.
  *
- * ## Nothing leaves the device
+ * ## Only a count leaves the device
  *
- * There is no upload, no account and no id. [Backup] can write the whole thing
- * out as JSON because the user asked it to, and that is the only way any of this
- * goes anywhere.
+ * Signed in, the number of minutes goes to the listener's own YouTube account
+ * so their other devices can add it up — see [ReplayCloudSync], and the switch
+ * in Settings. What was played stays here, unless [Backup] writes it out
+ * because the user asked it to.
  */
 object ListeningStats {
 
-    private lateinit var directory: File
+    @Volatile private lateinit var directory: File
+
+    /** Holds one folder per account; see [account]. */
+    private lateinit var home: File
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -111,7 +115,9 @@ object ListeningStats {
     )
 
     fun init(context: Context) {
-        directory = File(context.filesDir, DIRECTORY)
+        home = context.filesDir
+        ReplayCloudSync.init(context)
+        directory = File(home, ReplayCloudSync.folder())
         // Other devices' months, added in by [summary]; see PeerListening.
         PeerListening.init(context)
         // Opening a month means reading and parsing it, and the first thing to
@@ -122,6 +128,56 @@ object ListeningStats {
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
+
+    /** Whose listening this is: the name of the folder in use. */
+    val folder: String get() = directory.name
+
+    /**
+     * Moves on to another account's listening. Every account has a folder of its
+     * own, so its minutes and charts are its own; what the last one still held
+     * in memory is written to its own folder first.
+     */
+    fun account(folder: String) {
+        if (!ready || folder == directory.name) return
+        val left = synchronized(lock) {
+            val last = open?.takeIf { dirty }?.let { Triple(directory, it.key, it.snapshot()) }
+            open = null
+            dirty = false
+            directory = File(home, folder)
+            version++
+            cached = null
+            last
+        }
+        left?.let { (dir, key, snapshot) -> writer.launch { write(key, snapshot, dir) } }
+        _peerRevision.value++
+    }
+
+    /** A YouTube track from the newest month, if any. */
+    internal fun anySong(): String? = months().asReversed().firstNotNullOfOrNull { month ->
+        read(month.toString())?.tracks?.filter { YOUTUBE_ID.matches(it.id) }?.maxByOrNull { it.ms }?.id
+    }
+
+    private val YOUTUBE_ID = Regex("[0-9A-Za-z_-]{11}")
+
+    /** Minutes played here on this account: ever, this year and this month. */
+    internal suspend fun played(today: LocalDate = LocalDate.now()): ReplayCloud.Entry = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val byMonth = months().associateWith { month -> read(month.toString())?.tracks?.sumOf { it.ms } ?: 0L }
+        fun minutes(of: (YearMonth) -> Boolean) = byMonth.filterKeys(of).values.sum() / 60_000
+        ReplayCloud.Entry(
+            id = "",
+            month = ReplayCloud.month(today.year, today.monthValue),
+            all = minutes { true },
+            inYear = minutes { it.year == today.year },
+            inMonth = minutes { it == YearMonth.from(today) },
+        )
+    }
+
+    /** [summary] with the account's minutes from its other devices, where the period has a count for them. */
+    private suspend fun withAccount(summary: ReplaySummary, today: LocalDate): ReplaySummary {
+        val minutes = ReplayCloudSync.total(summary.period, played(today)) ?: return summary
+        return if (minutes * 60_000 <= summary.totalMs) summary else summary.copy(totalMs = minutes * 60_000)
+    }
 
     // ── Writing ─────────────────────────────────────────────────────────────
 
@@ -255,22 +311,23 @@ object ListeningStats {
      * than re-serialising a month every time a track ticks over.
      */
     fun flush() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) } }
+        pending()?.let { (key, snapshot, dir) -> writer.launch { write(key, snapshot, dir) } }
+        ReplayCloudSync.soon()
     }
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) }.join() }
+        pending()?.let { (key, snapshot, dir) -> writer.launch { write(key, snapshot, dir) }.join() }
     }
 
     /** The open month as bytes-to-be, or null when nothing has changed. */
-    private fun pending(): Pair<String, StoredBucket>? {
+    private fun pending(): Triple<String, StoredBucket, File>? {
         if (!ready) return null
         return synchronized(lock) {
             if (!dirty) return null
             val bucket = open ?: return null
             dirty = false
-            bucket.key to bucket.snapshot()
+            Triple(bucket.key, bucket.snapshot(), directory)
         }
     }
 
@@ -286,7 +343,7 @@ object ListeningStats {
      * Written aside and renamed, so a kill mid-write leaves the previous
      * month rather than a truncated one.
      */
-    private suspend fun write(key: String, snapshot: StoredBucket) = writeLock.withLock {
+    private suspend fun write(key: String, snapshot: StoredBucket, directory: File) = writeLock.withLock {
         runCatching {
             directory.mkdirs()
             val file = File(directory, "$key.json")
@@ -309,7 +366,8 @@ object ListeningStats {
         // has to reach disk before it is dropped on the floor.
         open?.let { previous ->
             val stale = previous.snapshot()
-            writer.launch { write(previous.key, stale) }
+            val dir = directory
+            writer.launch { write(previous.key, stale, dir) }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
@@ -348,7 +406,7 @@ object ListeningStats {
         // entries fold into one row (a local file, say), the id that survives
         // is one this phone can open.
         fun monthBuckets(month: YearMonth): List<StoredBucket> =
-            listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
+            listOfNotNull(read(month.toString())) + peerBuckets(month)
         when {
             period.needsDayFilter() -> {
                 // Week may span two months: read both, filter by day.
@@ -364,7 +422,7 @@ object ListeningStats {
                     .forEach { month -> monthBuckets(month).forEach(merged::add) }
             }
         }
-        merged.toSummary(period, today).also {
+        withAccount(merged.toSummary(period, today), today).also {
             cached = Cached(period, version, facts, today, it)
         }
     }
@@ -404,7 +462,9 @@ object ListeningStats {
             single.toSummary(ReplayPeriod.THIS_YEAR, today).songs.firstOrNull()
                 ?.let { monthTops += ReplayMonthTop(month, it) }
         }
-        val summary = merged.toSummary(ReplayPeriod.THIS_YEAR, today).copy(label = year.toString())
+        val summary = merged.toSummary(ReplayPeriod.THIS_YEAR, today)
+            .let { if (year == today.year) withAccount(it, today) else it }
+            .copy(label = year.toString())
         // The song that carried the busiest day: the track that ranks first on
         // that date's time and plays, as [rankedByTimeAndPlays] weighs them.
         // Months recorded before tracks kept per-day entries have none, and
@@ -430,9 +490,13 @@ object ListeningStats {
         ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
     }
 
+    /** Drive's copies belong to the account that has always been here. */
+    private fun peerBuckets(month: YearMonth): List<StoredBucket> =
+        if (folder == DIRECTORY) PeerListening.buckets(month.toString()) else emptyList()
+
     /** This device's copy of [month], then every other device's. See [summary]. */
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
-        listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
+        listOfNotNull(read(month.toString())) + peerBuckets(month)
 
     /** Every month with a file, oldest first. */
     fun months(): List<YearMonth> {
@@ -967,7 +1031,7 @@ object ListeningStats {
     )
 
     private const val TAG = "BitChordListening"
-    private const val DIRECTORY = "listening"
+    const val DIRECTORY = "listening"
 
     /** How far down the artist chart a page opening will send lookups for. */
     private const val ARTISTS_TO_RESOLVE = 15
@@ -1274,6 +1338,9 @@ data class ReplaySummary(
      * feature being broken. A small Replay is a small Replay, and it grows.
      */
     val isEmpty: Boolean get() = songs.isEmpty()
+
+    /** Nothing played here, but the account has minutes from other devices. */
+    val onlyMinutes: Boolean get() = isEmpty && totalMs > 0
 
     /** The hour of the day with the most listening, or null if nothing was. */
     val peakHour: Int? get() = hourOfDay.withIndex()

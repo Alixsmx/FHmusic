@@ -9,9 +9,9 @@ const liczba = (n, a, b, c) => n + ' ' + (n === 1 ? a : n % 10 > 1 && n % 10 < 5
 // ── Dane ──
 const U = k => D.ust[k] ?? DOMYSLNE[k], bezSladu = () => U('prywatnie');
 let KONTO = null, ZKONTA = [];
-let D = { polubione: [], playlisty: [], historia: [], pliki: [], statystyki: {}, ust: {}, glos: 80 }, zapisCzas, wczytane = false;
+let D = { polubione: [], playlisty: [], historia: [], pliki: [], statystyki: {}, licznik: null, czyje: null, konta: {}, ust: {}, glos: 80 }, zapisCzas, wczytane = false;
 const zapisz = () => { clearTimeout(zapisCzas); zapisCzas = setTimeout(zapiszTeraz, 400); };
-function zapiszTeraz() { if (!wczytane) return Promise.resolve(); const { polubione, playlisty, historia, pliki, statystyki, ust, glos } = D; return fh.wolaj('zapisz', { polubione, playlisty, historia, pliki, statystyki, ust, glos, kolejka: Q.lista.slice(0, 300), ktory: Q.i }); }
+function zapiszTeraz() { if (!wczytane) return Promise.resolve(); const { polubione, playlisty, historia, pliki, statystyki, ust, glos, licznik, czyje, konta } = D; return fh.wolaj('zapisz', { polubione, playlisty, historia, pliki, statystyki, ust, glos, licznik, czyje, konta, kolejka: Q.lista.slice(0, 300), ktory: Q.i }); }
 const siec = async (co, ...a) => { const r = await fh.wolaj(co, ...a); if (r.blad) throw new Error(r.blad); return r.ok; };
 const czysty = ({ typ, id, tytul, autor, autorId, img, czas, sciezka }) => ({ typ, id, tytul, autor, autorId, img, czas, sciezka });
 const lubi = id => D.polubione.some(u => u.id === id);
@@ -97,6 +97,26 @@ function pokazTeraz() {
   $('#pelny .duza').src = u.img || 'ikona.png'; $('#pelny').style.setProperty('--tlo', tlo(u.img)); document.body.style.setProperty('--okladka', tlo(u.img)); if (U('akcentOkladka')) ton(u.img, true); bylZglos = '-'; if (!$('#pelny').hidden) rysujSlowa();
   serca(); zglos(); rysujPanel(); $$('#tresc .utwor').forEach(znacz);
 }
+// ── Minuty przypisane do konta: każde konto ma swoje, a urządzenia z tym samym kontem sumują się ──
+function minuty() {
+  const d = dzis(), s = { all: 0, rok: 0, mies: 0 };
+  for (const [k, u] of Object.entries(D.statystyki)) { const x = Object.values(u).reduce((a, w) => a + w.s, 0); s.all += x; if (k.startsWith(d.slice(0, 4))) s.rok += x; if (k.startsWith(d.slice(0, 7))) s.mies += x; }
+  return { m: CHMURA.miesiac(), all: Math.floor(s.all / 60), rok: Math.floor(s.rok / 60), mies: Math.floor(s.mies / 60) };
+}
+function czyjeMinuty(kto) {
+  const n = kto ?? 'gosc'; if (D.czyje === n || !D.czyje && !kto) return;
+  if (D.czyje) { D.konta[D.czyje] = { statystyki: D.statystyki, licznik: D.licznik }; const x = D.konta[n] ?? {}; D.statystyki = x.statystyki ?? {}; D.licznik = x.licznik ?? null; delete D.konta[n]; }
+  D.czyje = n; zapisz(); // to, co grało przed pierwszym logowaniem, należy do pierwszego konta
+}
+let liczy = false, policzono = 0, wyslano = -1;
+async function policz(co = 600) {
+  const kto = KONTO?.kto; if (!kto || !U('wspolny') || liczy || Date.now() - policzono < co * 1000) return; liczy = true; policzono = Date.now();
+  try {
+    const m = minuty(), utwor = Object.values(D.statystyki).reverse().flatMap(u => Object.values(u)).find(u => u.typ === 'yt')?.id, l = await siec('licznik', kto, D.licznik, m, utwor);
+    if (KONTO?.kto === kto) { D.licznik = l; wyslano = m.all; zapisz(); if (W.co === 'replay') rysuj(); }
+  } catch (e) { console.warn('licznik', e.message); } finally { liczy = false; }
+}
+setInterval(() => { if (gra || W.co === 'replay' || minuty().all !== wyslano) policz(); }, 60000);
 function serca() { const s = $('#serce'), x = Q.teraz && lubi(Q.teraz.id); s.hidden = !Q.teraz; s.textContent = x ? '♥' : '♡'; s.ariaPressed = String(!!x); }
 function polub(u) { if (KONTO && u.typ === 'yt') siec('polub', u.id, !lubi(u.id)).catch(() => {}); if (lubi(u.id)) D.polubione = D.polubione.filter(x => x.id !== u.id); else { D.polubione.unshift(czysty(u)); powiedz('Dodano do polubionych'); } serca(); zapisz(); if (W.co === 'polubione') rysuj(); }
 
@@ -243,11 +263,12 @@ const WIDOKI = {
     ton();
     const suma = new Map(), rok = String(new Date().getFullYear()); let s = 0;
     for (const [d, u] of Object.entries(D.statystyki)) if (d.startsWith(rok)) for (const w of Object.values(u)) { s += w.s; const m = suma.get(w.id); m ? m.s += w.s : suma.set(w.id, { ...w }); }
-    if (s < 60) return [pusto('Replay czeka na muzykę', 'Posłuchaj przez chwilę, a zobaczysz tu swój rok. Dane zostają na tym komputerze.')];
+    policz(30); const min = CHMURA.suma(KONTO && U('wspolny') ? D.licznik : null, minuty()), ile = n => n.toLocaleString('pl');
+    if (!min.all) return [pusto('Replay czeka na muzykę', 'Posłuchaj przez chwilę, a zobaczysz tu swój rok.' + (KONTO ? '' : ' Po zalogowaniu zobaczysz też minuty z telefonu i telewizora.'))];
     const top = [...suma.values()].sort((a, b) => b.s - a.s), art = {}; for (const u of top) if (u.autor) art[u.autor] = (art[u.autor] || 0) + u.s;
     const dni = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return Object.values(D.statystyki[d.toLocaleDateString('sv')] ?? {}).reduce((a, b) => a + b.s, 0); }), m = Math.max(...dni, 1), naj = Object.entries(art).sort((a, b) => b[1] - a[1])[0];
-    return [el('h1', { textContent: 'Replay ' + rok }), el('div', { className: 'plakat' }, 'Minuty z muzyką', el('div', { className: 'wielki', textContent: Math.floor(s / 60).toLocaleString('pl') })), naj ? el('div', { className: 'plakat' }, 'Wykonawca numer jeden', el('h1', { textContent: naj[0] })) : null,
-      el('div', { className: 'plakat' }, 'Ostatnie dwa tygodnie', el('div', { className: 'slupki' }, dni.map(x => el('i', { css: { height: x / m * 100 + '%' } })))), el('h2', { textContent: 'Najczęściej grane' }), ...lista(top.slice(0, 10))];
+    return [el('h1', { textContent: 'Replay ' + rok }), el('div', { className: 'plakat' }, 'Minuty z muzyką od początku', el('div', { className: 'wielki', id: 'minuty', textContent: ile(min.all) }), `W tym roku ${ile(min.rok)}, w tym miesiącu ${ile(min.mies)}` + (min.urzadzen > 1 ? `. Razem z ${liczba(min.urzadzen, 'urządzenia', 'urządzeń', 'urządzeń')} na koncie ${KONTO.nazwa}` : '')), naj ? el('div', { className: 'plakat' }, 'Wykonawca numer jeden', el('h1', { textContent: naj[0] })) : null,
+      el('div', { className: 'plakat' }, 'Ostatnie dwa tygodnie', el('div', { className: 'slupki' }, dni.map(x => el('i', { css: { height: x / m * 100 + '%' } })))), ...(top.length ? [el('h2', { textContent: 'Najczęściej grane na tym komputerze' }), ...lista(top.slice(0, 10))] : [])];
   },
   ustawienia() {
     ton(); const k = W.dzial ?? 0, szukane = el('input', { className: 'szukajUst', type: 'search', placeholder: 'Szukaj w ustawieniach', ariaLabel: 'Szukaj w ustawieniach', value: W.szukane ?? '', oninput: e => { W.szukane = e.target.value; tresc.replaceChildren(...wnetrze()); } });
@@ -262,10 +283,10 @@ function konto() {
   const stanAkt = el('div', { className: 'ust', id: 'stanAkt' }); setTimeout(() => fh.wolaj('akt').then(pokazAkt));
   return [KONTO ? el('div', { className: 'ust' }, el('div', { className: 'rzad' }, KONTO.zdjecie ? el('img', { src: KONTO.zdjecie, alt: '' }) : null, el('div', {}, KONTO.nazwa, el('small', { textContent: 'Zalogowano kodem' }))), guzik('Wyloguj', wyloguj)) : wiersz2('Konto YouTube', 'Twoje playlisty i polubione z YouTube.', guzik('Zaloguj się', zaloguj, true)), stanAkt,
     wiersz2('Kopia zapasowa', 'Playlisty, polubione, historia, statystyki i ustawienia w jednym pliku.', guzik('Zapisz', async () => { await zapiszTeraz(); if (await fh.wolaj('eksport')) powiedz('Zapisano kopię'); }), guzik('Wczytaj', wczytajKopie)),
-    wiersz2('Statystyki Replay', 'Licznik minut i najczęściej granych.', guzik('Wyzeruj', () => { if (confirm('Usunąć wszystkie statystyki? Tego nie da się cofnąć.')) { D.statystyki = {}; zapisz(); powiedz('Wyzerowano'); } })), wiersz2('Ustawienia', 'Wróć do tego, co było na początku.', guzik('Przywróć', () => { if (confirm('Przywrócić wszystkie ustawienia domyślne?')) { D.ust = { witaj: true }; zapisz(); zastosuj(); rysuj(); } })),
+    wiersz2('Statystyki Replay', 'Licznik minut i najczęściej granych.', guzik('Wyzeruj', () => { if (confirm('Usunąć statystyki z tego komputera? Minuty zapisane na koncie zostaną. Tego nie da się cofnąć.')) { D.statystyki = {}; zapisz(); powiedz('Wyzerowano'); } })), wiersz2('Ustawienia', 'Wróć do tego, co było na początku.', guzik('Przywróć', () => { if (confirm('Przywrócić wszystkie ustawienia domyślne?')) { D.ust = { witaj: true }; zapisz(); zastosuj(); rysuj(); } })),
     wiersz2('Skróty', 'Spacja: pauza. Ctrl + ← →: utwory. Ctrl + K: szukaj. Ctrl + M: mini odtwarzacz. F: tekst na pełnym ekranie.'), el('div', { className: 'rzad', css: { marginTop: '18px' } }, guzik('Discord', () => open('https://discord.gg/vkRAj2PfSE')), guzik('Zgłoś problem', () => open('https://github.com/Alixsmx/FHmusic/issues/new')), guzik('Kod źródłowy', () => open('https://github.com/Alixsmx/FHmusic')))];
 }
-async function wczytajKopie() { const k = await fh.wolaj('import'); if (!k) return; if (k.blad) return powiedz('To nie jest kopia FH Music'); if (!confirm(`Wczytać kopię? Zastąpi obecne playlisty (${D.playlisty.length}) i polubione (${D.polubione.length}).`)) return; for (const x of ['polubione', 'playlisty', 'historia', 'pliki', 'statystyki']) if (k[x]) D[x] = k[x]; D.ust = { ...D.ust, ...k.ust }; await zapiszTeraz(); zastosuj(); W = { co: 'glowna' }; rysuj(); powiedz('Wczytano kopię'); }
+async function wczytajKopie() { const k = await fh.wolaj('import'); if (!k) return; if (k.blad) return powiedz('To nie jest kopia FH Music'); if (!confirm(`Wczytać kopię? Zastąpi obecne playlisty (${D.playlisty.length}) i polubione (${D.polubione.length}).`)) return; for (const x of ['polubione', 'playlisty', 'historia', 'pliki', 'statystyki']) if (k[x]) D[x] = k[x]; if (k.licznik && k.czyje === D.czyje) D.licznik = k.licznik; D.ust = { ...D.ust, ...k.ust }; await zapiszTeraz(); zastosuj(); W = { co: 'glowna' }; rysuj(); powiedz('Wczytano kopię'); }
 function pokazAkt(a) {
   const b = $('#aktualizacja'), s = $('#stanAkt'), og = { najnowsza: 'Masz najnowszą wersję.', sprawdzam: 'Sprawdzam…', blad: 'Nie udało się sprawdzić. Sprawdź internet.', jest: `Jest wersja ${a.wersja}.`, pobieram: `Pobieram wersję ${a.wersja}: ${a.ile ?? 0}%`, gotowe: `Wersja ${a.wersja} jest gotowa.` }[a.stan] ?? 'Sprawdza się sama co minutę.';
   const zainstaluj = () => zapiszTeraz().then(() => fh.wolaj('zainstaluj')); b.hidden = !['pobieram', 'gotowe'].includes(a.stan); b.textContent = a.stan === 'gotowe' ? `Wersja ${a.wersja} gotowa. Uruchom ponownie` : og; b.style.setProperty('--p', (a.stan === 'gotowe' ? 100 : a.ile ?? 0) + '%'); b.onclick = () => a.stan === 'gotowe' && zainstaluj();
@@ -371,9 +392,9 @@ async function zaloguj() {
 }
 $('#kod').onclose = () => fh.wolaj('przerwij'); $('#kod .bez').onclick = () => $('#kod').close();
 fh.na('zalogowano', async nazwa => { const d = $('#kod'), byl = d.open; if (byl) d.close(); if (!nazwa) return byl && powiedz('Kod wygasł. Spróbuj jeszcze raz'); await wczytajKonto(); powiedz('Zalogowano: ' + nazwa); W = { co: 'glowna' }; slad.length = 0; rysuj(); });
-async function wyloguj() { await fh.wolaj('wyloguj'); KONTO = null; ZKONTA = []; pokazKonto(); W = { co: 'glowna' }; slad.length = 0; rysuj(); powiedz('Wylogowano'); }
+async function wyloguj() { await fh.wolaj('wyloguj'); KONTO = null; czyjeMinuty(null); wyslano = -1; ZKONTA = []; pokazKonto(); W = { co: 'glowna' }; slad.length = 0; rysuj(); powiedz('Wylogowano'); }
 function pokazKonto() { const b = $('#konto'); b.className = KONTO ? 'jest' : ''; b.replaceChildren(...(KONTO ? [el('img', { src: KONTO.zdjecie || 'ikona.png', alt: '' }), KONTO.nazwa.split(' ')[0]] : ['Zaloguj się'])); }
-async function wczytajKonto() { KONTO = await fh.wolaj('konto'); pokazKonto(); if (KONTO) siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); }
+async function wczytajKonto() { KONTO = await fh.wolaj('konto'); pokazKonto(); if (KONTO?.kto) { czyjeMinuty(KONTO.kto); policzono = 0; policz(); } if (KONTO) siec('zapisane').then(z => { ZKONTA = z; rysujBok(); }).catch(() => {}); }
 $('#konto').onclick = () => KONTO ? idz('ustawienia') : zaloguj();
 
 // ── Pełny widok i kolor z okładki ──

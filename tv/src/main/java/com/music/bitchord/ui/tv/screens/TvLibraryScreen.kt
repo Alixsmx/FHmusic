@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.Composable
+import com.music.bitchord.ui.tv.theme.TvType
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,10 +53,15 @@ import com.music.bitchord.ui.tv.dialogs.TvSongMenu
 import com.music.bitchord.ui.tv.theme.TvDimensions
 import com.music.bitchord.ui.tv.theme.TvGlass
 import com.music.bitchord.ui.tv.theme.TvLook
+import com.music.bitchord.data.stats.ListeningStats
+import com.music.bitchord.data.stats.ReplayCloudSync
+import com.music.bitchord.data.stats.ReplayPeriod
+import com.music.bitchord.data.stats.ReplaySummary
 import kotlinx.coroutines.launch
 
 /** One entry in Library's sidebar. [key] survives the library reloading under it. */
 private sealed class LibraryCategory(val key: String, val title: String) {
+    data object Replay : LibraryCategory("replay", "Replay")
     data object RecentlyPlayed : LibraryCategory("recent", "Ostatnio odtwarzane")
     data object Liked : LibraryCategory("liked", "Polubione utwory")
     data object Songs : LibraryCategory("songs", "Utwory")
@@ -83,6 +92,7 @@ fun TvLibraryScreen(
 
     val categories = remember(library, signedIn) {
         buildList {
+            add(LibraryCategory.Replay)
             add(LibraryCategory.RecentlyPlayed)
             if (signedIn && library != null) {
                 if (library.likedSongs.isNotEmpty()) add(LibraryCategory.Liked)
@@ -91,7 +101,7 @@ fun TvLibraryScreen(
             }
         }
     }
-    var selectedKey by rememberSaveable { mutableStateOf(LibraryCategory.RecentlyPlayed.key) }
+    var selectedKey by rememberSaveable { mutableStateOf(LibraryCategory.Replay.key) }
     val selected = categories.firstOrNull { it.key == selectedKey } ?: categories.first()
 
     val play: (List<Song>, Int) -> Unit = { songs, index ->
@@ -152,6 +162,13 @@ fun TvLibraryScreen(
                 .fillMaxHeight(),
         ) {
             when (selected) {
+                LibraryCategory.Replay -> TvReplay(
+                    signedIn = signedIn,
+                    playingId = playerState.song?.videoId,
+                    isPlaying = playerState.isPlaying,
+                    onPlay = play,
+                    onSongMenu = { menuSong = it },
+                )
                 LibraryCategory.RecentlyPlayed -> TvRecentlyPlayed(
                     viewModel = viewModel,
                     playingId = playerState.song?.videoId,
@@ -217,6 +234,49 @@ private fun TvRecentlyPlayed(
             TvEmptyState(title = "Nic jeszcze nie grało", message = "Tu pojawią się odtworzone utwory.")
         } else {
             TvLibrarySongs(state.data, playingId, isPlaying, onPlay, onSongMenu)
+        }
+    }
+}
+
+/** The account's minutes, the same on every device signed in to it, and what this TV has played most. */
+@Composable
+private fun TvReplay(
+    signedIn: Boolean,
+    playingId: String?,
+    isPlaying: Boolean,
+    onPlay: (List<Song>, Int) -> Unit,
+    onSongMenu: (Song) -> Unit,
+) {
+    val revision by ListeningStats.peerRevision.collectAsState()
+    val status by ReplayCloudSync.status.collectAsState()
+    var periods by remember { mutableStateOf<List<ReplaySummary>>(emptyList()) }
+    LaunchedEffect(Unit) { ReplayCloudSync.refresh() }
+    LaunchedEffect(revision, playingId) {
+        periods = listOf(ReplayPeriod.ALL_TIME, ReplayPeriod.THIS_YEAR, ReplayPeriod.THIS_MONTH).map { ListeningStats.summary(it) }
+    }
+    val all = periods.firstOrNull() ?: return TvPaneLoading()
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.padding(start = 27.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(34.dp)) {
+            periods.forEachIndexed { i, summary ->
+                Column {
+                    Text(
+                        text = "%,d".format(java.util.Locale.forLanguageTag("pl"), summary.minutes),
+                        style = if (i == 0) TvType.LargeTitle.copy(fontSize = 52.sp, lineHeight = 56.sp) else TvType.LargeTitle,
+                        color = TvGlass.TextPrimary,
+                        maxLines = 1,
+                    )
+                    Text(listOf("minut z muzyką", "w tym roku", "w tym miesiącu")[i], style = TvType.Callout, color = TvGlass.TextSecondary)
+                }
+            }
+        }
+        Text(
+            text = if (signedIn) ReplayCloudSync.describe(status) else "Zaloguj się, a zobaczysz też minuty z telefonu i komputera",
+            style = TvType.Caption,
+            color = TvGlass.TextTertiary,
+            modifier = Modifier.padding(start = 27.dp, top = 6.dp, bottom = 10.dp),
+        )
+        if (all.songs.isNotEmpty() || all.totalMs == 0L) {
+            TvLibrarySongs(all.songs.take(30).map { it.song }, playingId, isPlaying, onPlay, onSongMenu)
         }
     }
 }

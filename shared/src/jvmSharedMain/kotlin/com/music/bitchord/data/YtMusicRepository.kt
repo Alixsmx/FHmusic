@@ -1,5 +1,6 @@
 package com.music.bitchord.data
 
+import com.music.bitchord.data.stats.ReplayCloud
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.innertube.InnertubeParser
@@ -983,7 +984,11 @@ object YtMusicRepository {
         return out.values.toList()
     }
 
-    private suspend fun libraryItemsPaged(browseId: String): List<ShelfItem> = itemsPaged(browseId, null)
+    private suspend fun allItemsPaged(browseId: String): List<ShelfItem> = itemsPaged(browseId, null)
+
+    /** Without the app's own listening count, which is a playlist only to YouTube. */
+    private suspend fun libraryItemsPaged(browseId: String): List<ShelfItem> =
+        allItemsPaged(browseId).filterNot { ReplayCloud.isCloud(it.title) }
 
     const val MAX_PAGES = 10
 
@@ -1072,6 +1077,11 @@ object YtMusicRepository {
      * playlist collections otherwise lose everything past YouTube's first
      * library-feed response.
      */
+    /** The playlists that hold the account's listening count; see [ReplayCloud]. */
+    suspend fun replayCloudPlaylists(): Result<List<ReplayCloud.Playlist>> = call("replayCloud") {
+        InnertubeParser.parseUserPlaylists(allItemsPaged(LIBRARY_PLAYLISTS)).map { ReplayCloud.Playlist(it.playlistId, it.title) }
+    }
+
     suspend fun userPlaylists(): Result<List<UserPlaylist>> = call("playlists") {
         InnertubeParser.parseUserPlaylists(libraryItemsPaged(LIBRARY_PLAYLISTS))
     }
@@ -1080,7 +1090,7 @@ object YtMusicRepository {
      * All playlists in user library (including Liked Music and saved playlists).
      */
     suspend fun libraryPlaylists(): Result<List<ShelfItem>> = call("libraryPlaylists") {
-        InnertubeParser.parseLibraryItems(Innertube.browse(LIBRARY_PLAYLISTS))
+        InnertubeParser.parseLibraryItems(Innertube.browse(LIBRARY_PLAYLISTS)).filterNot { ReplayCloud.isCloud(it.title) }
     }
 
     /** Creates a playlist, optionally seeded with [videoIds]; returns its id. */

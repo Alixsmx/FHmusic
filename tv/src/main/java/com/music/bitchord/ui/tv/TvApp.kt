@@ -429,9 +429,15 @@ private fun TvMainShell(
         }
     }
 
+    // Until the first page's own tab has focus, whatever the system focuses
+    // meanwhile is no choice of page: on a slow box that was Home, over the page
+    // set to open first.
+    var settled by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(60)
         runCatching { tabFocus.requestFocus() }
+        delay(100)
+        settled = true
     }
     // From Home's tab Back leaves the app; asked twice where that is wanted.
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
@@ -608,7 +614,7 @@ private fun TvMainShell(
                 tabFocus = tabFocus,
                 // Down from the bar goes into whatever page is on top.
                 contentFocus = if (activeDetail != null) detailFocus else contentFocus,
-                onSelect = select,
+                onSelect = { if (settled) select(it) },
                 onOpenNowPlaying = openNowPlaying,
                 onOpenAccount = onOpenAccount,
                 modifier = Modifier

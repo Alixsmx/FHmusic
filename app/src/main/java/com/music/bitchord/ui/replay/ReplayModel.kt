@@ -75,6 +75,8 @@ fun rememberReplayState(active: Boolean, pageOpen: Boolean): Pair<ReplayState, (
 
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
+        // The account's other devices may have played since.
+        com.music.bitchord.data.stats.ReplayCloudSync.refresh()
         // A directory listing, so off the composition's thread.
         memberSince = withContext(Dispatchers.IO) {
             ListeningStats.allMonths().firstOrNull()?.let {
@@ -425,8 +427,8 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
         ReplayHeroCard(
             label = context.getString(R.string.minutes_listened),
             value = formatMinutes(totalMs),
-            detail = "${context.replayCount(totalPlays, R.plurals.replay_play_count)} · " +
-                localizedLabel(context),
+            detail = if (onlyMinutes) "Razem na Twoich urządzeniach" else
+                "${context.replayCount(totalPlays, R.plurals.replay_play_count)} · " + localizedLabel(context),
             artworkUrl = songs.firstOrNull()?.song?.thumbnailUrl,
             page = ReplayStoryPage.MINUTES,
             hours = hourOfDay,

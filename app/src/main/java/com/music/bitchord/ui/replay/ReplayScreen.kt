@@ -180,6 +180,9 @@ fun ReplayScreen(
                         CircularProgressIndicator(color = textColor.copy(alpha = 0.6f))
                     }
                 }
+                summary != null && summary.onlyMinutes -> item("minutes") {
+                    ReplayPanel(summary.cards(context), {}, Modifier.padding(horizontal = PAGE_GUTTER))
+                }
                 summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
                 else -> {
                     item("cards") {

@@ -89,6 +89,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -1630,6 +1631,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             loadLibrary()
             loadAccount()
             loadPlaylists()
+        }
+        // Minutes and charts belong to the account in use; see ReplayCloudSync.
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(_googleAccounts, _activeAccountId, _activeProfileId) { accounts, id, profile ->
+                accounts.firstOrNull { it.accountId == id }?.let { it.copy(activeProfileId = profile ?: it.activeProfileId) }
+            }.distinctUntilChanged().collect { session ->
+                withContext(Dispatchers.IO) { com.music.bitchord.data.stats.ReplayCloudSync.onAccount(session) }
+            }
         }
         // Resume or roll back an account switch that died mid-flight.
         recoverPendingAccountTransition()

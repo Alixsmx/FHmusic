@@ -402,6 +402,8 @@ object DriveBackup {
         val s = _settings.value
         if (s.account == null) return RunOutcome.NeedsSignIn
         if (s.needsDevice) return RunOutcome.NotReady
+        // Drive's copy is of the first account's listening; another one's must not be sent as it.
+        if (ListeningStats.folder != ListeningStats.DIRECTORY) return RunOutcome.NotReady
         if (!running.tryLock()) return RunOutcome.Busy
         return try {
             val report = withToken(context) { token ->

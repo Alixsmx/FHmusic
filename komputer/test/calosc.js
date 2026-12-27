@@ -52,6 +52,9 @@ const limit = p => Promise.race([p, new Promise(r => setTimeout(r, 12000, 'brak 
   else {
     ok('okno samo się zamyka po zatwierdzeniu', await do_(async () => !await o.locator('#kod').isVisible() && (await tekst('#konto')).includes('Ola'), 15000)); ok('playlisty z konta', await do_(async () => await o.locator('#playlisty .lista').count() === 5)); await jest('.kafel'); await zrzut('9-konto');
     await o.click('#playlisty >> text=Do auta'); ok('własna playlista', await do_(async () => await o.locator('#tresc .utwor').count() === 8), await tekst('#tresc .utwor')); await zrzut('10-moja');
+    const { licznik, chmura } = { licznik: require('./atrapa').licznik, chmura: require('../ui/chmura') }, telefon = () => chmura.czytaj(licznik.nazwa).find(w => w.id === 'tel')?.all;
+    await o.evaluate(() => { const s = D.statystyki[dzis()] ??= {}; s.probny = { typ: 'yt', id: 'test0000001', tytul: 'Próbny', autor: 'Kolory', s: 300 * 60 }; policzono = 0; W = { co: 'replay' }; rysuj(); });
+    ok('minuty sumują się z telefonem', await do_(async () => +(await tekst('#minuty')).replace(/\D/g, '') >= 500, 15000), await tekst('#minuty')); ok('komputer zapisał się na koncie', await do_(async () => chmura.czytaj(licznik.nazwa).length === 2 && !licznik.utworzono) && telefon() === 200, licznik.nazwa); await zrzut('14-minuty');
   }
   if (!PRAWDA) { await o.evaluate(() => { zagraj([{ typ: 'yt', id: 'test0000003', tytul: 'Zablokowany', autor: '' }]); }); ok('niedostępny utwór jest pomijany', await do_(async () => await tekst('#tytul') !== 'Zablokowany' && await poz() >= 1)); }
   await spij(600); await app.evaluate(({ app }) => app.quit()).catch(() => {}); await spij(1500);

@@ -1,3 +1,12 @@
+### FH Music 1.3.0
+- Wspólny licznik minut: zaloguj się tym samym kontem na telefonie, telewizorze i komputerze, a wszędzie zobaczysz tę samą liczbę. Minuty z każdego urządzenia się sumują
+- Każde konto ma swoją liczbę i swój Replay. Po zmianie konta zmieniają się też minuty
+- To, co grało przed pierwszym logowaniem, przechodzi na pierwsze konto
+- Telewizor: Replay w Bibliotece, z minutami od początku, w tym roku i w tym miesiącu
+- Komputer: w Replay minuty z całego konta i liczba połączonych urządzeń
+- Licznik jest zapisany na Twoim koncie YouTube, w nazwie prywatnej playlisty „FH Music Replay”. Nie usuwaj jej. Wyłączysz go w ustawieniach: Wspólny licznik minut
+- Telewizor: wybrana strona startowa nie przeskakuje już na Główną na wolnych urządzeniach
+
 ### FH Music 1.2.0
 - Telewizor: szybszy start i lżejsza praca. Aplikacja sama dobiera tryb do pamięci i procesora telewizora, a tryb Lekki, Zrównoważony lub Pełny wybierzesz też ręcznie
 - Telewizor: nowe ustawienia w 15 kategoriach, ponad 80 opcji, każda z krótkim opisem
